@@ -430,7 +430,7 @@ All the endpoints are under `/api` and use JSON.
 
 ### Visual design
 
-The brand guidelines come first. The three mockups will settle what's left open here (see "What the mockups decide").
+The brand guidelines come first. Mockup C, Spotlight, settled what was left open here (see "What the mockups decide"), and this section follows it.
 
 #### Colour
 
@@ -440,14 +440,16 @@ The brand guidelines come first. The three mockups will settle what's left open 
 | `--panel` | `#FFFFFF` | Panels, cards, dialogs, tables |
 | `--ink` | Midnight `#073B4C` | All text and icons on light backgrounds (12.08:1 on white) |
 | `--ink-muted` | `#4D737F` | Secondary text, such as labels, metadata and empty states (5.15:1 on white, 4.65:1 on the page) |
-| `--ink-on-dark` | Sea Mist `#CDD8DB` | Text on Midnight, if a mockup uses a dark sidebar (8.30:1) |
+| `--ink-on-dark` | Sea Mist `#CDD8DB` | Text on Midnight, in the dashboard's hero panel (8.30:1) |
+| `--ink-on-dark-muted` | `#9FB4BA` | Labels and secondary text on Midnight (5.58:1) |
 | `--primary` | Sea Green `#06D6A0` | Primary buttons and the active nav item, with Midnight text (6.40:1); the New stage |
 | `--primary-text` | `#047E5E` | Sea Green as text or a thin line on light backgrounds (5.06:1) |
 | `--marigold` / `--marigold-text` | `#FFC145` / `#8C6A26` | The Qualified stage and the Qualified status |
 | `--coral` / `--coral-text` | `#F78C6B` / `#A35C47` | The Negotiation stage |
 | `--cerulean` / `--cerulean-strong` | `#118AB2` / `#0F789B` | Information, the Proposal stage, links and the focus ring (`--cerulean-strong`) |
 | `--raspberry` / `--raspberry-strong` | `#EF476F` / `#C63B5C` | Alerts only: the Late and Overdue badges, Delete buttons and errors. White text goes on `--raspberry-strong` (5.02:1). |
-| Tints | Sea Green `#D2F8EE`, Marigold `#FFF4DE`, Coral `#FEEAE4`, Cerulean `#D4EAF1`, Raspberry `#FCDEE5` | Badge and highlight backgrounds, always with Midnight text (at least 9.6:1) |
+| Tints | Sea Green `#D2F8EE`, Marigold `#FFF4DE`, Coral `#FEEAE4`, Cerulean `#D4EAF1`, Raspberry `#FCDEE5` | Badge and highlight backgrounds and the open stages' pipeline columns, always with Midnight text (at least 9.6:1) |
+| `--column-closed` | `#E3EAEC` | The Won and Lost pipeline columns, with Midnight text (9.92:1) |
 | `--neutral-mark` | `#6B8590` | The Lost stage, field outlines and inactive icons (3.90:1 on white) |
 | `--divider` | `#E1E8EA` | Lines between table rows and list items, inside panels only |
 
@@ -466,33 +468,39 @@ All three fonts are bundled with Fontsource (concern 8).
 | Panel title | Instrument Sans | 16 / 22 | 600 |
 | Body and table text | Instrument Sans | 14 / 20 | 400 |
 | Labels and metadata | Instrument Sans | 12 / 16 | 500 |
-| Headline figures (tiles) | JetBrains Mono | 30 / 36 | 500 |
+| Headline figures (the hero's four figures) | JetBrains Mono | 32 / 38 | 500 |
+| Chart panel headline figures | JetBrains Mono | 24 / 30 | 500 |
+| A card's value | JetBrains Mono | 18 / 24 | 500 |
 | Money, counts, percentages and dates in tables and cards | JetBrains Mono, tabular | 13 / 20 | 400–500 |
-| Accent: the dashboard's date line ("Tuesday, December 15") and empty states | Instrument Serif | 20 / 26 | 400 |
+| Accent: the dashboard's date line ("Tuesday, December 15"), the pipeline's line above its title and empty states | Instrument Serif | 20 / 26 | 400 |
 
 Numbers are right-aligned in tables, so the digits line up.
 
 #### Shape, spacing and depth
 
-- **Spacing:** a 4 px grid. Panels have 24 px padding and 24 px gaps between them, and content has 32 px margins.
+- **Spacing:** a 4 px grid. Panels have 28 px padding and 24 px gaps between them, the dashboard's hero has 32 px padding, and content has 32 px margins.
 - **Corners:** 12 px on panels, 10 px on cards and 16 px on dialogs. Pills and buttons have 8 px corners, or full corners for pills.
 - **Panels:** no outline. Panels stand out from the page by colour alone, with at most a very soft shadow. Dialogs have a clear shadow over a Midnight backdrop at 40% opacity.
 - **Click targets:** at least 24 × 24 px (WCAG 2.2). Table rows are 44 px tall.
 
 #### Layout
 
-- **Sidebar:** 232 px wide. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name.
-- **Top bar:** across the content area. It holds the global search field ("Search", with a Ctrl+K or ⌘K hint).
+- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`.
+- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint).
 - **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide.
 
 #### Screens
 
-- **Dashboard.** This is the suggested arrangement, which the mockups may change:
-  1. A header: "Dashboard" and today's date in Instrument Serif.
-  2. Four figure tiles (DASH-1).
-  3. Revenue won (line chart, 8 columns) beside Open pipeline by stage (4 columns: a segmented bar with one row per stage showing its name, bar, value, count and expected revenue).
-  4. Deals won (bar chart, 6 columns) beside the funnel (6 columns: decreasing horizontal bars, labelled with the stage, the value and the share that carried on from the stage before).
-  5. Follow-ups (6 columns) beside recent activity (6 columns).
+- **Dashboard,** as in Mockup C:
+  1. A header: today's date in Instrument Serif, above "Dashboard".
+  2. A Midnight hero panel across all 12 columns, with 16 px corners:
+     - the four figures (DASH-1) in a row, in Sea Mist with their labels in `--ink-on-dark-muted`; "Up 14%" is in Sea Green with an arrow
+     - a faint rule, then revenue won: its title, headline figure, summary and "Show as table" on the left (240 px), and the line chart on the right, a Sea Green line with a 14% wash
+  3. Follow-ups (7 columns) beside Open pipeline by stage (5 columns).
+     - Each follow-up has a date block (on the Raspberry tint when overdue, the Sea Green tint when due today and the page colour otherwise), its description, its type, record and organization, an Overdue or Today pill and a "Mark done" button.
+     - Open pipeline by stage has a bullet bar for each stage: the value in the stage's colour on a page-coloured track, with a thin Midnight bar inside it for the expected revenue, and a legend for the two. Each row also shows the stage's name, count, value and expected revenue. A footer gives the number of late deals and links to the pipeline.
+  4. Deals won (bar chart, 5 columns, bars in `--primary-text`) beside the funnel (7 columns: centred bars in the stage colours, joined by bands that say what share carried on, with the stage on the left and the value on the right).
+  5. Recent activity across all 12 columns, in two columns of five. Stage changes show the stages' markers.
 
   Each chart panel has:
   - a title that names the measure and the period, such as "Revenue won, last 12 months"
@@ -502,11 +510,13 @@ Numbers are right-aligned in tables, so the digits line up.
 
   Charts have 2 px lines, 4 px rounded bar ends, quiet grid lines, a tooltip on hover and keyboard focus, and no legend for a single series.
 - **Pipeline.**
-  - A header with "Pipeline" and the board totals: "Open $1,240,000 · 86 deals · Expected $512,300".
+  - A header with "Open deals and the last 30 days" in Instrument Serif, above "Pipeline". On the right are the board totals as three labelled figures, Open value, Open deals and Expected revenue, then the "Add deal" button.
   - Six columns 264 px wide, each filling the window's height and scrolling on its own. The board scrolls sideways at 1280 px.
-  - Each column's header has its marker, name, count, total value and expected revenue, and an "Add deal" button. Won and Lost say "Closed in the last 30 days".
+  - Each column is a panel tinted with its stage's colour, and Won and Lost use `--column-closed`. Text on a column is always Midnight, because `--ink-muted` falls below 4.5:1 on some of the tints.
+  - Each column's header has its marker, name, count, total value and expected revenue, and an "Add deal" text button. Won and Lost say "Closed in the last 30 days".
+  - Each card is white. Its value comes first, then the deal's name and organization, a Late pill or a "35% probability" chip where they apply, and a footer with the main contact's initials and name and the close date.
   - While a card is dragged it lifts with a shadow, a gap shows where it will land, and the column under it is highlighted.
-  - Each card has a menu (⋯) with Open, Edit, Move to, and Delete.
+  - Each card has a menu (⋯) with Open, Edit, a "Move to" group listing the other stages with their markers, and "Delete deal" in `--raspberry-strong`.
 - **Tables.**
   - A header with the title and the count.
   - A toolbar with the search box, the status filter on Contacts or the stage filter on Deals as a row of buttons with counts, and the Add button on the right.
@@ -626,7 +636,23 @@ The three mockups of the dashboard and the pipeline should differ in:
 - whether the board's columns are panels or open space
 - where follow-ups sit on the dashboard
 
-Everything else in this spec holds for all three. The chosen mockup and the reasons for choosing it will be recorded here.
+Everything else in this spec holds for all three.
+
+**Chosen: Mockup C, Spotlight** (`docs/mockups/c-spotlight.html`, with its screenshots beside it). The build follows it and the Test stage compares the app with it. The colour, type, layout and screen sections above now match it. It settles the six questions like this:
+
+- **Sidebar:** light, on the page background with no panel.
+- **Density:** roomy, with a Midnight hero at the top of the dashboard.
+- **Charts and the pipeline visual:** a Sea Green revenue line on Midnight, deals won as green bars, the open pipeline as bullet bars with expected revenue inside the value, and a centred funnel.
+- **Cards:** white, with the value first.
+- **Board columns:** panels tinted with their stage's colour.
+- **Follow-ups:** second on the dashboard, straight under the hero, with a "Mark done" button on each.
+
+The reasons:
+
+- The intent asks for a dashboard that's visually stunning. C's hero gives the four figures and the revenue trend the most weight, and it's the most distinctive of the three while keeping to the brand.
+- Follow-ups come before the charts, so what needs doing today is the first thing below the figures.
+- The tinted columns show each card's stage at a glance, without the coloured stripe the brand rules out.
+- Cards that lead with their value suit a board whose totals are about money.
 
 ### Later
 

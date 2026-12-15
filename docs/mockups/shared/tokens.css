@@ -1,0 +1,160 @@
+/* Brand tokens and base styles shared by the three mockups (docs/spec.md, "Visual design"). */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --ink-muted: #4D737F;
+  --ink-on-dark: #CDD8DB;
+  --primary: #06D6A0;
+  --primary-text: #047E5E;
+  --marigold: #FFC145;
+  --marigold-text: #8C6A26;
+  --coral: #F78C6B;
+  --coral-text: #A35C47;
+  --cerulean: #118AB2;
+  --cerulean-strong: #0F789B;
+  --raspberry: #EF476F;
+  --raspberry-strong: #C63B5C;
+  --tint-green: #D2F8EE;
+  --tint-marigold: #FFF4DE;
+  --tint-coral: #FEEAE4;
+  --tint-cerulean: #D4EAF1;
+  --tint-raspberry: #FCDEE5;
+  --neutral-mark: #6B8590;
+  --divider: #E1E8EA;
+
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-panel: 12px;
+  --r-card: 10px;
+  --r-dialog: 16px;
+  --r-control: 8px;
+  --shadow-panel: 0 1px 2px rgba(7, 59, 76, 0.05);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+a { color: var(--cerulean-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+:focus-visible { outline: 2px solid var(--cerulean-strong); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -48px; z-index: 50;
+  background: var(--ink); color: #fff; padding: 8px 12px; border-radius: var(--r-control);
+}
+.skip:focus { top: 12px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.ic { flex: none; display: block; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+
+/* Stage markers: a dot for open stages, a tick for Won and a cross for Lost */
+.mk { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mk-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mk-won { color: var(--ink); }
+.mk-lost { color: var(--neutral-mark); }
+
+/* Pills */
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 8px; border-radius: 999px;
+  font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap;
+}
+.pill-alert { background: var(--raspberry-strong); color: #fff; }
+.pill-neutral { background: var(--page); color: var(--ink); }
+.pill-lead { background: var(--tint-cerulean); color: var(--ink); }
+.pill-qualified { background: var(--tint-marigold); color: var(--ink); }
+.pill-customer { background: var(--tint-green); color: var(--ink); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-control);
+  font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: var(--ink); }
+.btn-quiet { background: transparent; color: var(--ink-muted); height: 28px; padding: 0 8px; font-size: 12px; font-weight: 500; }
+.btn-quiet:hover { background: var(--page); color: var(--ink); }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 0; border-radius: var(--r-control);
+  background: transparent; color: var(--ink-muted); cursor: pointer;
+}
+.icon-btn:hover { background: var(--page); color: var(--ink); }
+
+kbd {
+  font-family: var(--font-mono); font-size: 11px; line-height: 16px;
+  padding: 1px 6px; border-radius: 6px; background: var(--page); color: var(--ink-muted);
+}
+
+/* Avatars: initials on a quiet tint, never a stage colour */
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--divider); color: var(--ink); font-size: 10px; font-weight: 600;
+}
+
+/* Charts */
+.chart { display: block; overflow: visible; }
+.chart .tick { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-muted); }
+.chart .endlabel { font-family: var(--font-mono); font-size: 12px; font-weight: 500; fill: var(--ink); }
+.chart .pt, .chart .bar { outline: none; cursor: default; }
+.chart .xh, .chart .hov { opacity: 0; }
+.chart .pt:hover .xh, .chart .pt:focus-visible .xh,
+.chart .pt:hover .hov, .chart .pt:focus-visible .hov { opacity: 1; }
+.chart .bar:hover path, .chart .bar:focus-visible path { opacity: 0.8; }
+.chart .pt:focus-visible .hit, .chart .bar:focus-visible .hit { stroke: var(--cerulean-strong); stroke-width: 2; }
+
+.chart-panel .table-view { display: none; }
+.chart-panel.as-table .chart-view { display: none; }
+.chart-panel.as-table .table-view { display: block; }
+
+.mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mini-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-muted); padding: 6px 8px; }
+.mini-table td { padding: 6px 8px; border-top: 1px solid var(--divider); }
+.mini-table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Tooltip */
+#tip {
+  position: fixed; z-index: 100; display: none; pointer-events: none; max-width: 260px;
+  background: var(--ink); color: #fff; padding: 6px 10px; border-radius: var(--r-control);
+  font-size: 12px; line-height: 16px; box-shadow: 0 4px 12px rgba(7, 59, 76, 0.2);
+}
+
+/* Follow-up checkbox */
+.check {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 20px; height: 20px; border: 2px solid var(--neutral-mark); border-radius: 6px;
+  background: #fff; color: #fff; cursor: pointer; padding: 0;
+}
+.check .ic { opacity: 0; }
+.done .check { background: var(--primary-text); border-color: var(--primary-text); }
+.done .check .ic { opacity: 1; }
+.done .fu-text { text-decoration: line-through; color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
