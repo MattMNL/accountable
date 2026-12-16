@@ -1,0 +1,141 @@
+import { ACTIVITY_TYPES, INDUSTRIES, OPEN_STAGES, STAGES, STATUSES } from '../frontend/src/lib/meta'
+import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import { expect, test } from './support/fixtures'
+
+test.describe('the app shell', () => {
+  test('opens on the Dashboard, with the sidebar marking the open page', async ({ page }) => {
+    await page.goto('/')
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+
+    await nav.getByRole('link', { name: 'Pipeline' }).click()
+    await expect(page).toHaveURL(/\/pipeline$/)
+    await expect(nav.getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current', 'page')
+  })
+
+  test('"Skip to content" comes first and moves the focus to the page', async ({ page }) => {
+    await page.goto('/contacts')
+    await page.keyboard.press('Tab')
+    const skip = page.getByRole('link', { name: 'Skip to content' })
+    await expect(skip).toBeFocused()
+    await expect(skip).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main#main')).toBeFocused()
+  })
+})
+
+test("the browser's fixed lists match the server's", async ({ request }) => {
+  const meta = await (await request.get('/api/meta')).json()
+  expect(meta.stages).toEqual(STAGES)
+  expect(meta.open_stages).toEqual(OPEN_STAGES)
+  expect(meta.statuses).toEqual(STATUSES)
+  expect(meta.activity_types).toEqual(ACTIVITY_TYPES)
+  expect(meta.industries).toEqual(INDUSTRIES)
+})
+
+async function records(request: Parameters<typeof getJson>[0]) {
+  const [organization] = await getJson<Organization[]>(request, '/api/organizations')
+  const [contact] = await getJson<Contact[]>(request, '/api/contacts')
+  const [deal] = await getJson<Deal[]>(request, '/api/deals')
+  return { organization: organization!, contact: contact!, deal: deal! }
+}
+
+test('every page and record has its own address, and the console stays clean on each', async ({ page, request }) => {
+  const { organization, contact, deal } = await records(request)
+  const pages: [string, string][] = [
+    ['/', 'Dashboard'],
+    ['/pipeline', 'Pipeline'],
+    ['/deals', 'Deals'],
+    ['/contacts', 'Contacts'],
+    ['/organizations', 'Organizations'],
+    [`/organizations/${organization.id}`, organization.name],
+    [`/contacts/${contact.id}`, contact.name],
+    [`/deals/${deal.id}`, deal.name],
+  ]
+  for (const [path, heading] of pages) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+    await expect(page).toHaveTitle(new RegExp(`Accountable`))
+  }
+})
+
+test.describe(() => {
+  // Asking for a record that doesn't exist is the server's 404, which the browser logs.
+  test.use({ allowedConsoleErrors: /status of 404/ })
+
+  test("a record that doesn't exist says so, with a way back", async ({ page }) => {
+    for (const [path, kind, list] of [
+      ['/deals/999999', 'deal', 'Deals'],
+      ['/contacts/999999', 'contact', 'Contacts'],
+      ['/organizations/999999', 'organization', 'Organizations'],
+      ['/deals/not-a-number', 'deal', 'Deals'],
+    ] as const) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(`No such ${kind}`)
+      await expect(page.getByText(`This ${kind} doesn't exist. It may have been deleted.`)).toBeVisible()
+      await expect(page.getByRole('link', { name: `Back to ${list}` })).toBeVisible()
+    }
+  })
+})
+
+test("refresh and Back keep a table's search and sort", async ({ page }) => {
+  await page.goto('/contacts')
+  await page.getByRole('searchbox', { name: 'Search contacts' }).fill('gr')
+  const email = page.getByRole('columnheader', { name: 'Email' })
+  await email.getByRole('button').click()
+  await email.getByRole('button').click()
+  await expect(email).toHaveAttribute('aria-sort', 'descending')
+  await expect(page).toHaveURL(/\/contacts\?q=gr&sort=-email$/)
+  const shown = await page.getByRole('table', { name: 'Contacts' }).locator('tbody tr:not([aria-hidden="true"])').allTextContents()
+
+  await page.reload()
+  await expect(page.getByRole('searchbox', { name: 'Search contacts' })).toHaveValue('gr')
+  await expect(email).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByRole('table', { name: 'Contacts' }).locator('tbody tr:not([aria-hidden="true"])')).toHaveText(shown)
+
+  await page.getByRole('table', { name: 'Contacts' }).getByRole('link').first().click()
+  await expect(page).toHaveURL(/\/contacts\/\d+$/)
+  await page.goBack()
+  await expect(page.getByRole('searchbox', { name: 'Search contacts' })).toHaveValue('gr')
+  await expect(email).toHaveAttribute('aria-sort', 'descending')
+
+  // The filter is kept the same way, and Back from the sidebar returns to the page as it was.
+  await page.goto('/deals?filter=won&sort=-value')
+  await expect(page.getByRole('group', { name: 'Filter by stage' }).getByRole('button', { name: /^Won/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('columnheader', { name: 'Value' })).toHaveAttribute('aria-sort', 'descending')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Organizations' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizations')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/deals\?filter=won&sort=-value$/)
+  await expect(page.getByRole('columnheader', { name: 'Value' })).toHaveAttribute('aria-sort', 'descending')
+})
+
+test("a table's search box keeps every key, however fast it's typed", async ({ page }) => {
+  await page.goto('/contacts')
+  const box = page.getByRole('searchbox', { name: 'Search contacts' })
+  const line = page.getByText(/^Showing [\d,]+ of [\d,]+ contacts$/)
+  const all = await line.textContent()
+  await box.pressSequentially('grace', { delay: 0 })
+  await expect(box).toHaveValue('grace')
+  await expect(page).toHaveURL(/q=grace/)
+  await box.fill('')
+  await box.pressSequentially('liu', { delay: 0 })
+  await box.press('Backspace')
+  await box.press('Backspace')
+  await box.press('Backspace')
+  await expect(box).toHaveValue('')
+  await expect(line).toHaveText(all!)
+  await expect(page).toHaveURL(/\/contacts$/)
+
+  // Back to an address with another search brings that search back.
+  await page.goto('/contacts?q=an')
+  await expect(box).toHaveValue('an')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Contacts' }).click()
+  await expect(page).toHaveURL(/\/contacts$/)
+  await expect(box).toHaveValue('')
+  await page.goBack()
+  await expect(box).toHaveValue('an')
+})

@@ -1,0 +1,78 @@
+import { AlertDialog } from 'radix-ui'
+import { useState } from 'react'
+import { errorMessage } from '../api/client'
+import type { DeleteQuestion } from '../lib/deletes'
+import { Button } from './Button'
+import styles from './Dialog.module.css'
+import { SkeletonLines } from './Skeleton'
+import { useReturnFocus } from './useReturnFocus'
+
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** The words, from lib/deletes.ts. The body is null while the counts load. */
+  question: DeleteQuestion
+  /** Deletes the record. The dialog stays open, with the reason, if this fails. */
+  onConfirm: () => Promise<unknown>
+}
+
+/** Asks before deleting (DEL-1). Cancel has the focus first, so Enter never deletes by accident. */
+export function ConfirmDelete({ open, onOpenChange, question, onConfirm }: Props) {
+  const [pending, setPending] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const focus = useReturnFocus()
+
+  function change(next: boolean) {
+    if (pending) return
+    if (!next) setProblem(null)
+    onOpenChange(next)
+  }
+
+  async function confirm() {
+    setPending(true)
+    setProblem(null)
+    try {
+      await onConfirm()
+      setPending(false)
+      onOpenChange(false)
+    } catch (error) {
+      setPending(false)
+      setProblem(`Couldn't delete it. ${errorMessage(error)}`)
+    }
+  }
+
+  return (
+    <AlertDialog.Root open={open} onOpenChange={change}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className={styles.overlay} />
+        <AlertDialog.Content className={`${styles.content} ${styles.narrow}`} {...focus}>
+          <div className={styles.head}>
+            <AlertDialog.Title className={styles.title}>{question.title}</AlertDialog.Title>
+          </div>
+          <AlertDialog.Description asChild>
+            <div className={styles.body}>
+              {question.body ? (
+                question.body.map((line) => <p key={line}>{line}</p>)
+              ) : (
+                <SkeletonLines lines={2} label="Counting the linked records" />
+              )}
+            </div>
+          </AlertDialog.Description>
+          {problem ? (
+            <p role="alert" className={styles.problem}>
+              {problem}
+            </p>
+          ) : null}
+          <div className={styles.footer}>
+            <AlertDialog.Cancel asChild>
+              <Button variant="subtle">Cancel</Button>
+            </AlertDialog.Cancel>
+            <Button variant="danger" onClick={confirm} disabled={pending || !question.body} aria-busy={pending || undefined}>
+              {question.confirm}
+            </Button>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  )
+}

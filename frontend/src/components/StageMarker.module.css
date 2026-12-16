@@ -1,0 +1,9 @@
+.marker { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.new { background: var(--stage-new); }
+.qualified { background: var(--stage-qualified); }
+.proposal { background: var(--stage-proposal); }
+.negotiation { background: var(--stage-negotiation); }
+.won { color: var(--stage-won); }
+.lost { color: var(--stage-lost); }
+.label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

@@ -1,0 +1,101 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import {
+  deleteActivityQuestion,
+  deleteContactQuestion,
+  deleteDealQuestion,
+  deleteOrganizationQuestion,
+  deleteQuestion,
+} from './deletes'
+
+describe('deleting an organization', () => {
+  it("names it, gives the counts and says it can't be undone", () => {
+    expect(deleteOrganizationQuestion('Northwind Traders', { deals: 3, activities: 14, contacts: 5 })).toEqual({
+      title: 'Delete Northwind Traders?',
+      body: [
+        'This also deletes its 3 deals and their 14 activities.',
+        'Its 5 contacts stay, without an organization.',
+        "You can't undo this.",
+      ],
+      confirm: 'Delete organization',
+      done: 'Organization deleted',
+    })
+  })
+
+  it('uses the singular for one', () => {
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 1, activities: 1, contacts: 1 }).body).toEqual([
+      'This also deletes its 1 deal and its 1 activity.',
+      'Its 1 contact stays, without an organization.',
+      "You can't undo this.",
+    ])
+  })
+
+  it('leaves out a line with a count of zero', () => {
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 2, activities: 0, contacts: 0 }).body).toEqual([
+      'This also deletes its 2 deals.',
+      "You can't undo this.",
+    ])
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 0, activities: 0, contacts: 4 }).body).toEqual([
+      'Its 4 contacts stay, without an organization.',
+      "You can't undo this.",
+    ])
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 0, activities: 0, contacts: 0 }).body).toEqual([
+      "You can't undo this.",
+    ])
+  })
+})
+
+describe('deleting a contact', () => {
+  it('gives the activities that go and the deals that stay', () => {
+    expect(deleteContactQuestion('Grace Liu', { activities: 4, deals: 2 })).toEqual({
+      title: 'Delete Grace Liu?',
+      body: [
+        'This also deletes the 4 activities logged on them.',
+        'Their 2 deals stay, without a main contact.',
+        "You can't undo this.",
+      ],
+      confirm: 'Delete contact',
+      done: 'Contact deleted',
+    })
+    expect(deleteContactQuestion('Grace Liu', { activities: 1, deals: 1 }).body).toEqual([
+      'This also deletes the 1 activity logged on them.',
+      'Their 1 deal stays, without a main contact.',
+      "You can't undo this.",
+    ])
+    expect(deleteContactQuestion('Grace Liu', { activities: 0, deals: 0 }).body).toEqual(["You can't undo this."])
+  })
+})
+
+describe('deleting a deal or an activity', () => {
+  it('gives the deal’s activities', () => {
+    expect(deleteDealQuestion('Pilot project', { activities: 6 })).toEqual({
+      title: 'Delete Pilot project?',
+      body: ['This also deletes its 6 activities.', "You can't undo this."],
+      confirm: 'Delete deal',
+      done: 'Deal deleted',
+    })
+    expect(deleteDealQuestion('Pilot project', { activities: 1 }).body?.[0]).toBe('This also deletes its 1 activity.')
+    expect(deleteDealQuestion('Pilot project', { activities: 0 }).body).toEqual(["You can't undo this."])
+  })
+
+  it('asks about an activity by its type', () => {
+    expect(deleteActivityQuestion('call')).toEqual({
+      title: 'Delete this call?',
+      body: ["You can't undo this."],
+      confirm: 'Delete activity',
+      done: 'Activity deleted',
+    })
+  })
+
+  it('waits for the counts', () => {
+    expect(deleteQuestion({ kind: 'deal', name: 'Pilot project', impact: undefined })).toEqual({
+      title: 'Delete Pilot project?',
+      body: null,
+      confirm: 'Delete deal',
+      done: 'Deal deleted',
+    })
+    expect(deleteQuestion({ kind: 'contact', name: 'Grace Liu', impact: { activities: 0, deals: 0 } })?.confirm).toBe(
+      'Delete contact',
+    )
+  })
+})

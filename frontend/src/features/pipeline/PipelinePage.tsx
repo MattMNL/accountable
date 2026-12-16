@@ -1,0 +1,111 @@
+import { Plus } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
+import type { Deal, StageId } from '../../api/types'
+import { Button } from '../../components/Button'
+import { LoadProblem } from '../../components/LoadProblem'
+import { Money } from '../../components/Money'
+import { PageHeader } from '../../components/PageHeader'
+import { Loading, SkeletonBlock } from '../../components/Skeleton'
+import { cx } from '../../lib/cx'
+import { formatNumber } from '../../lib/format'
+import { STAGE_IDS } from '../../lib/meta'
+import { DealForm } from '../deals/DealForm'
+import type { DealDefaults } from '../deals/schema'
+import { useDeleteRecord } from '../shared/useDeleteRecord'
+import { useBoardData, usePipeline } from './api'
+import { Board } from './Board'
+import styles from './Pipeline.module.css'
+import type { CardActions } from './types'
+
+const ADD_ICON = <Plus size={16} aria-hidden="true" />
+
+/** The pipeline (PIPE-1 to PIPE-7): the open deals and those closed in the last 30 days, as a
+ * board of six columns, with the open deals' totals in the header. */
+export function PipelinePage() {
+  const pipeline = usePipeline()
+  const data = useBoardData() ?? pipeline.data
+  const navigate = useNavigate()
+  const remove = useDeleteRecord('deal')
+  const [adding, setAdding] = useState<{ open: boolean; defaults: DealDefaults }>({ open: false, defaults: {} })
+  const [editing, setEditing] = useState<{ open: boolean; deal?: Deal }>({ open: false })
+
+  const onAdd = useCallback((stage: StageId) => setAdding({ open: true, defaults: { stage } }), [])
+  const { ask } = remove
+  const actions = useMemo<Omit<CardActions, 'moveTo'>>(
+    () => ({
+      open: (deal) => navigate(`/deals/${deal.id}`),
+      edit: (deal) => setEditing({ open: true, deal }),
+      remove: (deal) => ask({ id: deal.id, name: deal.name }),
+    }),
+    [navigate, ask],
+  )
+
+  const totals = data?.totals
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        title="Pipeline"
+        accent="Open deals and the last 30 days"
+        actions={
+          <>
+            {totals ? (
+              <dl className={styles.figures}>
+                <div>
+                  <dt>Open value</dt>
+                  <dd>
+                    <Money value={totals.value} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Open deals</dt>
+                  <dd className="mono">{formatNumber(totals.count)}</dd>
+                </div>
+                <div>
+                  <dt>Expected revenue</dt>
+                  <dd>
+                    <Money value={totals.expected} />
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+            <Button variant="primary" icon={ADD_ICON} onClick={() => setAdding({ open: true, defaults: {} })}>
+              Add deal
+            </Button>
+          </>
+        }
+      />
+      {pipeline.isError ? (
+        <LoadProblem what="pipeline" error={pipeline.error} />
+      ) : data ? (
+        <Board pipeline={data} actions={actions} onAdd={onAdd} />
+      ) : (
+        <BoardSkeleton />
+      )}
+      <DealForm open={adding.open} onOpenChange={(open) => setAdding((current) => ({ ...current, open }))} defaults={adding.defaults} />
+      <DealForm open={editing.open} onOpenChange={(open) => setEditing((current) => ({ ...current, open }))} deal={editing.deal} />
+      {remove.dialog}
+    </div>
+  )
+}
+
+function BoardSkeleton() {
+  return (
+    <Loading label="Loading the pipeline">
+      <div className={styles.board}>
+        {STAGE_IDS.map((stage) => (
+          <div key={stage} className={cx(styles.column, styles[stage])}>
+            <div className={styles.head}>
+              <SkeletonBlock width="60%" height={20} />
+            </div>
+            <div className={styles.cards}>
+              {[0, 1, 2].map((card) => (
+                <SkeletonBlock key={card} height={132} radius={10} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Loading>
+  )
+}

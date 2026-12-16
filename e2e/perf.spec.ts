@@ -1,0 +1,216 @@
+// The speed tests (SC9, PERF-1 to PERF-3), on the large data: 1,000 organizations, 3,000
+// contacts, 2,000 deals and 10,000 activities. Afterwards the normal data goes back.
+//
+// Users run the dev server, so that's what is measured (plan, risk 7): each page is visited
+// once first, times are taken inside the page from the action to the change on screen, and
+// each check takes the middle result of three tries.
+
+import type { Page } from '@playwright/test'
+import { getJson, type Contact, type Pipeline } from './support/api'
+import { cardLink, expect, pickUpAndMove, test } from './support/fixtures'
+import { seed } from './support/servers'
+import { timeIt, type Done } from './support/timing'
+
+test.describe.configure({ mode: 'serial' })
+
+test.beforeAll(() => {
+  test.setTimeout(180_000)
+  seed('large')
+})
+
+test.afterAll(() => {
+  test.setTimeout(180_000)
+  seed('normal')
+})
+
+const PAGE_LIMIT = 1000
+const TABLE_LIMIT = 100
+const SEARCH_LIMIT = 300
+/** PERF-3: a moved card and its totals update at once. */
+const MOVE_LIMIT = 100
+const COUNT_LINE = 'main p[aria-live="polite"]'
+
+/** The middle of three tries. `reset` puts the page back between tries, untimed. */
+async function middleOfThree(page: Page, act: () => Promise<unknown>, done: Done, reset: () => Promise<unknown>) {
+  const times: number[] = []
+  for (let i = 0; i < 3; i++) {
+    times.push(await timeIt(page, act, done))
+    await reset()
+  }
+  return { middle: [...times].sort((a, b) => a - b)[1]!, times }
+}
+
+function note(what: string, result: { middle: number; times: number[] }) {
+  test.info().annotations.push({ type: what, description: `${result.middle} ms (tries: ${result.times.join(', ')} ms)` })
+}
+
+const TABLES = [
+  { link: 'Organizations', noun: 'organizations', total: '1,000', search: 'Search organizations' },
+  { link: 'Contacts', noun: 'contacts', total: '3,000', search: 'Search contacts' },
+  { link: 'Deals', noun: 'deals', total: '2,000', search: 'Search deals' },
+]
+
+for (const { link, noun, total, search } of TABLES) {
+  test(`${link}: the page shows its data within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
+    const all = `Showing ${total} of ${total} ${noun}`
+    const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
+    const fromDashboard = async () => {
+      await page.goto('/')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+    }
+    // The first visit, so Vite has prepared the page's code.
+    await page.goto(`/${noun}`)
+    await allShown()
+    await fromDashboard()
+
+    const opened = await middleOfThree(
+      page,
+      () => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link }).click(),
+      { selector: COUNT_LINE, text: `^${all}$` },
+      fromDashboard,
+    )
+    note(`${link} page`, opened)
+    expect(opened.middle, `${link} showed its ${total} rows in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link }).click()
+    await allShown()
+    const box = page.getByRole('searchbox', { name: search })
+    const searched = await middleOfThree(page, () => box.fill('gr'), { selector: COUNT_LINE, text: `^Showing (?!${total} of)` }, async () => {
+      await box.fill('')
+      await allShown()
+    })
+    note(`${link} search`, searched)
+    expect(searched.middle, `${link} search took ${searched.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+    // The second column: ascending, then descending, then ascending again.
+    const heading = page.locator('thead th').nth(1)
+    const sortTimes: number[] = []
+    for (const direction of ['ascending', 'descending', 'ascending']) {
+      sortTimes.push(await timeIt(page, () => heading.getByRole('button').click(), { selector: `thead th:nth-child(2)[aria-sort="${direction}"]` }))
+    }
+    const sorted = { middle: [...sortTimes].sort((a, b) => a - b)[1]!, times: sortTimes }
+    note(`${link} sort`, sorted)
+    expect(sorted.middle, `${link} sort took ${sorted.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+    const filters = page.getByRole('group', { name: /^Filter by/ })
+    if ((await filters.count()) > 0) {
+      const filtered = await middleOfThree(
+        page,
+        () => filters.getByRole('button').nth(1).click(),
+        { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+        async () => {
+          await filters.getByRole('button').first().click()
+          await allShown()
+        },
+      )
+      note(`${link} filter`, filtered)
+      expect(filtered.middle, `${link} filter took ${filtered.middle} ms`).toBeLessThan(TABLE_LIMIT)
+    }
+  })
+}
+
+test("the top bar's results appear within 300 ms of the last key", async ({ page, request }) => {
+  const results = await getJson<{ contacts: Contact[] }>(request, '/api/search?q=gra')
+  const first = results.contacts[0]!
+  await page.goto('/contacts')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
+  const dialog = page.getByRole('dialog', { name: 'Search' })
+  const open = async () => {
+    await page.keyboard.press('Control+k')
+    await expect(dialog.getByRole('combobox')).toBeFocused()
+  }
+  await open()
+
+  const shown = await middleOfThree(
+    page,
+    () => page.keyboard.type('gra', { delay: 40 }),
+    { selector: '[cmdk-item]', text: first.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') },
+    async () => {
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await open()
+    },
+  )
+  note('top bar search', shown)
+  expect(shown.middle, `results showed ${shown.middle} ms after the last key`).toBeLessThan(SEARCH_LIMIT)
+})
+
+test('the dashboard shows its figures and charts within 1 second', async ({ page }) => {
+  const dashboardLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' })
+  // Done once the last chart, deals won, has drawn its bars.
+  const charted = '[role="application"] .recharts-bar-rectangle'
+  const fromOrganizations = async () => {
+    await page.goto('/organizations')
+    await expect(page.locator(COUNT_LINE)).toHaveText('Showing 1,000 of 1,000 organizations')
+  }
+  await page.goto('/')
+  await expect(page.locator(charted).first()).toBeVisible()
+  await fromOrganizations()
+
+  const opened = await middleOfThree(page, () => dashboardLink.click(), { selector: charted }, fromOrganizations)
+  note('dashboard page', opened)
+  expect(opened.middle, `the dashboard showed its figures in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+  await dashboardLink.click()
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem')).toHaveCount(10)
+})
+
+test('the pipeline shows its cards within 1 second, and a moved card and its totals change at once', async ({ page, request }) => {
+  const pipeline = await getJson<Pipeline>(request, '/api/pipeline')
+  const column = (stage: string) => pipeline.columns.find((c) => c.stage === stage)!
+  const everyColumn = '[data-stage="lost"] a[data-deal]'
+  const pipelineLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Pipeline' })
+  const fromDashboard = async () => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+  }
+  await page.goto('/pipeline')
+  await expect(page.locator(everyColumn).first()).toBeVisible()
+  await fromDashboard()
+
+  // The board shows the cards in view first, in every column, and draws the rest just after.
+  const opened = await middleOfThree(page, () => pipelineLink.click(), { selector: everyColumn }, fromDashboard)
+  note('pipeline page', opened)
+  expect(opened.middle, `the board showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+  const cardCount = pipeline.columns.reduce((n, c) => n + c.deals.length, 0)
+  const complete = await middleOfThree(page, () => pipelineLink.click(), { selector: '[data-stage] a[data-deal]', count: cardCount }, fromDashboard)
+  note(`pipeline page, all ${cardCount} cards`, complete)
+
+  await pipelineLink.click()
+  await expect(page.locator(everyColumn).first()).toBeVisible()
+  const news = column('new').deals
+  let qualified = column('qualified').count
+  const QUALIFIED_COUNT = '[data-stage="qualified"] h2 + span'
+  const saved = () => page.waitForResponse((response) => /\/api\/deals\/\d+\/move$/.test(response.url()))
+
+  // Dropped with the keyboard: from Space to the new count in the column's header.
+  const dropTimes: number[] = []
+  for (const deal of news.slice(0, 3)) {
+    await pickUpAndMove(page, deal.id, ['ArrowRight'])
+    qualified += 1
+    const answer = saved()
+    dropTimes.push(await timeIt(page, () => page.keyboard.press('Space'), { selector: QUALIFIED_COUNT, text: `^${qualified} deals$` }))
+    await answer
+    await expect(cardLink(page, deal.id)).toBeFocused()
+  }
+  const dropped = { middle: [...dropTimes].sort((a, b) => a - b)[1]!, times: dropTimes }
+  note('card dropped', dropped)
+  expect(dropped.middle, `a dropped card's totals took ${dropped.middle} ms`).toBeLessThan(MOVE_LIMIT)
+
+  // Moved with the card's menu: from the click on the stage to the new count.
+  const menuTimes: number[] = []
+  for (const deal of news.slice(3, 6)) {
+    await page.locator(`li:has(a[data-deal="${deal.id}"])`).getByRole('button', { name: `Actions for ${deal.name}` }).click()
+    qualified += 1
+    const answer = saved()
+    menuTimes.push(
+      await timeIt(page, () => page.getByRole('menuitem', { name: 'Qualified' }).click(), {
+        selector: QUALIFIED_COUNT,
+        text: `^${qualified} deals$`,
+      }),
+    )
+    await answer
+  }
+  const moved = { middle: [...menuTimes].sort((a, b) => a - b)[1]!, times: menuTimes }
+  note('card moved by its menu', moved)
+  expect(moved.middle, `a card moved by its menu took ${moved.middle} ms`).toBeLessThan(MOVE_LIMIT)
+})

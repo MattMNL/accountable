@@ -1,5 +1,44 @@
 # Status
 
+Accountable is a sales CRM that runs on your own computer. This page says how to install it once, how to run it, and what's built so far.
+
+## Install once
+
+Accountable needs two free tools: **Node** (version 24 or later), which runs the web page, and **uv**, which runs the Python backend. uv fetches Python 3.12 itself, so you don't install Python. The tests also need **Google Chrome**.
+
+### Mac
+
+1. Install Node: go to https://nodejs.org, download the LTS version for macOS, and open the installer.
+2. Install uv: open Terminal and paste this line, then press Return:
+   `curl -LsSf https://astral.sh/uv/install.sh | sh`
+3. Close Terminal and open it again, so it finds uv.
+4. Check both: `node --version` should show v24 or later, and `uv --version` should show a version number.
+
+### Windows
+
+1. Install Node: go to https://nodejs.org, download the LTS version for Windows (the `.msi` file), and run it with the usual choices.
+2. Install uv: open PowerShell and paste this line, then press Enter:
+   `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+3. Close PowerShell and open it again, so it finds uv.
+4. Check both: `node --version` should show v24 or later, and `uv --version` should show a version number.
+
+### Linux
+
+1. Install Node 24 or later from https://nodejs.org. Many distributions ship an older Node, so check the version after installing.
+2. Install uv: in a terminal, run `curl -LsSf https://astral.sh/uv/install.sh | sh`
+3. Open a new terminal, so it finds uv.
+4. Check both: `node --version` should show v24 or later, and `uv --version` should show a version number.
+
+The first `npm run dev` downloads Python 3.12 and the packages Accountable uses, so it needs the internet once and takes a few minutes. Later starts take seconds.
+
+## Run, reset and test
+
+Run these in the project folder.
+
+- **`npm run dev`** starts Accountable and opens it in your browser at http://localhost:5173. Press Ctrl+C in the terminal to stop it. Your data is kept in `data/accountable.db`. A new database starts with the sample data.
+- **`npm run seed`** replaces all your data with the sample data. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. The browser tests start their own copy of the app on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
+
 ## MVP (branch `mvp`)
 
 - **Plan: done.** `docs/intent.md` agreed after an interview. It now settles the delete rules, which links are required, the stage probabilities, close dates for won and lost deals, timelines that roll up to contacts and organizations, a contact becoming a customer when a deal is won, the dashboard's ranges, the Won and Lost columns, a global search, sample data for a B2B software business, and the bars for browsers, scale, accessibility and screen width.
@@ -7,6 +46,16 @@
 - **Design: mockups done.** Three mockups of the dashboard and the pipeline are in `docs/mockups/`, each with a screenshot of both screens: A, Midnight (a Midnight sidebar and the spec's suggested layout), B, Ledger (dense, follow-ups in a rail on the right) and C, Spotlight (roomy, a Midnight hero, columns tinted by stage). Their `README.md` compares them.
 - **Design: mockup chosen.** C, Spotlight. `docs/spec.md` records the choice and the reasons under "What the mockups decide", and its visual design sections now follow C.
 - **Build: plan written and questioned.** `docs/plan.md` has the files that change, code rules, decisions and what was decided against, nine phases of work, the risks and the tests that prove it. It adds `after_id` to the move endpoint in the spec, so a card can be dropped last in a column, and the spec's repository layout now matches it.
-- Next: build it phase by phase in a fresh session.
-
-Nothing is built yet, so there's nothing to run.
+- **Build: done**, phase by phase from `docs/plan.md`. `npm test` passes in full, and the app is ready for the Test stage's checks by hand: comparing it with Mockup C's screenshots, using it in Chrome, Edge, Firefox and Safari, and moving cards with VoiceOver on.
+  - Phase 1, the skeleton and the one command: done. `npm run dev` starts the backend and Vite and opens the empty shell; `npm test` runs Vitest, pytest and Playwright.
+  - Phase 2, records, rules and their API: done. Organizations, contacts, deals and activities can be added, read and edited through `/api`, and every stage change goes through `rules.change_stage` (BR-1).
+  - Phase 3, timelines, deletes, search, the pipeline and the dashboard API: done.
+  - Phase 4, sample data and the reset command: done. A new database fills itself with the sample data on first start, and `npm run seed` replaces the data after asking.
+  - Phase 5, frontend foundations: done. The API client, query keys, `lib/` helpers and shared components (DataTable, dialogs, toasts, the server-down banner and the rest), with their tests.
+  - Phase 6, tables, forms, record pages and search: done. The three table pages, the forms, the record pages, the timeline and the top bar's search, with their component tests and the organizations, contacts, deals, activities, search, navigation and speed specs. On the large data, opening a table takes about 200 ms and its search, sort and filter about 50 ms.
+  - Phase 7, the pipeline board: done. Six columns with their totals, cards dragged by mouse or keyboard with spoken announcements, "Move to" in each card's menu, adding a deal in a column, and moves that show at once and go back with a message if the save fails. With its unit and component tests and the pipeline and speed specs. On the large data (550 cards), the cards in view show in about 220 ms and all of them in about 650 ms; a dropped or menu-moved card and its totals change in about 60–70 ms. The card menu isn't modal: a modal menu restyled the whole board when it closed.
+  - Phase 8, the dashboard: done. The Midnight hero with the four figures and the revenue line, follow-ups with Mark done and Undo, the open pipeline as bullet bars, deals won, the funnel and recent activity, as Mockup C. Each chart has its summary, a tooltip on hover and keyboard focus, and a table view, and axe finds no problems on the page. The figures are fetched again on every visit. With the summaries and follow-up unit tests, the FollowUps component test, and the dashboard and speed specs. On the large data the dashboard shows in about 420 ms. A long follow-up list scrolls inside its panel.
+  - Phase 9, proof and finishing: done. The run, persistence, reset, accessibility and layout specs, and the install steps above. `npm test` runs the type check, 134 Vitest tests, 106 pytest tests and 65 Playwright tests. The new specs found and fixed three problems:
+    - The pipeline page scrolled sideways, because text for screen readers in the far columns stretched it.
+    - A date field lost its focus ring while its calendar button had the focus.
+    - In a test that expected some console errors, no console error was caught at all.

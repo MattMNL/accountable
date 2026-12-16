@@ -1,0 +1,115 @@
+// Every test fails if the browser logs a console error. A test that makes requests fail on
+// purpose names the errors it expects with `test.use({ allowedConsoleErrors: /status of 409/ })`.
+// It's one pattern rather than a list: Playwright reads a list given to test.use as a value
+// followed by the fixture's options.
+
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { seed } from './servers'
+
+type Fixtures = {
+  allowedConsoleErrors: RegExp | null
+  consoleErrors: string[]
+}
+
+export const test = base.extend<Fixtures>({
+  allowedConsoleErrors: [null, { option: true }],
+  consoleErrors: [
+    async ({ page, allowedConsoleErrors }, use) => {
+      const errors: string[] = []
+      page.on('console', (message) => {
+        if (message.type() !== 'error') return
+        const text = message.text()
+        if (!allowedConsoleErrors?.test(text)) errors.push(text)
+      })
+      page.on('pageerror', (error) => errors.push(`Uncaught: ${error.message}`))
+      await use(errors)
+      expect(errors, 'The browser logged console errors').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+export { expect }
+
+/** Puts the sample data back. Files that change data call it first. */
+export function reseed() {
+  seed('normal')
+}
+
+/** A message in the corner of the page, such as "Contact added". */
+export function toast(page: Page, text: string) {
+  return page.getByRole('region', { name: /^Notifications/ }).getByText(text, { exact: true })
+}
+
+/** "1 deal", "3 deals": the counts in the delete questions. */
+export function count(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+}
+
+// --- The pipeline board -------------------------------------------------------------------
+
+/** A board column, found by its stage's name, such as "Qualified". */
+export function boardColumn(page: Page, stage: string) {
+  return page.getByRole('region', { name: stage, exact: true })
+}
+
+/** The ids of a column's cards, top to bottom. */
+export function cardIds(page: Page, stage: string): Promise<number[]> {
+  return boardColumn(page, stage)
+    .locator('a[data-deal]')
+    .evaluateAll((links) => links.map((link) => Number((link as HTMLElement).dataset.deal)))
+}
+
+/** A card, by its deal's id. */
+export function card(page: Page, dealId: number) {
+  return page.locator(`li:has(> div a[data-deal="${dealId}"])`)
+}
+
+/** The deal's link on its card: the card's drag handle. */
+export function cardLink(page: Page, dealId: number) {
+  return page.locator(`a[data-deal="${dealId}"]`)
+}
+
+/** What a screen reader last heard about a drag. */
+export function dragAnnouncement(page: Page) {
+  return page.locator('[id^="DndLiveRegion"]')
+}
+
+/** Drags a card with the mouse onto `target`: its upper half drops the card before it, its
+ * lower half after it. dnd-kit needs several small moves, as a hand makes, to follow. */
+export async function dragCard(page: Page, from: Locator, target: Locator, half: 'upper' | 'lower' = 'upper') {
+  await from.scrollIntoViewIfNeeded()
+  await target.scrollIntoViewIfNeeded()
+  const start = (await from.boundingBox())!
+  const end = (await target.boundingBox())!
+  const grab = { x: start.x + 40, y: start.y + 12 }
+  // The lifted card's top edge, 12 px above the pointer, lands a little inside the target.
+  const drop = { x: end.x + 40, y: end.y + 12 + (half === 'upper' ? 4 : end.height / 2 + 12) }
+  await page.mouse.move(grab.x, grab.y)
+  await page.mouse.down()
+  await page.mouse.move(grab.x, grab.y + 8, { steps: 2 })
+  await page.mouse.move(drop.x, drop.y, { steps: 16 })
+  await page.mouse.move(drop.x, drop.y + 1, { steps: 2 })
+  await page.mouse.up()
+}
+
+/** Picks a card up with Space and presses the arrow keys, each of which must move it. */
+export async function pickUpAndMove(page: Page, dealId: number, keys: string[]) {
+  const said = dragAnnouncement(page)
+  await cardLink(page, dealId).focus()
+  await page.keyboard.press('Space')
+  await expect(said).toHaveText(/^Picked up /)
+  for (const key of keys) {
+    const before = await said.textContent()
+    await page.keyboard.press(key)
+    // Each step waits until the board has made room, as a person would.
+    await expect(said).not.toHaveText(before ?? '')
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  }
+}
+
+/** Picks a card up with Space, moves it with the arrow keys and drops it with Space. */
+export async function moveByKeyboard(page: Page, dealId: number, keys: string[]) {
+  await pickUpAndMove(page, dealId, keys)
+  await page.keyboard.press('Space')
+}

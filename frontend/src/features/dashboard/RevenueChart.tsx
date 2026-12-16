@@ -1,0 +1,98 @@
+import { useId, useMemo, useState } from 'react'
+import { Area, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import type { Month } from '../../api/types'
+import { MiniTable, TableToggle } from '../../components/ChartPanel'
+import { formatAxisMoney, formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { token } from '../../lib/tokens'
+import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
+import styles from './Dashboard.module.css'
+import { revenueSummary, totalWon } from './summaries'
+
+/** Revenue won per month over the last 12 months (DASH-2), in the hero: a Sea Green line with a
+ * 14% wash on Midnight, with its summary and "Show as table" on the left. */
+export function RevenueChart({ months }: { months: Month[] }) {
+  const [asTable, setAsTable] = useState(false)
+  const titleId = useId()
+  const rows = useMemo(() => monthRows(months), [months])
+  const summary = revenueSummary(months)
+  return (
+    <div className={styles.revenue} role="group" aria-labelledby={titleId}>
+      <div>
+        <h2 id={titleId}>Revenue won, last 12 months</h2>
+        <p className={styles.heroHeadline}>{formatMoney(totalWon(months).value)}</p>
+        <p className={styles.heroSummary}>{summary}</p>
+        <TableToggle asTable={asTable} onToggle={() => setAsTable((shown) => !shown)} className={styles.heroToggle} />
+      </div>
+      <div className={styles.chartBox}>
+        {asTable ? (
+          <MiniTable
+            onDark
+            caption="Revenue won per month"
+            columns={[{ header: 'Month' }, { header: 'Revenue won', numeric: true }, { header: 'Deals', numeric: true }]}
+            rows={rows.map((row) => [row.full, formatMoney(row.value), formatNumber(row.count)])}
+          />
+        ) : (
+          <Chart rows={rows} summary={summary} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RevenueTip({ active, payload }: TipProps) {
+  const row = tipRow<MonthRow>(active, payload)
+  if (!row) return null
+  return (
+    <div className={styles.tooltip}>
+      <strong>{row.full}:</strong> <span className="mono">{formatMoney(row.value)}</span> from {formatCount(row.count, 'deal')}
+    </div>
+  )
+}
+
+function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const green = token('--primary')
+  const ink = token('--ink')
+  const muted = token('--ink-on-dark-muted')
+  const last = rows.length - 1
+  const empty = rows.every((row) => row.value === 0)
+  return (
+    <div className={styles.chart}>
+      <ResponsiveContainer width="100%" height={250}>
+        <ComposedChart data={rows} margin={{ top: 12, right: 76, bottom: 0, left: 0 }} title="Revenue won per month" desc={summary}>
+          <CartesianGrid vertical={false} stroke={token('--chart-grid-on-dark')} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={10} interval={0} />
+          <YAxis
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: muted }}
+            tickFormatter={formatAxisMoney}
+            width={56}
+            domain={empty ? [0, 1000] : [0, 'auto']}
+          />
+          <Tooltip content={RevenueTip} cursor={{ stroke: token('--chart-crosshair-on-dark') }} isAnimationActive={false} />
+          <Area type="linear" dataKey="value" stroke="none" fill={green} fillOpacity={0.14} activeDot={false} isAnimationActive={false} />
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke={green}
+            strokeWidth={2}
+            dot={({ cx, cy, index }) => (index === last ? <circle key="end" cx={cx} cy={cy} r={4} fill={green} stroke={ink} strokeWidth={2} /> : <g key={index} />)}
+            activeDot={{ r: 5, fill: green, stroke: ink, strokeWidth: 2 }}
+            isAnimationActive={false}
+          >
+            <LabelList
+              dataKey="value"
+              content={({ x, y, index, value }) =>
+                index === last ? (
+                  <text x={Number(x) + 10} y={Number(y) + 4} fill={token('--ink-on-dark')} className="mono" fontSize={12}>
+                    {formatMoney(Number(value))}
+                  </text>
+                ) : null
+              }
+            />
+          </Line>
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}

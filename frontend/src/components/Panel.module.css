@@ -1,0 +1,4 @@
+.panel { min-width: 0; padding: var(--panel-padding); border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--shadow-panel); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); min-height: 28px; }
+.title { display: flex; align-items: baseline; gap: var(--space-2); font: var(--text-panel-title); }
+.count { font: var(--text-number); color: var(--ink-muted); }

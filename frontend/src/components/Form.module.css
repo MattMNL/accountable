@@ -1,0 +1,5 @@
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.problem { display: flex; align-items: flex-start; gap: 6px; color: var(--raspberry-strong); font-weight: 500; }
+.problem a { font-weight: 600; }
+.warning { padding: var(--space-2) var(--space-3); border-radius: var(--r-control); background: var(--tint-marigold); color: var(--ink); font: var(--text-label); font-weight: 500; }

@@ -1,0 +1,75 @@
+import { useMemo } from 'react'
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import type { Month } from '../../api/types'
+import { ChartPanel, MiniTable } from '../../components/ChartPanel'
+import { formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { token } from '../../lib/tokens'
+import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
+import styles from './Dashboard.module.css'
+import { busiestMonths, dealsWonSummary, totalWon } from './summaries'
+
+/** Deals won per month over the last 12 months (DASH-3): bars at most 24 px wide with 4 px
+ * rounded tops, and labels on the busiest months. */
+export function DealsWonChart({ months, className }: { months: Month[]; className?: string }) {
+  const rows = useMemo(() => monthRows(months), [months])
+  const summary = dealsWonSummary(months)
+  return (
+    <ChartPanel
+      title="Deals won, last 12 months"
+      headline={formatCount(totalWon(months).count, 'deal')}
+      summary={summary}
+      className={className}
+      chart={<Chart rows={rows} summary={summary} />}
+      table={
+        <MiniTable
+          caption="Deals won per month"
+          columns={[{ header: 'Month' }, { header: 'Deals won', numeric: true }, { header: 'Revenue won', numeric: true }]}
+          rows={rows.map((row) => [row.full, formatNumber(row.count), formatMoney(row.value)])}
+        />
+      }
+    />
+  )
+}
+
+function WonTip({ active, payload }: TipProps) {
+  const row = tipRow<MonthRow>(active, payload)
+  if (!row) return null
+  return (
+    <div className={styles.tooltip}>
+      <strong>{row.full}:</strong> {formatCount(row.count, 'deal')} won, <span className="mono">{formatMoney(row.value)}</span>
+    </div>
+  )
+}
+
+function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const busiest = busiestMonths(rows)
+  const ink = token('--ink')
+  const muted = token('--ink-muted')
+  const top = Math.max(0, ...rows.map((row) => row.count))
+  return (
+    <div className={styles.chart}>
+      <ResponsiveContainer width="100%" height={250}>
+        <BarChart data={rows} margin={{ top: 20, right: 0, bottom: 0, left: 0 }} title="Deals won per month" desc={summary}>
+          <CartesianGrid vertical={false} stroke={token('--chart-grid')} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={10} interval={0} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fill: muted }} allowDecimals={false} width={28} domain={[0, Math.max(1, top)]} tickCount={Math.min(top, 3) + 1} />
+          <Tooltip content={WonTip} cursor={{ fill: token('--page') }} isAnimationActive={false} />
+          <Bar dataKey="count" fill={token('--primary-text')} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            <LabelList
+              dataKey="count"
+              content={({ x, y, width, index, value }) => {
+                const row = index === undefined ? undefined : rows[index]
+                if (!row || !busiest.has(row.month)) return null
+                return (
+                  <text x={Number(x) + Number(width) / 2} y={Number(y) - 6} textAnchor="middle" fill={ink} className="mono" fontSize={12} fontWeight={500}>
+                    {String(value)}
+                  </text>
+                )
+              }}
+            />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}

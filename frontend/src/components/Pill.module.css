@@ -1,0 +1,19 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  font: var(--text-label);
+  white-space: nowrap;
+  color: var(--ink);
+}
+.pill svg { flex: none; }
+.alert { background: var(--raspberry-strong); color: var(--on-strong); }
+.today { background: var(--tint-green); }
+.neutral { background: var(--page); }
+.lead { background: var(--tint-cerulean); }
+.qualified { background: var(--tint-marigold); }
+.customer { background: var(--tint-green); }
+.upcoming { background: var(--tint-cerulean); }

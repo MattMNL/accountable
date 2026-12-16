@@ -1,0 +1,112 @@
+import { Command } from 'cmdk'
+import { Building2, CircleDollarSign, Search, User, type LucideIcon } from 'lucide-react'
+import { Dialog } from 'radix-ui'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import type { RecordKind, SearchHit } from '../../api/types'
+import { useReturnFocus } from '../../components/useReturnFocus'
+import { recordPath } from '../../lib/paths'
+import { useDebounced } from '../../lib/useDebounced'
+import { useSearch } from './api'
+import styles from './GlobalSearch.module.css'
+
+const GROUPS: { key: 'organizations' | 'contacts' | 'deals'; heading: string; icon: LucideIcon }[] = [
+  { key: 'organizations', heading: 'Organizations', icon: Building2 },
+  { key: 'contacts', heading: 'Contacts', icon: User },
+  { key: 'deals', heading: 'Deals', icon: CircleDollarSign },
+]
+
+const LABEL = 'Search organizations, contacts and deals'
+
+/** True for Ctrl+K, or ⌘K on a Mac. */
+export function isSearchShortcut(event: KeyboardEvent): boolean {
+  return event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey
+}
+
+type Props = { open: boolean; onOpenChange: (open: boolean) => void }
+
+/** The top bar's search (SRCH-1): Ctrl+K or ⌘K opens it from anywhere, results come 150 ms
+ * after the last key, grouped by kind, and the arrow keys and Enter open one. */
+export function GlobalSearch({ open, onOpenChange }: Props) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isSearchShortcut(event)) return
+      // Firefox would otherwise move to its own search bar.
+      event.preventDefault()
+      onOpenChange(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onOpenChange])
+
+  const focus = useReturnFocus()
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.overlay} />
+        <Dialog.Content className={styles.content} aria-describedby={undefined} {...focus}>
+          <Dialog.Title className="sr-only">Search</Dialog.Title>
+          <SearchPanel onChosen={() => onOpenChange(false)} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+function SearchPanel({ onChosen }: { onChosen: () => void }) {
+  const navigate = useNavigate()
+  const [text, setText] = useState('')
+  const settled = useDebounced(text, 150)
+  const search = useSearch(settled)
+  const query = text.trim()
+  const results = query && search.data ? search.data : null
+  const count = results ? GROUPS.reduce((sum, group) => sum + results[group.key].length, 0) : 0
+
+  function choose(hit: SearchHit) {
+    onChosen()
+    navigate(recordPath(hit))
+  }
+
+  return (
+    <Command shouldFilter={false} label={LABEL} loop>
+      <div className={styles.field}>
+        <Search size={18} aria-hidden="true" />
+        <Command.Input className={styles.input} value={text} onValueChange={setText} placeholder={LABEL} />
+      </div>
+      <Command.List className={styles.list}>
+        {!query ? <p className={styles.message}>Type a name or an email.</p> : null}
+        {query && results && count === 0 && settled.trim() === query ? <p className={styles.message}>Nothing matches “{query}”.</p> : null}
+        {results
+          ? GROUPS.map((group) =>
+              results[group.key].length > 0 ? (
+                <Command.Group key={group.key} heading={group.heading}>
+                  {results[group.key].map((hit) => (
+                    <Hit key={`${hit.kind}-${hit.id}`} hit={hit} icon={group.icon} onChoose={choose} />
+                  ))}
+                </Command.Group>
+              ) : null,
+            )
+          : null}
+      </Command.List>
+      <div className={styles.foot} aria-hidden="true">
+        <span>↑↓ to move</span>
+        <span>Enter to open</span>
+        <span>Esc to close</span>
+      </div>
+    </Command>
+  )
+}
+
+function Hit({ hit, icon: Icon, onChoose }: { hit: SearchHit; icon: LucideIcon; onChoose: (hit: SearchHit) => void }) {
+  return (
+    <Command.Item className={styles.item} value={`${hit.kind satisfies RecordKind}-${hit.id}`} onSelect={() => onChoose(hit)}>
+      <span className={styles.itemIcon} aria-hidden="true">
+        <Icon size={14} />
+      </span>
+      <span className={styles.itemText}>
+        <span className={styles.itemName}>{hit.name}</span>
+        {hit.detail ? <span className={styles.itemDetail}>{hit.detail}</span> : null}
+      </span>
+    </Command.Item>
+  )
+}

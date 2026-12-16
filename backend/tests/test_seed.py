@@ -1,0 +1,198 @@
+from collections import Counter
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import func, select
+
+from accountable import db, meta
+from accountable.seed import __main__ as command
+from accountable.seed.generator import empty_tables, load_sample_data
+from tests.conftest import TODAY, Clock
+
+
+def seed(size: str = "normal") -> None:
+    with db.transaction() as conn:
+        empty_tables(conn)
+        load_sample_data(conn, size=size)
+
+
+def rows(table: Any) -> list[Any]:
+    with db.read() as conn:
+        return list(conn.execute(select(table).order_by(table.c.id)))
+
+
+def count(table: Any) -> int:
+    with db.read() as conn:
+        return int(conn.execute(select(func.count()).select_from(table)).scalar_one())
+
+
+@pytest.fixture
+def seeded() -> None:
+    seed()
+
+
+def test_the_exact_numbers(seeded: None) -> None:
+    orgs = rows(db.organizations)
+    assert len(orgs) == 25
+    assert len({o.industry for o in orgs}) == 10
+
+    people = rows(db.contacts)
+    assert len(people) == 80
+    statuses = Counter(p.status for p in people)
+    assert set(statuses) == {"lead", "qualified", "customer"}
+    assert 30 <= statuses["lead"] <= 50
+    assert 15 <= statuses["qualified"] <= 25
+    assert 15 <= statuses["customer"] <= 25
+    assert any(p.organization_id is None for p in people)
+    assert all(p.job_title for p in people if p.organization_id)
+
+    deals = rows(db.deals)
+    stages = Counter(d.stage for d in deals)
+    assert stages == {"new": 8, "qualified": 8, "proposal": 7, "negotiation": 7, "won": 20, "lost": 10}
+    open_deals = [d for d in deals if d.stage in meta.OPEN_STAGES]
+    late = [d for d in open_deals if d.close_date < TODAY]
+    assert len(late) == 3
+    assert all(d.close_date <= TODAY + timedelta(days=125) for d in open_deals)
+    recent = TODAY - timedelta(days=29)
+    assert sum(1 for d in deals if d.stage == "won" and d.close_date >= recent) == 4
+    assert sum(1 for d in deals if d.stage == "lost" and d.close_date >= recent) == 2
+    assert len({d.close_date.month for d in deals if d.stage == "won"}) >= 10
+    assert len({d.furthest_stage for d in deals if d.stage == "lost"}) >= 3
+    assert all(5_000 <= d.value <= 150_000 for d in deals)
+    assert sum(1 for d in open_deals if d.probability != meta.USUAL_PROBABILITY[d.stage]) == 2
+
+
+def test_the_activities_and_follow_ups(seeded: None, fixed_clock: Clock) -> None:
+    acts = rows(db.activities)
+    assert len(acts) == 200
+    assert set(a.type for a in acts) == set(meta.ACTIVITY_TYPE_IDS)
+    open_follow_ups = [a for a in acts if a.follow_up_on and not a.done]
+    due = [a for a in open_follow_ups if TODAY <= a.follow_up_on <= TODAY + timedelta(days=7)]
+    overdue = [a for a in open_follow_ups if a.follow_up_on < TODAY]
+    assert len(due) == 6
+    assert sum(1 for a in due if a.follow_up_on == TODAY) == 1
+    assert len(overdue) == 3
+    # Older follow-ups are done.
+    assert all(a.done for a in acts if a.follow_up_on and a.follow_up_on < TODAY - timedelta(days=4))
+    planned = [a for a in acts if a.occurred_at > fixed_clock.now]
+    assert len(planned) == 3 and all(a.type == "meeting" for a in planned)
+    assert all(a.occurred_at >= fixed_clock.now - timedelta(days=366) for a in acts)
+    assert all(a.created_at <= fixed_clock.now for a in acts)
+
+
+def test_each_deals_history_agrees_with_it(seeded: None) -> None:
+    events = rows(db.events)
+    by_deal: dict[int, list[Any]] = {}
+    for event in events:
+        if event.kind == "stage_changed":
+            by_deal.setdefault(event.deal_id, []).append(event)
+    for deal in rows(db.deals):
+        chain = sorted(by_deal.get(deal.id, []), key=lambda e: (e.occurred_at, e.id))
+        path = ["new"] + [e.to_value for e in chain]
+        assert all(e.from_value == before for e, before in zip(chain, path, strict=False)), deal.id
+        assert path[-1] == deal.stage
+        furthest = max((s for s in path if s in meta.FUNNEL_STAGES), key=meta.stage_rank)
+        assert deal.furthest_stage == furthest
+        assert all(e.occurred_at >= deal.created_at for e in chain)
+
+
+def test_won_deals_main_contacts_are_customers_with_status_events(seeded: None) -> None:
+    people = {p.id: p for p in rows(db.contacts)}
+    to_customer = {e.contact_id for e in rows(db.events) if e.kind == "status_changed" and e.to_value == "customer"}
+    won = [d for d in rows(db.deals) if d.stage == "won" and d.main_contact_id]
+    assert won
+    for deal in won:
+        assert people[deal.main_contact_id].status == "customer"
+        assert deal.main_contact_id in to_customer
+    # No status ever goes down.
+    rank = {"lead": 0, "qualified": 1, "customer": 2}
+    for event in rows(db.events):
+        if event.kind == "status_changed":
+            assert rank[event.to_value] > rank[event.from_value]
+
+
+def offsets(today: date, now: datetime) -> dict[str, list[Any]]:
+    return {
+        "deals": [(d.name, d.value, d.stage, d.close_date - today, d.created_at - now, d.position) for d in rows(db.deals)],
+        "activities": [
+            (a.description, a.occurred_at - now, a.created_at - now, a.follow_up_on and a.follow_up_on - today, a.done)
+            for a in rows(db.activities)
+        ],
+        "events": [(e.kind, e.from_value, e.to_value, e.occurred_at - now) for e in rows(db.events)],
+        "contacts": [(c.first_name, c.last_name, c.email, c.status) for c in rows(db.contacts)],
+    }
+
+
+def test_dates_move_with_today_and_the_rest_stays_the_same(fixed_clock: Clock) -> None:
+    seed()
+    first = offsets(fixed_clock.today, fixed_clock.now)
+    fixed_clock.set(date(2027, 3, 9))
+    seed()
+    second = offsets(fixed_clock.today, fixed_clock.now)
+    assert first == second
+
+
+def test_the_command_names_the_file_and_cancels_unless_yes(
+    database: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for answer in ["no", "", "y", "yes please"]:
+        monkeypatch.setattr("builtins.input", lambda _question, a=answer: a)
+        assert command.main([]) == 0
+        out = capsys.readouterr().out
+        assert f"Database: {database.resolve()}" in out
+        assert "Cancelled. Nothing was changed." in out
+        assert count(db.organizations) == 0
+
+    questions: list[str] = []
+    monkeypatch.setattr("builtins.input", lambda question: questions.append(question) or "yes")
+    assert command.main([]) == 0
+    assert questions == ["This replaces all your data with the sample data. Type yes to continue: "]
+    assert "Sample data loaded. Refresh your browser to see it." in capsys.readouterr().out
+    assert count(db.organizations) == 25
+
+
+def test_yes_skips_the_question_and_replaces_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    seed()
+    with db.transaction() as conn:
+        conn.execute(db.organizations.delete().where(db.organizations.c.id == -1))
+        conn.execute(db.activities.delete())
+    monkeypatch.setattr("builtins.input", lambda _q: pytest.fail("asked a question"))
+    assert command.main(["--yes"]) == 0
+    assert count(db.activities) == 200
+    assert count(db.organizations) == 25
+
+
+def test_the_command_refuses_a_test_database_outside_a_temp_folder(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(Path.home() / "accountable-never.db"))
+    db.reset_engine()
+    assert command.main(["--yes"]) == 1
+    assert "temporary folder" in capsys.readouterr().err
+
+
+def test_a_new_database_gets_the_sample_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from accountable.main import prepare_database
+
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(tmp_path / "first-run.db"))
+    db.reset_engine()
+    assert prepare_database() is True
+    assert count(db.deals) == 60
+    db.reset_engine()
+    assert prepare_database() is False
+    assert count(db.deals) == 60
+
+
+@pytest.mark.slow
+def test_the_large_data() -> None:
+    seed("large")
+    assert [count(t) for t in [db.organizations, db.contacts, db.deals, db.activities]] == [1000, 3000, 2000, 10_000]
+    with db.read() as conn:
+        open_count = conn.execute(
+            select(func.count()).select_from(db.deals).where(db.deals.c.stage.in_(meta.OPEN_STAGES))
+        ).scalar_one()
+        names = conn.execute(select(func.count(func.distinct(func.lower(db.organizations.c.name))))).scalar_one()
+    assert open_count == 400
+    assert names == 1000

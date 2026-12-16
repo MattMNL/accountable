@@ -1,0 +1,105 @@
+/* Every colour, size, radius and shadow in the spec ("Visual design"), as variables.
+   Taken from docs/mockups/shared/tokens.css. The fonts come from Fontsource (main.tsx). */
+:root {
+  /* Surfaces and ink */
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --ink-muted: #4D737F;
+  --ink-on-dark: #CDD8DB;
+  --ink-on-dark-muted: #9FB4BA;
+  --on-strong: #FFFFFF;
+
+  /* Brand colours, with the darker shades used for text and thin lines */
+  --primary: #06D6A0;
+  --primary-text: #047E5E;
+  --marigold: #FFC145;
+  --marigold-text: #8C6A26;
+  --coral: #F78C6B;
+  --coral-text: #A35C47;
+  --cerulean: #118AB2;
+  --cerulean-strong: #0F789B;
+  --raspberry: #EF476F;
+  --raspberry-strong: #C63B5C;
+
+  /* Tints, always with Midnight text */
+  --tint-green: #D2F8EE;
+  --tint-marigold: #FFF4DE;
+  --tint-coral: #FEEAE4;
+  --tint-cerulean: #D4EAF1;
+  --tint-raspberry: #FCDEE5;
+  --column-closed: #E3EAEC;
+
+  --neutral-mark: #6B8590;
+  --divider: #E1E8EA;
+
+  /* Stages */
+  --stage-new: var(--primary);
+  --stage-qualified: var(--marigold);
+  --stage-proposal: var(--cerulean);
+  --stage-negotiation: var(--coral);
+  --stage-won: var(--ink);
+  --stage-lost: var(--neutral-mark);
+  --column-new: var(--tint-green);
+  --column-qualified: var(--tint-marigold);
+  --column-proposal: var(--tint-cerulean);
+  --column-negotiation: var(--tint-coral);
+  --column-won: var(--column-closed);
+  --column-lost: var(--column-closed);
+
+  /* The dashboard's Midnight hero */
+  --hero-rule: rgba(205, 216, 219, 0.14);
+  --hero-hover: rgba(205, 216, 219, 0.1);
+  --chart-grid: var(--divider);
+  --chart-grid-on-dark: #1C4E5E;
+  --chart-crosshair-on-dark: #3F6B78;
+
+  /* Type */
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --text-title: 600 28px/34px var(--font-sans);
+  --text-panel-title: 600 16px/22px var(--font-sans);
+  --text-body: 400 14px/20px var(--font-sans);
+  --text-label: 500 12px/16px var(--font-sans);
+  --text-hero-figure: 500 32px/38px var(--font-mono);
+  --text-headline: 500 24px/30px var(--font-mono);
+  --text-card-value: 500 18px/24px var(--font-mono);
+  --text-number: 400 13px/20px var(--font-mono);
+  --text-accent: 400 20px/26px var(--font-serif);
+
+  /* Shape and spacing (a 4 px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --panel-padding: 28px;
+  --hero-padding: 32px;
+  --gap: 24px;
+  --content-margin: 32px;
+  --sidebar-width: 232px;
+  --topbar-height: 80px;
+  --row-height: 44px;
+  --column-width: 264px;
+
+  --r-panel: 12px;
+  --r-card: 10px;
+  --r-dialog: 16px;
+  --r-control: 8px;
+  --r-pill: 999px;
+
+  --shadow-panel: 0 1px 2px rgba(7, 59, 76, 0.05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
+  --shadow-nav: 0 1px 3px rgba(7, 59, 76, 0.08);
+  --shadow-lifted: 0 16px 32px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
+  --shadow-menu: 0 12px 32px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
+  --shadow-dialog: 0 24px 64px rgba(7, 59, 76, 0.24), 0 2px 8px rgba(7, 59, 76, 0.1);
+  --backdrop: rgba(7, 59, 76, 0.4);
+
+  --focus-ring: var(--cerulean-strong);
+  --focus-ring-on-dark: var(--primary);
+}

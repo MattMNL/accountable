@@ -1,0 +1,34 @@
+/* Table pages fill the window, so the table scrolls inside its panel with its headings in view. */
+.tablePage {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--topbar-height) - 40px);
+  min-height: 480px;
+}
+.tablePage > header { flex: none; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); flex: none; }
+.toolbarEnd { margin-left: auto; }
+
+/* Record pages: details and linked records on the left, the timeline on the right. */
+.record { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+
+.details { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-3) var(--space-4); }
+.details dt { font: var(--text-label); color: var(--ink-muted); padding-top: 2px; }
+.details dd { min-width: 0; overflow-wrap: anywhere; }
+.notes { white-space: pre-wrap; }
+.none { color: var(--ink-muted); }
+
+.list > li { display: flex; align-items: center; gap: var(--space-3); padding: 10px 0; box-shadow: inset 0 1px 0 var(--divider); min-width: 0; }
+.list > li:first-child { box-shadow: none; padding-top: 0; }
+.list > li:last-child { padding-bottom: 0; }
+.listMain { flex: 1; min-width: 0; }
+.listMain a { font-weight: 600; color: var(--ink); }
+.listMain a:hover { color: var(--cerulean-strong); }
+.listSub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+.listEnd { flex: none; text-align: right; }
+
+.back { display: inline-flex; align-items: center; gap: 6px; }
+.facts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.dot::before { content: '·'; margin-right: 12px; color: var(--ink-muted); }

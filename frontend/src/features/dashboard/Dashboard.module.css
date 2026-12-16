@@ -1,0 +1,117 @@
+/* The dashboard, as Mockup C, Spotlight, lays it out: a Midnight hero across the top, then
+   follow-ups beside the open pipeline, deals won beside the funnel, and recent activity. */
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); padding-bottom: 48px; }
+.span5 { grid-column: span 5; }
+.span7 { grid-column: span 7; }
+.span12 { grid-column: span 12; }
+
+.sub { font: var(--text-label); font-weight: 400; color: var(--ink-muted); margin-top: var(--space-1); }
+.meta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-top: 2px; white-space: nowrap; }
+.meta > * { flex: none; }
+.meta a { font-weight: 500; }
+.meta .clip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* The hero */
+.hero { grid-column: span 12; min-width: 0; padding: var(--hero-padding); border-radius: var(--r-dialog); background: var(--ink); color: var(--ink-on-dark); }
+.hero :focus-visible { outline-color: var(--primary); }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.figure dt { font: var(--text-label); color: var(--ink-on-dark-muted); }
+.figureValue { display: flex; align-items: center; gap: 10px; font: var(--text-hero-figure); letter-spacing: -0.03em; margin-top: 10px; white-space: nowrap; }
+.figureWord { font: var(--text-label); font-size: 13px; color: var(--ink-on-dark-muted); letter-spacing: 0; }
+.figureFoot { font-size: 13px; line-height: 18px; color: var(--ink-on-dark-muted); margin-top: var(--space-2); }
+.up { display: inline-flex; align-items: center; gap: 3px; color: var(--primary); font-weight: 600; }
+.down { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-on-dark); font-weight: 600; }
+.rule { height: 1px; background: var(--hero-rule); margin: var(--space-7) 0; }
+
+.revenue { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-8); }
+.revenue h2 { font: var(--text-panel-title); color: var(--ink-on-dark); }
+.heroHeadline { font: 500 28px/34px var(--font-mono); letter-spacing: -0.02em; margin-top: var(--space-2); }
+.heroSummary { font-size: 13px; line-height: 18px; color: var(--ink-on-dark-muted); margin-top: var(--space-2); }
+.heroToggle { margin: var(--space-4) 0 0 calc(-1 * var(--space-2)); color: var(--ink-on-dark-muted); }
+.heroToggle:hover:not(:disabled) { background: var(--hero-hover); color: var(--ink-on-dark); }
+.chartBox { min-width: 0; }
+
+/* Recharts: the axis labels in JetBrains Mono, and no outline on the parts it draws. */
+.chart :global(.recharts-cartesian-axis-tick-value) { font-family: var(--font-mono); font-size: 11px; }
+.chart :global(.recharts-surface) { overflow: visible; }
+
+.tooltip { padding: 6px 10px; border-radius: var(--r-control); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-menu); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.tooltip strong { font-weight: 600; }
+.tooltip :global(.mono) { font-weight: 500; }
+
+/* Follow-ups */
+.panelHead { margin-bottom: var(--space-5); }
+.panelHead h2 { font: var(--text-panel-title); }
+/* A long list scrolls inside the panel, so the panel beside it keeps its shape. The padding
+   keeps the focus rings inside the scrolling box. */
+.followUps { max-height: 760px; overflow-y: auto; margin: -4px; padding: 4px; }
+.followUps > li { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; box-shadow: inset 0 1px 0 var(--divider); }
+.followUps > li:first-child { box-shadow: none; padding-top: 0; }
+.followUps > li:last-child { padding-bottom: 0; }
+.dateBlock { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px; height: 52px; border-radius: var(--r-card); background: var(--page); }
+.dateBlock.overdue { background: var(--tint-raspberry); }
+.dateBlock.today { background: var(--tint-green); }
+.dateMonth { font-size: 11px; line-height: 14px; font-weight: 600; }
+.dateDay { font: 500 18px/22px var(--font-mono); }
+.followUpBody { flex: 1; min-width: 0; }
+.followUpText { font-size: 15px; line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
+.followUpSide { flex: none; display: flex; align-items: center; gap: 10px; }
+.markDone { min-width: 112px; }
+.done .followUpText { text-decoration: line-through; color: var(--ink-muted); }
+.done .markDone { background: var(--tint-green); }
+
+/* Open pipeline by stage */
+.fill { display: flex; flex-direction: column; }
+.fillBody { flex: 1; display: flex; flex-direction: column; }
+.legend { display: flex; gap: var(--space-4); margin-bottom: var(--space-4); font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legendValue { display: inline-flex; gap: 1px; width: 14px; height: 12px; border-radius: 3px; overflow: hidden; }
+.legendValue i { flex: 1; }
+.legendExpected { width: 14px; height: 5px; border-radius: 3px; background: var(--ink); }
+.bullets { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: var(--space-5); border-radius: var(--r-control); }
+.bulletTop { display: flex; align-items: center; gap: var(--space-2); }
+.bulletName { font-weight: 600; }
+.bulletCount { font-size: 12px; color: var(--ink-muted); }
+.bulletValue { margin-left: auto; font: 500 14px/20px var(--font-mono); }
+.track { position: relative; height: 28px; margin: 10px 0 var(--space-2); border-radius: 4px; background: var(--page); }
+.bar { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 4px; }
+.expected { position: absolute; left: 0; top: 11px; height: 6px; border-radius: 3px; background: var(--ink); }
+.bulletNote { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.bulletNote :global(.mono) { color: var(--ink); }
+.row { position: relative; }
+.row .tooltip { position: absolute; z-index: 2; right: 0; bottom: calc(100% + 4px); }
+.activeRow .track, .activeRow .funnelBar { filter: brightness(0.94); }
+.panelFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-4); box-shadow: inset 0 1px 0 var(--divider); font-size: 13px; }
+.late { display: inline-flex; align-items: center; gap: var(--space-2); }
+.panelFoot a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+.new { background: var(--stage-new); }
+.qualified { background: var(--stage-qualified); }
+.proposal { background: var(--stage-proposal); }
+.negotiation { background: var(--stage-negotiation); }
+.won { background: var(--stage-won); }
+
+/* The funnel: centred bars joined by bands that say what share carried on */
+.funnel { position: relative; border-radius: var(--r-control); }
+.funnelRow { display: grid; grid-template-columns: 124px minmax(0, 1fr) 104px; align-items: center; height: 30px; }
+.funnelStage { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; }
+.funnelTrack { display: flex; justify-content: center; height: 100%; }
+.funnelBar { height: 100%; min-width: 24px; border-radius: 4px; }
+.funnelValue { text-align: right; font: 500 13px/20px var(--font-mono); }
+.band { position: relative; display: grid; grid-template-columns: 124px minmax(0, 1fr) 104px; height: 28px; }
+.bandShape { grid-column: 2; background: var(--page); }
+.bandText { position: absolute; inset: 0 104px 0 124px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ink-muted); }
+.bandText :global(.mono) { font-weight: 500; color: var(--ink); margin-right: 4px; }
+.funnelRow .tooltip { position: absolute; z-index: 2; right: 104px; transform: translateY(-110%); }
+
+/* Recent activity, in two columns of five */
+.recent { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 48px; }
+.recent > li { display: flex; gap: 14px; padding: 14px 0; box-shadow: inset 0 1px 0 var(--divider); min-width: 0; }
+.recent > li:nth-child(5n + 1) { box-shadow: none; padding-top: 0; }
+.activityIcon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--page); }
+.activityBody { flex: 1; min-width: 0; }
+.activityText { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; overflow-wrap: anywhere; }
+.when { flex: none; align-self: flex-start; font-size: 12px; line-height: 20px; color: var(--ink-muted); white-space: nowrap; border-radius: 4px; }
+
+.skeletonHero { grid-column: span 12; height: 476px; border-radius: var(--r-dialog); background: var(--ink); opacity: 0.12; }

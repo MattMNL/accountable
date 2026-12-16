@@ -1,0 +1,29 @@
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-6);
+}
+.text { min-width: 0; }
+.title {
+  font: var(--text-title);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.accent {
+  font: var(--text-accent);
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+.back { margin-bottom: var(--space-2); font-weight: 500; }
+.back a { display: inline-flex; align-items: center; gap: 6px; }
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+  color: var(--ink-muted);
+}
+.actions { display: flex; align-items: center; gap: var(--space-3); flex: none; }

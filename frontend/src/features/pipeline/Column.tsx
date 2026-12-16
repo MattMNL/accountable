@@ -1,0 +1,129 @@
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Plus } from 'lucide-react'
+import { memo, useMemo, type KeyboardEventHandler, type PointerEventHandler } from 'react'
+import type { Deal, PipelineColumn, StageId } from '../../api/types'
+import { Money } from '../../components/Money'
+import { StageMarker } from '../../components/StageMarker'
+import { cx } from '../../lib/cx'
+import { formatNumber } from '../../lib/format'
+import { stageName } from '../../lib/meta'
+import { DealCard } from './DealCard'
+import { isClosed } from './moves'
+import styles from './Pipeline.module.css'
+import type { CardActions } from './types'
+
+export function columnId(stage: StageId): string {
+  return `column:${stage}`
+}
+
+const ADD_ICON = <Plus size={14} aria-hidden="true" />
+
+type Props = {
+  column: PipelineColumn
+  /** The cards to show, which differ from the column's own while a card is dragged. */
+  cards: readonly Deal[]
+  /** The column a dragged card is over. */
+  highlighted: boolean
+  /** Draws only the first cards, while the board is drawing the rest. */
+  limit?: number
+  actions: CardActions
+  onAdd: (stage: StageId) => void
+}
+
+/** One stage's column (PIPE-1): its marker, name, count and totals, an Add deal button, and its
+ * cards in order. The whole column takes a dropped card. */
+export const Column = memo(function Column({ column, cards: all, highlighted, limit, actions, onAdd }: Props) {
+  const { stage } = column
+  const name = stageName(stage)
+  const cards = useMemo(() => (limit !== undefined && limit < all.length ? all.slice(0, limit) : all), [all, limit])
+  const ids = useMemo(() => cards.map((card) => card.id), [cards])
+  // dnd-kit draws every column and card again at each step of a drag. Keeping the same card
+  // elements lets React pass over the ones that haven't changed (PERF-3).
+  const items = useMemo(() => cards.map((deal) => <SortableCard key={deal.id} deal={deal} actions={actions} />), [cards, actions])
+  const { setNodeRef } = useDroppable({ id: columnId(stage), data: { stage } })
+  const headingId = `column-${stage}`
+
+  return (
+    <section
+      ref={setNodeRef}
+      className={cx(styles.column, styles[stage], highlighted && styles.highlighted)}
+      aria-labelledby={headingId}
+      data-stage={stage}
+    >
+      <header className={styles.head}>
+        <div className={styles.title}>
+          <StageMarker stage={stage} />
+          <h2 id={headingId}>{name}</h2>
+          <span className={styles.count}>
+            {formatNumber(column.count)}
+            <span className="sr-only">{column.count === 1 ? ' deal' : ' deals'}</span>
+          </span>
+          <button type="button" className={styles.add} onClick={() => onAdd(stage)} aria-label={`Add deal to ${name}`}>
+            {ADD_ICON}
+            Add deal
+          </button>
+        </div>
+        <p className={styles.totals}>
+          <Money value={column.value} />
+          {' · '}
+          {isClosed(stage) ? (
+            'Closed in the last 30 days'
+          ) : (
+            <>
+              Expected <Money value={column.expected} />
+            </>
+          )}
+        </p>
+      </header>
+      {cards.length > 0 ? (
+        <SortableContext id={stage} items={ids} strategy={verticalListSortingStrategy}>
+          <ol className={styles.cards} aria-label={`${name} deals`}>
+            {items}
+          </ol>
+        </SortableContext>
+      ) : (
+        <p className={styles.empty}>No deals</p>
+      )}
+    </section>
+  )
+})
+
+// A board has hundreds of cards, so none of them watches its own size or animates into a new
+// place after a drop: both would measure and draw every card that moved up or down (PERF-3).
+const NO_RESIZE_OBSERVER = { disabled: true }
+const noLayoutAnimation = () => false
+
+/** A card the board can drag. A pointer drag starts anywhere on the card after 5 px, and the
+ * keyboard only from the deal's link (Decision 18). */
+const SortableCard = memo(function SortableCard({ deal, actions }: { deal: Deal; actions: CardActions }) {
+  const { setNodeRef, setActivatorNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+    resizeObserverConfig: NO_RESIZE_OBSERVER,
+    animateLayoutChanges: noLayoutAnimation,
+  })
+  const onKeyDown = listeners?.onKeyDown as KeyboardEventHandler | undefined
+  const onPointerDown = listeners?.onPointerDown as PointerEventHandler | undefined
+  const describedBy = attributes['aria-describedby']
+  const moved = CSS.Translate.toString(transform)
+  // dnd-kit draws every card again at each step of a drag and twice after a drop. A card whose
+  // place hasn't changed gives React the same element, which it passes over (PERF-3).
+  const card = useMemo(
+    () => <DealCard deal={deal} actions={actions} handleRef={setActivatorNodeRef} onHandleKeyDown={onKeyDown} describedBy={describedBy} />,
+    [deal, actions, setActivatorNodeRef, onKeyDown, describedBy],
+  )
+  return useMemo(
+    () => (
+      <li
+        ref={setNodeRef}
+        className={cx(styles.slot, isDragging && styles.gap)}
+        style={{ transform: moved, transition }}
+        onPointerDown={onPointerDown}
+      >
+        {card}
+      </li>
+    ),
+    [setNodeRef, isDragging, moved, transition, onPointerDown, card],
+  )
+})
