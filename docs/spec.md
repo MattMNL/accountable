@@ -270,23 +270,29 @@ SQLite file: data/accountable.db
 
 ```
 package.json            scripts: dev, seed, test; frontend/ is a workspace
-pyproject.toml, uv.lock
+pyproject.toml, uv.lock, .python-version
 scripts/dev.mjs         the one command (Node built-ins only)
+scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
 backend/accountable/
-  main.py               FastAPI app and routes
+  main.py               FastAPI app, error handlers and routers
   db.py                 engine, tables, connection setup
-  schemas.py            Pydantic request and response models
+  clock.py, meta.py     today and now; stages, statuses, activity types, industries
+  errors.py, schemas.py errors, and Pydantic request and response models
+  routes/               one router per area, HTTP only
+  organizations.py, contacts.py, deals.py, activities.py
+                        reading and writing each kind of record
   rules.py              stage changes, status changes, late and overdue
   deletes.py            delete impact and cascades
   timeline.py           timeline queries and rollups
-  dashboard.py          dashboard figures and funnel
+  search.py, pipeline.py, dashboard.py
+                        search, the board's columns, dashboard figures and funnel
   seed/                 sample data generator and the seed command
 backend/tests/          pytest
 frontend/src/
-  api/                  fetch client and TanStack Query hooks
+  api/                  fetch client, query keys and what each change refreshes, types
   components/           buttons, badges, dialogs, data table, money and date formats
-  features/             dashboard, pipeline, organizations, contacts, deals, activities, search
-  lib/                  formatting, dates, pipeline maths (Vitest)
+  features/             one folder per area, with its pages, forms, query hooks and logic
+  lib/                  formatting, dates, table search and sort, delete messages
   styles/               tokens.css (brand variables), global.css
 e2e/                    Playwright Test, with the installed Chrome
 data/                   the database (ignored by git)
@@ -366,12 +372,12 @@ The industries are Software & IT, Financial services, Healthcare, Manufacturing,
 
 ### Business rules
 
-- **BR-1, a stage change.** `rules.change_stage(deal, stage, before_id)` is the only code that changes a stage. Drag, the keyboard, the deal form, the deal page and the "Move to" menu all call it through the API. In one transaction it does this:
+- **BR-1, a stage change.** `rules.change_stage(deal, stage, before_id, after_id)` is the only code that changes a stage. Drag, the keyboard, the deal form, the deal page and the "Move to" menu all call it through the API. In one transaction it does this:
   1. If the stage is different, it sets the probability to the stage's usual one, and adds a `stage_changed` event.
   2. If the new stage is Won or Lost, it sets the close date to today.
   3. If the new stage is further along than `furthest_stage`, it raises `furthest_stage`. Lost never counts as further.
   4. If the new stage is Won and the main contact isn't a customer, it sets them to Customer and adds a `status_changed` event.
-  5. It puts the deal just before `before_id` in the new column, or at the top if `before_id` is empty, and renumbers that column's positions from 0. A column has at most a few hundred deals, so renumbering is quick.
+  5. It puts the deal just before `before_id` in the new column, or just after `after_id` if only that is given (to drop a card last), or at the top if neither is given, and renumbers that column's positions from 0. A column has at most a few hundred deals, so renumbering is quick.
 - **BR-2, a probability set by hand.** This is allowed on open stages only. The API refuses it for Won or Lost. The card shows the probability when it differs from the stage's usual one.
 - **BR-3, late and overdue.** The server works these out against its own date (`date.today()`) and returns them as `is_late` and `is_overdue`, so every screen agrees.
 - **BR-4, the main contact.** The API refuses a main contact who isn't at the deal's organization when the deal is saved. Changing the organization clears the main contact if they're not at the new one, and the form warns about this before saving.
@@ -400,7 +406,7 @@ All the endpoints are under `/api` and use JSON.
 | `DELETE /api/organizations/{id}` | Delete it under DEL-1 |
 | `GET /api/organizations/{id}/timeline?before=&limit=50` | One page of its timeline |
 | The same six for `/api/contacts` and `/api/deals` | Contacts include their organization's name, and deals include the organization's and main contact's names and `is_late` |
-| `POST /api/deals/{id}/move` | `{stage, before_id}`, which runs BR-1 and returns the changed deals |
+| `POST /api/deals/{id}/move` | `{stage, before_id, after_id}`, which runs BR-1 and returns the changed deals |
 | `GET /api/pipeline` | The six columns with their cards in order and their totals |
 | `POST /api/activities`, `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}` | Log, edit (including `done`) and delete activities |
 | `GET /api/dashboard` | Every dashboard figure in one reply |
