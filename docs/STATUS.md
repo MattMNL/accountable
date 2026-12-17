@@ -41,12 +41,12 @@ Run these in the project folder.
 
 ## MVP (branch `mvp`)
 
-- **Plan: done.** `docs/intent.md` agreed after an interview. It now settles the delete rules, which links are required, the stage probabilities, close dates for won and lost deals, timelines that roll up to contacts and organizations, a contact becoming a customer when a deal is won, the dashboard's ranges, the Won and Lost columns, a global search, sample data for a B2B software business, and the bars for browsers, scale, accessibility and screen width.
+- **Plan: done.** `docs/intent.md` (now `docs/changes/mvp/intent.md`) agreed after an interview. It now settles the delete rules, which links are required, the stage probabilities, close dates for won and lost deals, timelines that roll up to contacts and organizations, a contact becoming a customer when a deal is won, the dashboard's ranges, the Won and Lost columns, a global search, sample data for a B2B software business, and the bars for browsers, scale, accessibility and screen width.
 - **Design: spec done.** `docs/spec.md` has the requirements with IDs, the data model, the API, the visual design from the brand skill, the sample data and the commands. All 8 concerns at its top are settled. Install Microsoft Edge before Test, for the check by hand.
 - **Design: mockups done.** Three mockups of the dashboard and the pipeline are in `docs/mockups/`, each with a screenshot of both screens: A, Midnight (a Midnight sidebar and the spec's suggested layout), B, Ledger (dense, follow-ups in a rail on the right) and C, Spotlight (roomy, a Midnight hero, columns tinted by stage). Their `README.md` compares them.
 - **Design: mockup chosen.** C, Spotlight. `docs/spec.md` records the choice and the reasons under "What the mockups decide", and its visual design sections now follow C.
-- **Build: plan written and questioned.** `docs/plan.md` has the files that change, code rules, decisions and what was decided against, nine phases of work, the risks and the tests that prove it. It adds `after_id` to the move endpoint in the spec, so a card can be dropped last in a column, and the spec's repository layout now matches it.
-- **Build: done**, phase by phase from `docs/plan.md`. `npm test` passes in full, and the app is ready for the Test stage's checks by hand: comparing it with Mockup C's screenshots, using it in Chrome, Edge, Firefox and Safari, and moving cards with VoiceOver on.
+- **Build: plan written and questioned.** `docs/plan.md` (now `docs/changes/mvp/plan.md`) has the files that change, code rules, decisions and what was decided against, nine phases of work, the risks and the tests that prove it. It adds `after_id` to the move endpoint in the spec, so a card can be dropped last in a column, and the spec's repository layout now matches it.
+- **Build: done**, phase by phase from the plan. `npm test` passes in full, and the app is ready for the Test stage's checks by hand: comparing it with Mockup C's screenshots, using it in Chrome, Edge, Firefox and Safari, and moving cards with VoiceOver on.
   - Phase 1, the skeleton and the one command: done. `npm run dev` starts the backend and Vite and opens the empty shell; `npm test` runs Vitest, pytest and Playwright.
   - Phase 2, records, rules and their API: done. Organizations, contacts, deals and activities can be added, read and edited through `/api`, and every stage change goes through `rules.change_stage` (BR-1).
   - Phase 3, timelines, deletes, search, the pipeline and the dashboard API: done.
@@ -69,9 +69,17 @@ Run these in the project folder.
 - **Review: done, and its findings fixed.** The branch was reviewed against `main` under `docs/review.md`, for bugs, security and whether it matches the spec and the plan. The review found one problem that had to be fixed before merging, and three smaller ones. All four are fixed:
   - **Security (had to be fixed before merging):** the backend answered requests addressed to any name. A web page open in the browser could point its own name at this computer (DNS rebinding), then read and change every record through port 8000. The backend now answers only `localhost` and `127.0.0.1` and refuses any other name with a 400. New tests in `test_startup.py` check both. The spec's architecture and the plan's Decision 21 say so.
   - A failed pipeline move showed its message as a success, with a green tick. It's now an error message, and `pipeline.spec.ts` checks that.
-  - `docs/plan.md` still said `npm test` stops at the first failing set. It now describes `scripts/test.mjs` as AGENTS.md does, and the spec's commands and layout match.
+  - The plan still said `npm test` stops at the first failing set. It now describes `scripts/test.mjs` as AGENTS.md does, and the spec's commands and layout match.
   - `.vscode/settings.json` set VS Code up for unittest, so its test panel found none of the pytest tests. It now uses pytest on `backend/tests`.
 
 - **Check by hand in Brave: dropdown carets fixed.** Chromium browsers (Brave, Chrome, Edge) drew a dropdown's caret against its right edge, whatever the padding. Every dropdown now draws its own caret, inset 12 px like a date field's calendar icon, the same in every browser, and muted when the dropdown is disabled. The caret is a token in `tokens.css`. With a Windows contrast theme the browser's own caret comes back, so it follows the theme's colours.
 
   `npm test` passes in full: the type check, 137 Vitest tests, 112 pytest tests and 65 Playwright tests. In one full run the pipeline test "a card dropped higher, lower or last in its column…" timed out once, waiting for a move that was never sent. It passed in the next full run and five times in a row on its own, so it looks like an occasional timing failure in the drag helper. If it fails again, look into it.
+
+## Harness (branch `harness`)
+
+- **Docs reorganized, ready for future changes.** No code changed.
+  - Each change now has its own folder, `docs/changes/<branch name>/`, with its intent and plan. The MVP's intent and plan moved, unchanged, to `docs/changes/mvp/`.
+  - `docs/spec.md` now describes the whole product as it stands today. It opens with the problem and the product from the MVP's intent, including what's not included, and no longer defers to the intent. It also brings in what the MVP's plan and later work settled: the plan's decisions, with the same numbers the code cites (such as "Decision 16"), the error messages, the toasts, the dropdown carets and the testing approach. The "details" keep their numbers too, because the code cites them ("detail 17").
+  - `AGENTS.md` says to read `docs/spec.md` first, and to read only the current branch's folder in `docs/changes/`. A change updates the spec as well.
+  - `docs/review.md` now has a pass that flags any code the spec doesn't describe.
