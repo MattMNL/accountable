@@ -63,11 +63,9 @@ function FollowUpItem({ item, today, setDone }: { item: FollowUp; today: string;
         </p>
         <p className={styles.meta}>
           <Icon size={13} aria-hidden="true" />
-          <span>{activityTypeName(item.type)} ·</span>
-          <Link to={recordPath(item.record)} className={styles.clip}>
-            {item.record.name}
-          </Link>
-          {item.organization ? <span className={styles.clip}>· {item.organization.name}</span> : null}
+          {`${activityTypeName(item.type)} · `}
+          <Link to={recordPath(item.record)}>{item.record.name}</Link>
+          {item.organization ? ` · ${item.organization.name}` : null}
         </p>
       </div>
       <div className={styles.followUpSide}>

@@ -62,7 +62,9 @@ function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
             ) : null}
             <div className={cx(styles.funnelRow, styles.row, active === index && styles.activeRow)} {...rowProps(index)}>
               <span className={styles.funnelStage}>
-                <StageMarker stage={step.stage} />
+                <span className={styles.funnelMark}>
+                  <StageMarker stage={step.stage} />
+                </span>
                 {stageName(step.stage)}
               </span>
               <span className={styles.funnelTrack} aria-hidden="true">

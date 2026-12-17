@@ -37,7 +37,7 @@ Run these in the project folder.
 
 - **`npm run dev`** starts Accountable and opens it in your browser at http://localhost:5173. Press Ctrl+C in the terminal to stop it. Your data is kept in `data/accountable.db`. A new database starts with the sample data.
 - **`npm run seed`** replaces all your data with the sample data. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. The browser tests start their own copy of the app on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
 
@@ -59,3 +59,10 @@ Run these in the project folder.
     - The pipeline page scrolled sideways, because text for screen readers in the far columns stretched it.
     - A date field lost its focus ring while its calendar button had the focus.
     - In a test that expected some console errors, no console error was caught at all.
+- **Test: compared with Mockup C.** Playwright measured both screens against the mockup at its own sizes: the dashboard at 1440 px, and the pipeline at 1936 px with a card menu open. The app matched in layout, colour and type. These differences were fixed:
+  - The charts: the revenue axis now steps in round numbers (such as $50K), months sit in the middle of their slots, and the deals won bars are 62% of a slot, with the mockup's margins.
+  - The icons for a note, a meeting and a stage change are now the mockup's: a page, a calendar and an arrow.
+  - A follow-up's or activity's detail line is now one line of text, cut once at its end, instead of cutting the record's name and the organization separately.
+  - Small spacing: card text and footers, the follow-up rows, the hero's footnotes, the Add deal button beside the pipeline's figures, Mark done and the funnel's stage names.
+  - Kept on purpose: the one-line summary on "Open pipeline by stage", which the spec asks of every chart and the mockup left out.
+  `npm test` passes, with 137 Vitest tests.

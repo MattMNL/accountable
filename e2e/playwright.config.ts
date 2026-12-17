@@ -8,6 +8,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
+  // A test left marked .only would skip every other test, so it fails the run instead.
+  forbidOnly: true,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   outputDir: '../test-results',

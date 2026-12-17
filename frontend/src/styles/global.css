@@ -32,7 +32,6 @@ a:hover { text-decoration: underline; }
   border-radius: var(--r-control);
   background: var(--ink);
   color: var(--on-strong);
-  font-weight: 600;
 }
 .skip-link:focus { top: 12px; }
 

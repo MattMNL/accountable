@@ -48,11 +48,9 @@ function Entry({ entry }: { entry: TimelineEntry }) {
           <EntryText entry={entry} />
         </p>
         <p className={styles.meta}>
-          <span>{KIND_NAMES[entry.record.kind]}</span>
-          <Link to={recordPath(entry.record)} className={styles.clip}>
-            {entry.record.name}
-          </Link>
-          {entry.organization ? <span className={styles.clip}>· {entry.organization.name}</span> : null}
+          {`${KIND_NAMES[entry.record.kind]} `}
+          <Link to={recordPath(entry.record)}>{entry.record.name}</Link>
+          {entry.organization ? ` · ${entry.organization.name}` : null}
         </p>
       </div>
       <Tooltip.Root>

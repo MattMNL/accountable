@@ -2,14 +2,15 @@ import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Month } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
+import { niceScale } from '../../lib/chartScale'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
 import { token } from '../../lib/tokens'
 import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { busiestMonths, dealsWonSummary, totalWon } from './summaries'
 
-/** Deals won per month over the last 12 months (DASH-3): bars at most 24 px wide with 4 px
- * rounded tops, and labels on the busiest months. */
+/** Deals won per month over the last 12 months (DASH-3): bars 62% of their month's slot and at
+ * most 24 px wide, with 4 px rounded tops, and labels on the busiest months. */
 export function DealsWonChart({ months, className }: { months: Month[]; className?: string }) {
   const rows = useMemo(() => monthRows(months), [months])
   const summary = dealsWonSummary(months)
@@ -45,14 +46,15 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   const busiest = busiestMonths(rows)
   const ink = token('--ink')
   const muted = token('--ink-muted')
-  const top = Math.max(0, ...rows.map((row) => row.count))
+  // Three steps in whole numbers, as in Mockup C.
+  const scale = niceScale(Math.max(1, ...rows.map((row) => row.count)), 3, { integer: true })
   return (
     <div className={styles.chart}>
       <ResponsiveContainer width="100%" height={250}>
-        <BarChart data={rows} margin={{ top: 20, right: 0, bottom: 0, left: 0 }} title="Deals won per month" desc={summary}>
+        <BarChart data={rows} margin={{ top: 16, right: 12, bottom: 0, left: 0 }} barCategoryGap="19%" title="Deals won per month" desc={summary}>
           <CartesianGrid vertical={false} stroke={token('--chart-grid')} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={10} interval={0} />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: muted }} allowDecimals={false} width={28} domain={[0, Math.max(1, top)]} tickCount={Math.min(top, 3) + 1} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={6} height={28} interval={0} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fill: muted }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
           <Tooltip content={WonTip} cursor={{ fill: token('--page') }} isAnimationActive={false} />
           <Bar dataKey="count" fill={token('--primary-text')} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
             <LabelList

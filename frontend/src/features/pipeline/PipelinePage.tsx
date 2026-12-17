@@ -69,7 +69,7 @@ export function PipelinePage() {
                 </div>
               </dl>
             ) : null}
-            <Button variant="primary" icon={ADD_ICON} onClick={() => setAdding({ open: true, defaults: {} })}>
+            <Button variant="primary" icon={ADD_ICON} className={styles.addDeal} onClick={() => setAdding({ open: true, defaults: {} })}>
               Add deal
             </Button>
           </>

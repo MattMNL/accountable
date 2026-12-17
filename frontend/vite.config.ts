@@ -44,5 +44,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
+    // A test left marked .only would skip every other test, so it fails the run instead.
+    allowOnly: false,
   },
 })

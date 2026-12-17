@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { Area, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Month } from '../../api/types'
 import { MiniTable, TableToggle } from '../../components/ChartPanel'
+import { niceScale } from '../../lib/chartScale'
 import { formatAxisMoney, formatCount, formatMoney, formatNumber } from '../../lib/format'
 import { token } from '../../lib/tokens'
 import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
@@ -54,20 +55,24 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   const ink = token('--ink')
   const muted = token('--ink-on-dark-muted')
   const last = rows.length - 1
-  const empty = rows.every((row) => row.value === 0)
+  const most = Math.max(0, ...rows.map((row) => row.value))
+  // Round steps, four of them, as in Mockup C. With nothing won yet the axis still runs to $1K.
+  const scale = niceScale(most > 0 ? most : 1000, 4)
   return (
     <div className={styles.chart}>
       <ResponsiveContainer width="100%" height={250}>
-        <ComposedChart data={rows} margin={{ top: 12, right: 76, bottom: 0, left: 0 }} title="Revenue won per month" desc={summary}>
+        <ComposedChart data={rows} margin={{ top: 16, right: 76, bottom: 0, left: 0 }} title="Revenue won per month" desc={summary}>
           <CartesianGrid vertical={false} stroke={token('--chart-grid-on-dark')} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={10} interval={0} />
+          {/* "band" puts each month in the middle of its own slot, set in from both ends. */}
+          <XAxis dataKey="label" scale="band" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={6} height={28} interval={0} />
           <YAxis
             axisLine={false}
             tickLine={false}
             tick={{ fill: muted }}
             tickFormatter={formatAxisMoney}
-            width={56}
-            domain={empty ? [0, 1000] : [0, 'auto']}
+            width={48}
+            domain={[0, scale.top]}
+            ticks={scale.ticks}
           />
           <Tooltip content={RevenueTip} cursor={{ stroke: token('--chart-crosshair-on-dark') }} isAnimationActive={false} />
           <Area type="linear" dataKey="value" stroke="none" fill={green} fillOpacity={0.14} activeDot={false} isAnimationActive={false} />
@@ -76,7 +81,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
             dataKey="value"
             stroke={green}
             strokeWidth={2}
-            dot={({ cx, cy, index }) => (index === last ? <circle key="end" cx={cx} cy={cy} r={4} fill={green} stroke={ink} strokeWidth={2} /> : <g key={index} />)}
+            dot={({ cx, cy, index }) => (index === last ? <circle key="end" cx={cx} cy={cy} r={4.5} fill={green} stroke={ink} strokeWidth={2} /> : <g key={index} />)}
             activeDot={{ r: 5, fill: green, stroke: ink, strokeWidth: 2 }}
             isAnimationActive={false}
           >

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Check, Mail, Pencil, Phone, StickyNote, Trash2, UserRoundCheck, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Calendar, Check, FileText, Mail, Pencil, Phone, Trash2, UserCheck, type LucideIcon } from 'lucide-react'
 import { Checkbox } from 'radix-ui'
 import { useId } from 'react'
 import { Link } from 'react-router'
@@ -13,16 +13,17 @@ import { activityTypeName, statusName } from '../../lib/meta'
 import { recordPath } from '../../lib/paths'
 import styles from './Activity.module.css'
 
+// The icons Mockup C uses.
 export const TYPE_ICONS: Record<ActivityType, LucideIcon> = {
-  note: StickyNote,
+  note: FileText,
   call: Phone,
   email: Mail,
-  meeting: Users,
+  meeting: Calendar,
 }
 
 export function entryIcon(entry: Pick<Entry, 'kind' | 'type'>): LucideIcon {
-  if (entry.kind === 'stage_changed') return ArrowRightLeft
-  if (entry.kind === 'status_changed') return UserRoundCheck
+  if (entry.kind === 'stage_changed') return ArrowRight
+  if (entry.kind === 'status_changed') return UserCheck
   return TYPE_ICONS[entry.type ?? 'note']
 }
 

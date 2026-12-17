@@ -8,7 +8,9 @@
   margin-bottom: -48px;
 }
 
-.figures { display: flex; align-items: flex-end; gap: var(--space-8); margin-right: var(--space-3); }
+/* The figures and Add deal sit 32 px apart, bottoms aligned, as in Mockup C. */
+.figures { display: flex; align-items: flex-end; gap: var(--space-8); margin-right: calc(var(--space-8) - var(--space-3)); }
+.addDeal { height: 40px; align-self: flex-end; }
 .figures dt { font: var(--text-label); color: var(--ink-muted); }
 .figures dd {
   margin: 2px 0 0;
@@ -49,7 +51,8 @@
 .lost { background: var(--column-lost); }
 .highlighted { box-shadow: inset 0 0 0 2px var(--cerulean-strong); }
 
-.head { padding: var(--space-4) var(--space-4) var(--space-3); }
+/* 10 px below, with the list's 2 px of room for the focus ring, makes Mockup C's 12 px. */
+.head { padding: var(--space-4) var(--space-4) 10px; }
 .title { display: flex; align-items: center; gap: var(--space-2); }
 .title h2 { font-size: 15px; line-height: 22px; font-weight: 600; }
 .count { font-family: var(--font-mono); font-size: 13px; }
@@ -115,17 +118,18 @@
 .name { margin-top: 6px; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .link { color: var(--ink); }
 .link:focus-visible { outline: none; }
-.org { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.org { font-size: 13px; line-height: 20px; color: var(--ink-muted); }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .foot {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-3);
-  padding-top: var(--space-3);
+  /* 12 px below the 1 px divider, as in Mockup C. */
+  padding-top: calc(var(--space-3) + 1px);
   box-shadow: inset 0 1px 0 var(--divider);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
 }
 .who {
   display: inline-flex;
