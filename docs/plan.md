@@ -12,13 +12,14 @@ Nothing is built yet, so almost every file is new.
 
 | File | What it holds |
 |---|---|
-| `package.json` | `"type": "module"`, `frontend` as a workspace, `engines.node >= 24`. Scripts: `dev`, `seed`, `test`, `test:unit`, `test:api`, `test:e2e`. Dev dependencies: `@playwright/test`, `@axe-core/playwright` |
+| `package.json` | `"type": "module"`, `frontend` as a workspace, `engines.node >= 24`. Scripts: `dev`, `seed`, `test`, `test:types`, `test:unit`, `test:api`, `test:e2e`. Dev dependencies: `@playwright/test`, `@axe-core/playwright` |
 | `package-lock.json` | Made by npm |
 | `pyproject.toml` | The `accountable` project for Python 3.12: fastapi, uvicorn[standard] and sqlalchemy, with pytest and httpx in the dev group. Hatchling builds `backend/accountable`, and pytest's `testpaths` is `backend/tests` |
 | `.python-version` | `3.12`, so uv installs and uses it |
 | `uv.lock` | Made by uv |
 | `scripts/servers.mjs` | Starts the backend and Vite on given ports and a given database, and stops them, on Mac, Windows and Linux. Both `dev.mjs` and the end-to-end tests use it |
 | `scripts/dev.mjs` | The one command (Phase 1) |
+| `scripts/test.mjs` | `npm test`: every set of tests in turn, then a summary (Decision 15) |
 
 ### Backend: `backend/accountable/`
 
@@ -140,12 +141,13 @@ These settle what the spec leaves open, so the build doesn't have to guess.
 12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand.
 13. **End-to-end tests run one at a time** (one worker), on a database the setup seeds. Files that change data reseed it first. Running them in parallel can come later.
 14. **`dev.mjs` options.** It reads `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`, and takes `--no-open`, so a test can run it on spare ports. Users never need them.
-15. **`npm test`** runs `npm run test:unit && npm run test:api && npm run test:e2e`, so it stops and fails at the first failing set. `test:unit` runs `tsc --noEmit`, then Vitest.
+15. **`npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest), `test:api` (pytest) and `test:e2e` (Playwright) in turn. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed. AGENTS.md says the same.
 16. **Rounding expected revenue.** Python and TypeScript both work it out as (the sum of value × probability + 50) ÷ 100, rounded down. Python's `round` rounds halves to even and JavaScript's `Math.round` rounds them up, so without one formula the server's totals and the board's instant totals could differ by $1.
 17. **Times** are stored in SQLite as UTC without a zone, and the API sends them with a `Z`.
 18. **What a pipeline card is made of.** The card itself is a plain container. The deal's name is a link and also the card's drag handle: Enter follows the link to the deal, and Space picks the card up. The keyboard sensor's activator accepts only Space, and only on that link. The ⋯ button sits beside the link rather than inside it, so no control is nested in another, which axe reports as an error. A pointer drag can start anywhere on the card after 5 px. The whole card shows the focus ring when its link has the focus.
 19. **When the server can't be reached.** A fetch that fails, or a 502, 503 or 504, or a 500 that isn't JSON from Vite's proxy, shows the spec's banner. The next request that succeeds hides it.
 20. **Won this month's comparison** reads "Up 14% on November" or "Down 12% on November". When nothing was won last month, it reads "Nothing won in November".
+21. **Which names the backend answers to.** Listening on `127.0.0.1` doesn't stop a web page from pointing its own name at this computer and then reading the API as its own site (DNS rebinding). The backend uses Starlette's `TrustedHostMiddleware` to answer only requests addressed to `localhost` or `127.0.0.1`, and refuses the rest with a 400. Vite already refuses other names by default. Vite's proxy passes on the `localhost:5173` it was asked for, and the pytest client uses `http://localhost`.
 
 ### Decided against
 
@@ -363,7 +365,7 @@ Components, with Testing Library:
 
 ### Unit tests: pytest (`backend/tests/`)
 
-- `test_startup.py`: the first start creates and seeds a new database and leaves an existing one alone (DATA-2); foreign keys and WAL are on; the app refuses a test database path outside a temporary folder.
+- `test_startup.py`: the first start creates and seeds a new database and leaves an existing one alone (DATA-2); foreign keys and WAL are on; the app refuses a test database path outside a temporary folder; the API answers requests addressed to `localhost` and `127.0.0.1`, and refuses any other name (GEN-4, Decision 21).
 - `test_meta.py`: the stages with their probabilities, statuses, activity types and industries.
 - `test_organizations.py`: add and edit; the required-field and length messages; a duplicate name, ignoring capitals, returns 409 naming the existing organization (ORG-1, detail 18); `https://` is added to a website that lacks it; industry only from the list (detail 19); the list's contact count, open deal count and open value (ORG-2).
 - `test_contacts.py`: first name required and last name optional, shown as "First Last" (detail 17); a valid email that's unique ignoring capitals, with a 409 naming the contact (CON-1); Lead for a new contact; saving without an organization; a status change adds "Status changed from Lead to Qualified" (BR-5, detail 16).

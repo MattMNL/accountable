@@ -66,3 +66,12 @@ Run these in the project folder.
   - Small spacing: card text and footers, the follow-up rows, the hero's footnotes, the Add deal button beside the pipeline's figures, Mark done and the funnel's stage names.
   - Kept on purpose: the one-line summary on "Open pipeline by stage", which the spec asks of every chart and the mockup left out.
   `npm test` passes, with 137 Vitest tests.
+- **Review: done, and its findings fixed.** The branch was reviewed against `main` under `docs/review.md`, for bugs, security and whether it matches the spec and the plan. The review found one problem that had to be fixed before merging, and three smaller ones. All four are fixed:
+  - **Security (had to be fixed before merging):** the backend answered requests addressed to any name. A web page open in the browser could point its own name at this computer (DNS rebinding), then read and change every record through port 8000. The backend now answers only `localhost` and `127.0.0.1` and refuses any other name with a 400. New tests in `test_startup.py` check both. The spec's architecture and the plan's Decision 21 say so.
+  - A failed pipeline move showed its message as a success, with a green tick. It's now an error message, and `pipeline.spec.ts` checks that.
+  - `docs/plan.md` still said `npm test` stops at the first failing set. It now describes `scripts/test.mjs` as AGENTS.md does, and the spec's commands and layout match.
+  - `.vscode/settings.json` set VS Code up for unittest, so its test panel found none of the pytest tests. It now uses pytest on `backend/tests`.
+
+- **Check by hand in Brave: dropdown carets fixed.** Chromium browsers (Brave, Chrome, Edge) drew a dropdown's caret against its right edge, whatever the padding. Every dropdown now draws its own caret, inset 12 px like a date field's calendar icon, the same in every browser, and muted when the dropdown is disabled. The caret is a token in `tokens.css`. With a Windows contrast theme the browser's own caret comes back, so it follows the theme's colours.
+
+  `npm test` passes in full: the type check, 137 Vitest tests, 112 pytest tests and 65 Playwright tests. In one full run the pipeline test "a card dropped higher, lower or last in its column…" timed out once, waiting for a move that was never sent. It passed in the next full run and five times in a row on its own, so it looks like an occasional timing failure in the drag helper. If it fails again, look into it.

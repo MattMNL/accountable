@@ -49,7 +49,7 @@ export function useMoveDeal(): MoveDeal {
     mutationFn: ({ deal, body }: Sent) => api.post<MoveResult>(`${apiPath('deal', deal.id)}/move`, body),
     onError: (_error, { deal, before }) => {
       client.setQueryData(keys.pipeline(), before)
-      toast(`Couldn't move ${deal.name}. It's back where it was.`)
+      toast(`Couldn't move ${deal.name}. It's back where it was.`, 'error')
     },
     onSettled: () => {
       // This move still counts as running here.

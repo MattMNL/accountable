@@ -29,6 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <Toast.Root
             key={item.id}
             className={cx(styles.toast, styles[item.tone])}
+            data-tone={item.tone}
             type={item.tone === 'error' ? 'foreground' : 'background'}
             duration={item.tone === 'error' ? 8000 : 5000}
             onOpenChange={(open) => {

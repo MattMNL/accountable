@@ -263,7 +263,7 @@ SQLite file: data/accountable.db
 ```
 
 - The backend owns every rule: stage changes, probabilities, close dates, status changes, delete cascades, the dashboard's figures and the funnel. The frontend shows what the API returns. The one exception is the pipeline totals, which the frontend works out itself to update them at once (PIPE-6) and which use the same formula.
-- Both servers listen on `127.0.0.1` only.
+- Both servers listen on `127.0.0.1` only, and answer only requests addressed to `localhost` or `127.0.0.1`, so a web page can't reach the data by pointing its own name at this computer (DNS rebinding).
 - The tests use ports 8100 and 5180 with their own database, so they can run while the app is open.
 
 ### Repository layout
@@ -273,6 +273,7 @@ package.json            scripts: dev, seed, test; frontend/ is a workspace
 pyproject.toml, uv.lock, .python-version
 scripts/dev.mjs         the one command (Node built-ins only)
 scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
+scripts/test.mjs        npm test: every set of tests in turn, then a summary
 backend/accountable/
   main.py               FastAPI app, error handlers and routers
   db.py                 engine, tables, connection setup
@@ -602,7 +603,7 @@ Numbers are right-aligned in tables, so the digits line up.
   3. It starts the backend and Vite, and opens the browser at the dashboard once the app answers.
   4. Ctrl+C stops both.
 - **`npm run seed`** runs the seed command with uv. It asks "This replaces all your data with the sample data. Type yes to continue:", and anything other than `yes` cancels. `--yes` skips the question, for scripts.
-- **`npm test`** runs Vitest, pytest and Playwright in turn and fails if any of them fails.
+- **`npm test`** runs the type check, Vitest, pytest and Playwright in turn, each even when one before it failed, and fails if any of them fails.
 - **The database's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.
 
 ### Testing

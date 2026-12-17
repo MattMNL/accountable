@@ -275,7 +275,10 @@ test.describe('when saving a move fails', () => {
     )
     await openBoard(page)
     await dragCard(page, card(page, deal.id), card(page, cards(pipeline, 'qualified')[0]!.id))
-    await expect(toast(page, `Couldn't move ${deal.name}. It's back where it was.`)).toBeVisible()
+    const text = `Couldn't move ${deal.name}. It's back where it was.`
+    await expect(toast(page, text)).toBeVisible()
+    // It reads as a problem, not a success.
+    await expect(page.locator('[data-tone]', { hasText: text })).toHaveAttribute('data-tone', 'error')
     await expect.poll(() => cardIds(page, 'New')).toEqual(news)
     await expect(figure(page, 'Expected revenue')).toHaveText(formatMoney(pipeline.totals.expected))
     expect((await getJson<Deal>(request, `/api/deals/${deal.id}`)).stage).toBe('new')

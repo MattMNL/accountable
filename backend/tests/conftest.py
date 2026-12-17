@@ -48,5 +48,6 @@ def database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 @pytest.fixture
 def client(database: Path) -> Iterator[TestClient]:
-    with TestClient(app) as test_client:
+    # The app answers only to the names this computer reaches it by, so the client uses one.
+    with TestClient(app, base_url="http://localhost") as test_client:
         yield test_client

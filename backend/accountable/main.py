@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from accountable import db
@@ -69,8 +70,14 @@ async def request_invalid(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=422, content={"errors": validation_errors(exc.errors())})
 
 
+# The names this computer reaches the app by. A request for any other name is refused, so a web
+# page that points its own name at 127.0.0.1 (DNS rebinding) can't read or change the data (GEN-4).
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Accountable", lifespan=lifespan)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.add_exception_handler(NotFound, not_found)
     app.add_exception_handler(Duplicate, duplicate)
     app.add_exception_handler(FieldErrors, field_errors)

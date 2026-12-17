@@ -57,6 +57,19 @@ def test_foreign_keys_and_wal_are_on(client: TestClient) -> None:
         assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar() == 5000
 
 
+@pytest.mark.parametrize("host", ["localhost", "localhost:5173", "127.0.0.1:8000"])
+def test_the_app_answers_to_this_computer_s_names(client: TestClient, host: str) -> None:
+    assert client.get("/api/contacts", headers={"Host": host}).status_code == 200
+
+
+@pytest.mark.parametrize("host", ["attacker.example", "attacker.example:8000", "testserver"])
+def test_a_request_for_another_name_is_refused(client: TestClient, host: str) -> None:
+    """A page that points its own name at 127.0.0.1 (DNS rebinding) gets nothing (GEN-4)."""
+    reply = client.get("/api/contacts", headers={"Host": host})
+    assert reply.status_code == 400
+    assert reply.text == "Invalid host header"
+
+
 def test_a_test_database_outside_a_temp_folder_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     outside = Path.home() / "accountable-should-never-exist.db"
     use_path(monkeypatch, outside)
