@@ -260,6 +260,8 @@ package.json            scripts: dev, seed, test, check, format; frontend/ is a 
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml
                         the checks' settings (Decision 23)
 lefthook.yml            the git pre-commit hook (Decision 24)
+.github/workflows/ci.yml
+                        CI: gitleaks, then npm run check, on every push (Decision 25)
 .claude/settings.json, .claude/hooks/
                         Claude Code's hooks: the checks when it stops, and .env kept safe (Decision 24)
 pyproject.toml, uv.lock, .python-version
@@ -486,8 +488,13 @@ These settle finer points of the design. The code cites them by number, such as 
     - `npm run format` runs Prettier and ruff's formatter on everything they check.
 24. **The hooks.**
     - **Git's pre-commit hook** runs with lefthook (`lefthook.yml`), which `npm install` installs through the `prepare` script. It formats the staged files with Prettier and ruff's formatter and adds the fixes to the commit. Then it runs, side by side, ESLint and ruff check on the staged files, tsc when frontend code is staged, ty when backend code is staged, and gitleaks on the staged changes. It leaves out the tests, so a commit stays quick. If formatting fails, the checks don't run. `git commit --no-verify` skips the hook.
-    - **Claude Code's Stop hook** (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick` each time the agent finishes a turn, unless nothing has changed since the checks last passed. After a pass it keeps a fingerprint in `.git/claude-check-quick-passed` of every branch and commit, the files git doesn't ignore with their contents, and the date, and it skips the run while that fingerprint still matches: a new day runs the checks again, for the tests that depend on it. If a step fails, it blocks the stop and sends the agent each failing step's output, up to its last 150 lines, and the summary. It blocks only once in a row: the stop after a block runs the checks again but always goes through, and if they still fail it tells the user which steps failed.
+    - **Claude Code's Stop hook** (`.claude/hooks/check-on-stop.mjs`) checks the work each time the agent finishes a turn, but only what has changed since the checks last passed. After a pass it keeps two fingerprints in `.git/claude-check-quick-passed`: one of the files git doesn't ignore, with their contents, and the date; and one of the commits that HEAD, the branches, the remote branches and the tags point to. If the files' fingerprint differs, it runs `npm run check:quick`. If only the commits' differs, as after a fetch, a merge or a commit, it runs `npm run check:gitleaks` alone, since only gitleaks reads the history. If neither differs, it runs nothing, so a push or a renamed remote costs no run. A new day runs `check:quick` again, for the tests that depend on the date. If a step fails, it blocks the stop and sends the agent each failing step's output, up to its last 150 lines, and the summary. It blocks only once in a row: the stop after a block runs the checks again but always goes through, and if they still fail it tells the user which steps failed.
     - **Claude Code's PreToolUse hook** (`.claude/hooks/protect-env.mjs`) refuses an Edit, Write or NotebookEdit to any file named `.env`, and any Bash or PowerShell command that names one, since a shell command can change a file in too many ways to tell an edit from a read. It goes by name, so a script that builds the name itself isn't caught, and a harmless command that mentions `.env` is refused too. Reading `.env` is denied by a permission rule in the same settings.
+25. **CI.** `.github/workflows/ci.yml` runs one job, `check`, on GitHub's Ubuntu runner on every push to any branch. It uses no secrets and reads the repository only.
+    - It fetches every commit on every branch, installs gitleaks 8.30.1 after checking its download against a pinned SHA-256, and runs `npm run check:gitleaks` with the runner's own npm, before anything else is installed, so a leaked secret fails the run within a minute.
+    - Then it installs Node 26 with npm's cache, and the latest uv with `astral-sh/setup-uv`, which has no major version tags, so the workflow names its full version. `npm ci` and `uv sync` install the packages, and `npm run check` runs everything, gitleaks included again.
+    - The end-to-end tests use the Google Chrome already on the runner, as on a developer's machine (`channel: 'chrome'`), so Playwright's own browsers aren't installed.
+    - If the run fails, the Playwright report is uploaded as the run's `playwright-report` artifact.
 
 ### Visual design
 

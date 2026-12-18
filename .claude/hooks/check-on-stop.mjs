@@ -1,5 +1,6 @@
 // Claude Code's Stop hook (.claude/settings.json). When the agent finishes a turn, it runs
-// npm run check:quick, unless nothing has changed since the checks last passed. If a step fails,
+// npm run check:quick if a file has changed since the checks last passed, or only
+// npm run check:gitleaks if just the git history has, and otherwise nothing. If the run fails,
 // it blocks the stop and sends the failing steps' output back to the agent to fix.
 //
 // It blocks only once in a row. The stop that follows a block (stop_hook_active) runs the checks
@@ -17,13 +18,15 @@ const input = JSON.parse(readFileSync(0, 'utf8'))
 const root = process.env.CLAUDE_PROJECT_DIR ?? input.cwd
 
 const state = treeState()
-if (!state || readOrEmpty(state.passFile, 'utf8') !== state.fingerprint) check()
+const passed = state ? lastPass(state.passFile) : {}
+if (!state || passed.files !== state.files) check('npm run check:quick')
+else if (passed.history !== state.history) check('npm run check:gitleaks')
 
-function check() {
+function check(command) {
   // 2>&1 keeps each step's errors in order with the rest of its output.
-  const run = spawnSync('npm run check:quick 2>&1', { cwd: root, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  const run = spawnSync(`${command} 2>&1`, { cwd: root, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   if (run.status === 0) {
-    if (state) writeFileSync(state.passFile, state.fingerprint)
+    if (state) writeFileSync(state.passFile, JSON.stringify({ files: state.files, history: state.history }))
     return
   }
 
@@ -33,62 +36,62 @@ function check() {
     .join('\n')
   const { failed, report } = failures(output)
   if (input.stop_hook_active) {
-    const message = `npm run check:quick still fails${failed.length ? `: ${failed.join(', ')}` : ''}.`
+    const message = `${command} still fails${failed.length ? `: ${failed.join(', ')}` : ''}.`
     console.log(JSON.stringify({ systemMessage: message }))
   } else {
-    console.log(JSON.stringify({ decision: 'block', reason: `npm run check:quick failed. Fix what it found.\n\n${report}` }))
+    console.log(JSON.stringify({ decision: 'block', reason: `${command} failed. Fix what it found.\n\n${report}` }))
   }
 }
 
 /**
- * A fingerprint of what the checks read, and the file in .git that keeps the last passing one.
- * It covers every branch and commit, since gitleaks scans them all; the files git doesn't ignore,
- * as their changes from the last commit and those files' contents; and today's date, so the
- * checks run at least once a day for the tests that depend on it. Ignored files aren't counted,
- * though gitleaks's scan of the disk reads some of them. Null outside a git repository, and then
- * the checks always run.
+ * Fingerprints of what the checks read, and the file in .git that keeps the last passing ones.
+ * - files: the path and contents of every file git doesn't ignore, and today's date, so the checks
+ *   run at least once a day for the tests that depend on it. Ignored files aren't counted, though
+ *   gitleaks's scan of the disk reads some of them.
+ * - history: the commits that HEAD and every branch, remote branch and tag point to, which
+ *   gitleaks scans from. Renaming a remote, or pushing commits it already has, leaves it the same.
+ * Null outside a git repository, and then the checks always run.
  */
 function treeState() {
   try {
-    const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 256 * 1024 * 1024 })
-    const top = git('rev-parse', '--show-toplevel').toString().trim()
-    const status = git('status', '--porcelain=v1', '-z', '--untracked-files=all')
-    const hash = createHash('sha256').update(new Date().toDateString()).update(git('show-ref', '--head')).update(status)
-    for (const file of changedFiles(status.toString())) {
-      hash.update(`\0${file}\0`).update(readOrEmpty(path.join(top, file), null))
+    const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 256 * 1024 * 1024 }).toString()
+    const top = git('rev-parse', '--show-toplevel').trim()
+    const files = createHash('sha256').update(new Date().toDateString())
+    for (const file of git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--deduplicate').split('\0')) {
+      if (file) files.update(`\0${file}\0`).update(readOrMissing(path.join(top, file)))
     }
-    const gitDir = git('rev-parse', '--absolute-git-dir').toString().trim()
-    return { fingerprint: hash.digest('hex'), passFile: path.join(gitDir, 'claude-check-quick-passed') }
+    const tips = new Set(git('for-each-ref', '--format=%(objectname)').split('\n').filter(Boolean))
+    tips.add(git('rev-parse', 'HEAD').trim())
+    const history = createHash('sha256').update([...tips].sort().join('\n'))
+    const passFile = path.join(git('rev-parse', '--absolute-git-dir').trim(), 'claude-check-quick-passed')
+    return { files: files.digest('hex'), history: history.digest('hex'), passFile }
   } catch {
     return null
   }
 }
 
-/** The paths in `git status --porcelain -z` output, each of which starts after its two status letters. */
-function changedFiles(status) {
-  const entries = status.split('\0')
-  const files = []
-  for (let i = 0; i < entries.length; i++) {
-    if (!entries[i]) continue
-    files.push(entries[i].slice(3))
-    // A rename or copy is followed by the path it came from, which has no status letters.
-    if (/[RC]/.test(entries[i].slice(0, 2))) i++
+/** The fingerprints saved by the last pass, or none if there's no pass yet. */
+function lastPass(passFile) {
+  try {
+    return JSON.parse(readFileSync(passFile, 'utf8'))
+  } catch {
+    return {}
   }
-  return files
 }
 
-/** The file's contents, as text or with a null encoding as bytes, or '' if it's missing or can't be read. */
-function readOrEmpty(file, encoding) {
+/** The file's bytes, or a marker that no file can match if it's missing, as a deleted file is. */
+function readOrMissing(file) {
   try {
-    return readFileSync(file, encoding)
+    return readFileSync(file)
   } catch {
-    return ''
+    return '\0missing\0'
   }
 }
 
 /**
  * The names of the failed steps, from check.mjs's summary, and a report of each one's output and
- * the summary. If there's no summary, because the run stopped early, the report is the output's end.
+ * the summary. With no summary, because the run stopped early or was a single step, the report is
+ * the output's end.
  */
 function failures(output) {
   const sections = output.split(/^=== /m).slice(1)
