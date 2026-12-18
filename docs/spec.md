@@ -467,7 +467,7 @@ These settle finer points of the design. The code cites them by number, such as 
 9. **The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group.
 10. **Charts.** The revenue line and the deals won bars use Recharts, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG. Their shapes are simple, and Recharts' own funnel draws trapezoids, not Mockup C's centred bars and bands.
 11. **Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3).
-12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand.
+12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running.
 13. **End-to-end tests run one at a time** (one worker), on a database the setup seeds. Files that change data reseed it first.
 14. **`dev.mjs` options.** It reads `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`, and takes `--no-open`, so a test can run it on spare ports. Users never need them.
 15. **`npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest, with coverage), `test:api` (pytest, with coverage) and `test:e2e` (Playwright) in turn, through `scripts/steps.mjs`. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed.
