@@ -259,6 +259,9 @@ SQLite file: data/accountable.db
 package.json            scripts: dev, seed, test, check, format; frontend/ is a workspace
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml
                         the checks' settings (Decision 23)
+lefthook.yml            the git pre-commit hook (Decision 24)
+.claude/settings.json, .claude/hooks/
+                        Claude Code's hooks: the checks when it stops, and .env kept safe (Decision 24)
 pyproject.toml, uv.lock, .python-version
 scripts/dev.mjs         the one command (Node built-ins only)
 scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
@@ -481,6 +484,10 @@ These settle finer points of the design. The code cites them by number, such as 
     - `check:gitleaks`: gitleaks over every commit on every branch, then over the files on disk. `.gitleaks.toml` allows the git-ignored `.env`, and the git-ignored folders of installed packages, caches, build output and test reports, which the scan of the disk can't otherwise skip.
     - Coverage: `test:unit` runs Vitest with `--coverage`, and `test:api` runs pytest with `--cov`. Both fail below 80%.
     - `npm run format` runs Prettier and ruff's formatter on everything they check.
+24. **The hooks.**
+    - **Git's pre-commit hook** runs with lefthook (`lefthook.yml`), which `npm install` installs through the `prepare` script. It formats the staged files with Prettier and ruff's formatter and adds the fixes to the commit. Then it runs, side by side, ESLint and ruff check on the staged files, tsc when frontend code is staged, ty when backend code is staged, and gitleaks on the staged changes. It leaves out the tests, so a commit stays quick. If formatting fails, the checks don't run. `git commit --no-verify` skips the hook.
+    - **Claude Code's Stop hook** (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick` each time the agent finishes a turn, unless nothing has changed since the checks last passed. After a pass it keeps a fingerprint in `.git/claude-check-quick-passed` of every branch and commit, the files git doesn't ignore with their contents, and the date, and it skips the run while that fingerprint still matches: a new day runs the checks again, for the tests that depend on it. If a step fails, it blocks the stop and sends the agent each failing step's output, up to its last 150 lines, and the summary. It blocks only once in a row: the stop after a block runs the checks again but always goes through, and if they still fail it tells the user which steps failed.
+    - **Claude Code's PreToolUse hook** (`.claude/hooks/protect-env.mjs`) refuses an Edit, Write or NotebookEdit to any file named `.env`, and any Bash or PowerShell command that names one, since a shell command can change a file in too many ways to tell an edit from a read. It goes by name, so a script that builds the name itself isn't caught, and a harmless command that mentions `.env` is refused too. Reading `.env` is denied by a permission rule in the same settings.
 
 ### Visual design
 
@@ -661,6 +668,7 @@ Numbers are right-aligned in tables, so the digits line up.
 - **`npm run seed`** runs the seed command with uv. It names the database file it's about to replace, then asks "This replaces all your data with the sample data. Type yes to continue:", and anything other than `yes` cancels. `--yes` skips the question, for scripts, and `--size large` loads the large data.
 - **`npm test`** runs the type check, Vitest, pytest and Playwright in turn, each even when one before it failed, and fails if any of them fails (Decision 15). `npm run test:types`, `test:unit`, `test:api` and `test:e2e` run one set each.
 - **`npm run check`** runs the formatting, lint, complexity, type and secrets checks, then `npm test`, and fails if any step fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting (Decision 23).
+- **`git commit`** formats the staged files, then runs the lint, type and secrets checks on them, through lefthook's pre-commit hook (Decision 24).
 - **The database's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.
 
 ### Testing

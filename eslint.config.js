@@ -18,7 +18,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['*.js', 'scripts/**', 'e2e/**', 'frontend/vite.config.ts'],
+    files: ['*.js', 'scripts/**', 'e2e/**', 'frontend/vite.config.ts', '.claude/hooks/**'],
     languageOptions: { globals: globals.node },
   },
   // TanStack Virtual's useVirtualizer, which every table scrolls with, has no version React Compiler

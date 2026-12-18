@@ -34,6 +34,8 @@ How to use them:
 
 - Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
 - `npm run format` fixes the formatting.
+- `git commit` runs a pre-commit hook (lefthook, `lefthook.yml`): it formats the staged files and adds the fixes, then runs ESLint, ruff check, tsc, ty and gitleaks. Don't skip it with `--no-verify`; fix what it finds.
+- In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs, unless nothing has changed since it last passed, and if it fails your stop is blocked once with the failing steps' output: fix them. Any edit to a `.env` file, and any shell command that names one, is refused.
 - Never turn off or loosen a rule, a threshold or an allowlist to make a check pass, and add no suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`). If a rule doesn't suit, ask first.
 - To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
 - The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
