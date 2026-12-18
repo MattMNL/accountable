@@ -19,6 +19,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - A change updates `docs/spec.md` too, so that once it's merged the spec describes the product with the change in it.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks and tests
 
@@ -35,7 +36,7 @@ How to use them:
 - Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
 - `npm run format` fixes the formatting.
 - `git commit` runs a pre-commit hook (lefthook, `lefthook.yml`): it formats the staged files and adds the fixes, then runs ESLint, ruff check, tsc, ty and gitleaks. Don't skip it with `--no-verify`; fix what it finds.
-- In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs if a file has changed since it last passed, or `npm run check:gitleaks` alone if only the git history has, and if it fails your stop is blocked once with the failing steps' output: fix them. Any edit to a `.env` file, and any shell command that names one, is refused.
+- In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs if a file other than Markdown has changed since it last passed, or `npm run check:gitleaks` alone if only Markdown or the git history has, and if it fails your stop is blocked once with the failing steps' output: fix them. Any edit to a `.env` file, and any shell command that names one, is refused.
 - CI (`.github/workflows/ci.yml`) runs gitleaks, then `npm run check`, on every push to any branch. If it fails, the run's `playwright-report` artifact holds the end-to-end tests' report. A failure that only shows on GitHub's runner is still real: find the root cause and fix it, without skipping or weakening a test.
 - Never turn off or loosen a rule, a threshold or an allowlist to make a check pass, and add no suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`). If a rule doesn't suit, ask first.
 - To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
