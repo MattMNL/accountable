@@ -151,7 +151,12 @@ test('a timeline shows 50 entries, then "Show more" brings the rest', async ({ p
   const before = await getJson<TimelinePage>(request, `/api/contacts/${contact.id}/timeline?limit=200`)
   for (let i = 1; i <= 52; i++) {
     const response = await request.post('/api/activities', {
-      data: { type: 'note', description: `Bulk note ${i}`, contact_id: contact.id, occurred_at: `2026-01-01T09:${String(i).padStart(2, '0')}:00Z` },
+      data: {
+        type: 'note',
+        description: `Bulk note ${i}`,
+        contact_id: contact.id,
+        occurred_at: `2026-01-01T09:${String(i).padStart(2, '0')}:00Z`,
+      },
     })
     expect(response.status()).toBe(201)
   }

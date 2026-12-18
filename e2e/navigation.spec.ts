@@ -104,7 +104,10 @@ test("refresh and Back keep a table's search and sort", async ({ page }) => {
 
   // The filter is kept the same way, and Back from the sidebar returns to the page as it was.
   await page.goto('/deals?filter=won&sort=-value')
-  await expect(page.getByRole('group', { name: 'Filter by stage' }).getByRole('button', { name: /^Won/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Filter by stage' }).getByRole('button', { name: /^Won/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(page.getByRole('columnheader', { name: 'Value' })).toHaveAttribute('aria-sort', 'descending')
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Organizations' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizations')

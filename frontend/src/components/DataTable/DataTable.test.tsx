@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../api/types'
 import { noun } from '../../lib/format'
@@ -9,6 +10,7 @@ import { giveElementsHeight } from '../../test/layout'
 import { makeContact } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
 import { DataTable } from './DataTable'
+import { TableLink } from './TableLink'
 
 const COLUMNS: ColumnSpec<Contact>[] = [
   { id: 'name', header: 'Name', kind: 'text', value: (c) => c.name },
@@ -136,5 +138,105 @@ describe('DataTable', () => {
     expect(await screen.findByRole('tooltip', {}, { timeout: 2000 })).toHaveTextContent('Delete')
     await user.unhover(screen.getByRole('button', { name: 'Delete Grace Liu' }))
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+  })
+
+  it("hides a row button's tooltip with Escape, and when the table scrolls", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Table />)
+    screen.getByRole('button', { name: 'Edit Aisha Rahman' }).focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Edit')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+
+    await user.tab()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Delete')
+    fireEvent.scroll(screen.getByRole('table', { name: 'Contacts' }).parentElement!)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+  })
+})
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>
+}
+
+/** A table of contacts with only what a test gives it. */
+function PlainTable({
+  rows,
+  total = rows.length,
+  columns = COLUMNS,
+  empty,
+  onDelete,
+}: {
+  rows: Contact[]
+  total?: number
+  columns?: ColumnSpec<Contact>[]
+  empty?: ReactNode
+  onDelete?: (c: Contact) => void
+}) {
+  return (
+    <DataTable
+      label="Contacts"
+      noun={noun('contact')}
+      rows={rows}
+      total={total}
+      columns={columns}
+      search=""
+      sort={{ id: 'name', desc: false }}
+      onSortChange={() => {}}
+      getRowId={(c) => String(c.id)}
+      rowName={(c) => c.name}
+      onDelete={onDelete}
+      empty={empty}
+    />
+  )
+}
+
+describe('DataTable, with what a page chooses', () => {
+  giveElementsHeight()
+
+  it('says there are none yet when there are no rows at all, or shows what the page gives it', () => {
+    const { rerender } = renderWithProviders(<PlainTable rows={[]} />)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByText('No contacts yet.')).toBeInTheDocument()
+    rerender(<PlainTable rows={[]} empty={<button type="button">Add contact</button>} />)
+    expect(screen.getByRole('button', { name: 'Add contact' })).toBeInTheDocument()
+  })
+
+  it('says when a filter leaves nothing to show', () => {
+    renderWithProviders(<PlainTable rows={[]} total={3} />)
+    expect(screen.getByText('No contacts match this filter.')).toBeInTheDocument()
+  })
+
+  it('has no actions column without Edit and Delete, and only the buttons it is given', () => {
+    const { rerender } = renderWithProviders(<PlainTable rows={CONTACTS} />)
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Email', 'Number'])
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).toBeNull()
+    rerender(<PlainTable rows={CONTACTS} onDelete={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Delete Grace Liu' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Grace Liu' })).toBeNull()
+  })
+
+  it('draws a cell the page draws itself, leaves an empty value blank, and sends a link in a cell to the router', async () => {
+    const columns: ColumnSpec<Contact>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        kind: 'text',
+        value: (c) => c.name,
+        cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
+      },
+      { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, width: '240px' },
+    ]
+    renderWithProviders(
+      <>
+        <Where />
+        <PlainTable rows={CONTACTS} columns={columns} />
+      </>,
+      { route: '/contacts' },
+    )
+    const aisha = screen.getByRole('row', { name: /Aisha Rahman/ })
+    expect(within(aisha).getAllByRole('cell')[1]).toHaveTextContent(/^$/)
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Grace Liu' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/contacts/2')
   })
 })

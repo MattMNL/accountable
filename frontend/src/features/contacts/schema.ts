@@ -19,15 +19,29 @@ export type ContactValues = z.output<typeof contactSchema>
 
 export const CONTACT_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'job_title', 'organization_id', 'status'] as const
 
+/** The form's starting values: the contact's own, or empty ones for a new contact, which can
+ * start at an organization, such as the one whose page it's added from. */
 export function contactDefaults(contact?: Contact, defaults: { organization_id?: number } = {}): ContactInput {
-  const organization = contact ? contact.organization_id : defaults.organization_id
+  if (contact) return contactValues(contact)
   return {
-    first_name: contact?.first_name ?? '',
-    last_name: contact?.last_name ?? '',
-    email: contact?.email ?? '',
-    phone: contact?.phone ?? '',
-    job_title: contact?.job_title ?? '',
-    organization_id: organization ? String(organization) : '',
-    status: contact?.status ?? 'lead',
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    job_title: '',
+    organization_id: defaults.organization_id ? String(defaults.organization_id) : '',
+    status: 'lead',
+  }
+}
+
+function contactValues(contact: Contact): ContactInput {
+  return {
+    first_name: contact.first_name,
+    last_name: contact.last_name ?? '',
+    email: contact.email ?? '',
+    phone: contact.phone ?? '',
+    job_title: contact.job_title ?? '',
+    organization_id: contact.organization_id ? String(contact.organization_id) : '',
+    status: contact.status,
   }
 }

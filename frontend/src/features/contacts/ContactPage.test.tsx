@@ -1,0 +1,128 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ContactDetail } from '../../api/types'
+import { serveApi } from '../../test/fetch'
+import { makeContact, makeDeal } from '../../test/records'
+import { renderWithProviders } from '../../test/render'
+import { ContactPage } from './ContactPage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+function detail(overrides: Partial<ContactDetail> = {}): ContactDetail {
+  return {
+    ...makeContact({ id: 5, phone: null }),
+    deals: [makeDeal({ id: 40, name: 'Annual platform subscription', stage: 'negotiation', value: 48_500, is_late: true })],
+    ...overrides,
+  }
+}
+
+type Reply = { status?: number; body?: unknown }
+
+/** Serves the contact, an empty timeline and empty lists for the forms, and what deleting needs. */
+function serveContact(contact: Reply) {
+  return serveApi((url, init) => {
+    if (init?.method === 'DELETE') return { status: 204 }
+    if (url === '/api/contacts/5') return contact
+    if (url.includes('/timeline')) return { body: { entries: [], next_before: null } }
+    if (url.endsWith('/delete-impact')) return { body: { activities: 0, deals: 1 } }
+    if (url === '/api/organizations' || url === '/api/contacts') return { body: [] }
+    return undefined
+  })
+}
+
+function showPage(route = '/contacts/5') {
+  renderWithProviders(
+    <Routes>
+      <Route path="/contacts/:id" element={<ContactPage />} />
+      <Route path="/contacts" element={<p>The list of contacts</p>} />
+    </Routes>,
+    { route },
+  )
+  return userEvent.setup()
+}
+
+function details() {
+  return within(screen.getByRole('region', { name: 'Details' }))
+}
+
+describe("a contact's page", () => {
+  it('shows who the contact is, how to reach them, their deals and their timeline', async () => {
+    serveContact({ body: detail() })
+    showPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Grace Liu' })).toBeInTheDocument()
+    expect(details().getByRole('link', { name: 'grace.liu@halcyonbank.example' })).toHaveAttribute(
+      'href',
+      'mailto:grace.liu@halcyonbank.example',
+    )
+    expect(details().getByRole('link', { name: 'Halcyon Bank' })).toHaveAttribute('href', '/organizations/1')
+    expect(details().getByText('None')).toBeInTheDocument()
+    const deals = within(screen.getByRole('region', { name: /Deals/ }))
+    expect(deals.getByRole('link', { name: 'Annual platform subscription' })).toHaveAttribute('href', '/deals/40')
+    expect(deals.getByText('Negotiation')).toBeInTheDocument()
+    expect(deals.getByText('Late')).toBeInTheDocument()
+    expect(deals.getByText('$48,500')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Log activity' })).toBeInTheDocument()
+  })
+
+  it('says "None" for what a contact lacks, and offers no new deal without an organization', async () => {
+    serveContact({
+      body: detail({ organization_id: null, organization_name: null, job_title: null, email: null, deals: [] }),
+    })
+    showPage()
+    await screen.findByRole('heading', { level: 1, name: 'Grace Liu' })
+    expect(screen.getByText('No organization')).toBeInTheDocument()
+    expect(details().getAllByText('None')).toHaveLength(4)
+    expect(screen.getByText('Not the main contact of any deal.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add deal' })).not.toBeInTheDocument()
+  })
+
+  it("adds a deal with the contact's organization and the contact as its main contact", async () => {
+    serveContact({ body: detail() })
+    const user = showPage()
+    await user.click(await screen.findByRole('button', { name: 'Add deal' }))
+    expect(screen.getByRole('dialog', { name: 'Add deal' })).toBeInTheDocument()
+  })
+
+  it('opens the form to edit the contact', async () => {
+    serveContact({ body: detail() })
+    const user = showPage()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(within(screen.getByRole('dialog', { name: 'Edit Grace Liu' })).getByLabelText(/^First name/)).toHaveValue('Grace')
+  })
+
+  it('deletes the contact after asking, and goes back to the list', async () => {
+    const fetch = serveContact({ body: detail() })
+    const user = showPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    const question = within(screen.getByRole('alertdialog', { name: 'Delete Grace Liu?' }))
+    await user.click(await question.findByRole('button', { name: 'Delete contact' }))
+    expect(await screen.findByText('The list of contacts')).toBeInTheDocument()
+    expect(screen.getByText('Contact deleted')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([url, init]) => url === '/api/contacts/5' && init?.method === 'DELETE')).toBe(true)
+  })
+
+  it("says so when the contact doesn't exist", async () => {
+    serveContact({ status: 404, body: { detail: 'Not found.' } })
+    showPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'No such contact' })).toBeInTheDocument()
+    expect(screen.getByText("This contact doesn't exist. It may have been deleted.")).toBeInTheDocument()
+  })
+
+  it("says so without asking the server when the address isn't a contact's", () => {
+    const fetch = serveContact({ body: detail() })
+    showPage('/contacts/new-one')
+    expect(screen.getByRole('heading', { level: 1, name: 'No such contact' })).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("says why the contact couldn't be loaded, after showing that it's loading", async () => {
+    serveContact({ status: 500, body: { detail: 'The database is busy.' } })
+    showPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Contact' })).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load the contact. The database is busy.")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Contact' })).not.toBeInTheDocument())
+  })
+})

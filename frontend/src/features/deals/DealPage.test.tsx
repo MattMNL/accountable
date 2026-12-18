@@ -1,0 +1,131 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Deal } from '../../api/types'
+import { serveApi } from '../../test/fetch'
+import { makeDeal } from '../../test/records'
+import { renderWithProviders } from '../../test/render'
+import { DealPage } from './DealPage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const DEAL = makeDeal({
+  id: 5,
+  name: 'Annual platform subscription',
+  organization_id: 1,
+  organization_name: 'Halcyon Bank',
+  main_contact_id: 1,
+  main_contact_name: 'Grace Liu',
+  stage: 'proposal',
+  value: 48_500,
+  probability: 50,
+  probability_by_hand: false,
+})
+
+/** The deal's page, its timeline and what deleting it would take. */
+function serveDeal(deal: Deal | null = DEAL) {
+  return serveApi((url, init) => {
+    if (init?.method === 'DELETE') return { status: 204 }
+    if (deal && url === `/api/deals/${deal.id}`) return { body: deal }
+    if (url.includes('/timeline')) return { body: { entries: [], next_before: null } }
+    if (url.endsWith('/delete-impact')) return { body: { activities: 2 } }
+    if (url === '/api/organizations') return { body: [] }
+    return undefined
+  })
+}
+
+function renderPage(path = '/deals/5') {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/deals/:id" element={<DealPage />} />
+      <Route path="/deals" element={<p>The list of deals</p>} />
+    </Routes>,
+    { route: path },
+  )
+}
+
+function detail(term: string): HTMLElement {
+  const dt = screen.getAllByRole('term').find((element) => element.textContent === term)
+  return dt?.nextElementSibling as HTMLElement
+}
+
+describe('DealPage', () => {
+  it('shows the deal: its name, organization, value, stage, probability, close date and main contact', async () => {
+    serveDeal()
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Annual platform subscription' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Deals' })).toHaveAttribute('href', '/deals')
+    expect(within(detail('Value')).getByText('$48,500')).toBeInTheDocument()
+    expect(detail('Probability')).toHaveTextContent('50% usual for Proposal')
+    expect(within(detail('Organization')).getByRole('link', { name: 'Halcyon Bank' })).toHaveAttribute('href', '/organizations/1')
+    expect(within(detail('Main contact')).getByRole('link', { name: 'Grace Liu' })).toHaveAttribute('href', '/contacts/1')
+    expect(screen.getByRole('radio', { name: 'Proposal' })).toBeChecked()
+    expect(screen.queryByText('Late')).not.toBeInTheDocument()
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+  })
+
+  it('says when the probability was set by hand, when the deal is late and when it has no main contact', async () => {
+    serveDeal(
+      makeDeal({ ...DEAL, probability: 70, probability_by_hand: true, is_late: true, main_contact_id: null, main_contact_name: null }),
+    )
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Annual platform subscription' })
+    expect(detail('Probability')).toHaveTextContent('70% set by hand')
+    expect(detail('Main contact')).toHaveTextContent('None')
+    expect(screen.getAllByText('Late')).toHaveLength(2)
+  })
+
+  it('opens the deal in the form from Edit', async () => {
+    serveDeal()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('dialog', { name: 'Edit Annual platform subscription' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Annual platform subscription')
+  })
+
+  it('asks before deleting the deal, deletes it and goes back to the list', async () => {
+    const fetch = serveDeal()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete Annual platform subscription?' })
+    expect(await within(dialog).findByText(/2 activities/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete deal' }))
+    expect(await screen.findByText('The list of deals')).toBeInTheDocument()
+    expect(await screen.findByText('Deal deleted')).toBeInTheDocument()
+    expect(fetch.mock.calls.find(([, init]) => init?.method === 'DELETE')?.[0]).toBe('/api/deals/5')
+  })
+
+  it('says the deal doesn’t exist when the server has no such deal', async () => {
+    serveDeal(null)
+    renderPage('/deals/42')
+    expect(await screen.findByRole('heading', { level: 1, name: 'No such deal' })).toBeInTheDocument()
+    expect(screen.getByText("This deal doesn't exist. It may have been deleted.")).toBeInTheDocument()
+  })
+
+  it('says the deal doesn’t exist when the address has no number', () => {
+    const fetch = serveDeal()
+    renderPage('/deals/pilot')
+    expect(screen.getByRole('heading', { level: 1, name: 'No such deal' })).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('says why when the deal couldn’t be loaded', async () => {
+    serveApi(() => ({ status: 500, body: { detail: 'The database is busy.' } }))
+    renderPage()
+    expect(await screen.findByText("Couldn't load the deal. The database is busy.")).toBeInTheDocument()
+  })
+
+  it('shows the page’s outline while the deal loads', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Deal' })).toBeInTheDocument()
+    expect(await screen.findByRole('status', { name: 'Loading the deal' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Deals' })).toBeInTheDocument()
+  })
+})

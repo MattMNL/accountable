@@ -1,15 +1,15 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, FromClause, func, select
 
 from accountable import db, deletes
 from tests.helpers import get_contact, get_deal, make_activity, make_contact, make_deal, make_org, move, ok
 
 
-def count(table: object, *where: object) -> int:
-    query = select(func.count()).select_from(table)  # type: ignore[arg-type]
+def count(table: FromClause, *where: ColumnElement[bool]) -> int:
+    query = select(func.count()).select_from(table)
     for condition in where:
-        query = query.where(condition)  # type: ignore[arg-type]
+        query = query.where(condition)
     with db.read() as conn:
         return int(conn.execute(query).scalar_one())
 

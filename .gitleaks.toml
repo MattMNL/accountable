@@ -1,0 +1,22 @@
+# gitleaks: npm run check:gitleaks scans every commit on every branch, and the files on disk.
+
+[extend]
+useDefault = true
+
+# The scan of the files on disk can't skip what git ignores, so it skips the folders git ignores
+# that hold installed packages, caches, build output and test reports: none of it is the project's own.
+[[allowlists]]
+description = "Git-ignored packages, caches, build output and test reports"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.(pytest|ruff|mypy)_cache/''',
+  '''(^|/)(dist|coverage|htmlcov|test-results|playwright-report|blob-report)/''',
+  '''(^|/)\.coverage$''',
+]
+
+# The git-ignored .env holds the developer's own keys. It never leaves this computer.
+[[allowlists]]
+description = "The git-ignored .env"
+paths = ['''(^|/)\.env$''']

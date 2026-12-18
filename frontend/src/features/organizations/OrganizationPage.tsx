@@ -167,8 +167,16 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
         </div>
       </div>
       <OrganizationForm open={editing} onOpenChange={setEditing} organization={organization} />
-      <ContactForm open={adding === 'contact'} onOpenChange={(open) => !open && setAdding(null)} defaults={{ organization_id: organization.id }} />
-      <DealForm open={adding === 'deal'} onOpenChange={(open) => !open && setAdding(null)} defaults={{ organization_id: organization.id }} />
+      <ContactForm
+        open={adding === 'contact'}
+        onOpenChange={(open) => !open && setAdding(null)}
+        defaults={{ organization_id: organization.id }}
+      />
+      <DealForm
+        open={adding === 'deal'}
+        onOpenChange={(open) => !open && setAdding(null)}
+        defaults={{ organization_id: organization.id }}
+      />
       {remove.dialog}
     </>
   )

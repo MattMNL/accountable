@@ -11,32 +11,79 @@
   white-space: nowrap;
   text-decoration: none;
 }
-.button:hover { text-decoration: none; }
-.button:disabled { opacity: 0.55; }
-.button svg { flex: none; }
+.button:hover {
+  text-decoration: none;
+}
+.button:disabled {
+  opacity: 0.55;
+}
+.button svg {
+  flex: none;
+}
 
-.primary { background: var(--primary); color: var(--ink); }
-.primary:hover:not(:disabled) { background: #05C291; }
+.primary {
+  background: var(--primary);
+  color: var(--ink);
+}
+.primary:hover:not(:disabled) {
+  background: #05c291;
+}
 
 /* On the page background: a white button */
-.secondary { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-panel); }
-.secondary:hover:not(:disabled) { background: var(--divider); }
+.secondary {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-panel);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--divider);
+}
 
 /* On a white panel or dialog: a page-coloured button */
-.subtle { background: var(--page); color: var(--ink); }
-.subtle:hover:not(:disabled) { background: var(--divider); }
+.subtle {
+  background: var(--page);
+  color: var(--ink);
+}
+.subtle:hover:not(:disabled) {
+  background: var(--divider);
+}
 
-.danger { background: var(--raspberry-strong); color: var(--on-strong); }
+.danger {
+  background: var(--raspberry-strong);
+  color: var(--on-strong);
+}
 
 /* A Delete button on a record page: white, with Raspberry text */
-.secondaryDanger { background: var(--panel); color: var(--raspberry-strong); box-shadow: var(--shadow-panel); }
-.secondaryDanger:hover:not(:disabled) { background: var(--tint-raspberry); }
-.danger:hover:not(:disabled) { background: #B13452; }
+.secondaryDanger {
+  background: var(--panel);
+  color: var(--raspberry-strong);
+  box-shadow: var(--shadow-panel);
+}
+.secondaryDanger:hover:not(:disabled) {
+  background: var(--tint-raspberry);
+}
+.danger:hover:not(:disabled) {
+  background: #b13452;
+}
 
-.quiet { background: transparent; color: var(--ink-muted); height: 28px; padding: 0 var(--space-2); font-size: 12px; font-weight: 500; }
-.quiet:hover:not(:disabled) { background: var(--page); color: var(--ink); }
+.quiet {
+  background: transparent;
+  color: var(--ink-muted);
+  height: 28px;
+  padding: 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.quiet:hover:not(:disabled) {
+  background: var(--page);
+  color: var(--ink);
+}
 
-.small { height: 32px; padding: 0 var(--space-3); font-size: 13px; }
+.small {
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-size: 13px;
+}
 
 .icon {
   display: inline-flex;
@@ -51,8 +98,14 @@
   background: transparent;
   color: var(--ink-muted);
 }
-.icon:hover:not(:disabled) { background: var(--page); color: var(--ink); }
-.icon.dangerIcon:hover:not(:disabled) { background: var(--tint-raspberry); color: var(--raspberry-strong); }
+.icon:hover:not(:disabled) {
+  background: var(--page);
+  color: var(--ink);
+}
+.icon.dangerIcon:hover:not(:disabled) {
+  background: var(--tint-raspberry);
+  color: var(--raspberry-strong);
+}
 
 .tooltip {
   z-index: 60;
@@ -63,4 +116,6 @@
   font: var(--text-label);
   box-shadow: var(--shadow-menu);
 }
-.arrow { fill: var(--ink); }
+.arrow {
+  fill: var(--ink);
+}

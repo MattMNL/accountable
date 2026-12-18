@@ -25,4 +25,31 @@ markers = ["slow: loads the large sample data"]
 dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
+
+[tool.ruff]
+line-length = 120
+# The backend's own package, so its imports are sorted as first-party.
+src = ["backend"]
+extend-exclude = ["course", "community_contributions"]
+
+[tool.ruff.lint]
+# The default rules, and C901: no function above a cyclomatic complexity of 15 (docs/STANDARDS.md).
+extend-select = ["C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.src]
+include = ["backend"]
+
+[tool.coverage.run]
+source = ["backend/accountable"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+skip_covered = true

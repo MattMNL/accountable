@@ -29,11 +29,15 @@ function run(command, args) {
 function checkTools() {
   const major = Number(process.versions.node.split('.')[0])
   if (major < 24) {
-    fail(`Accountable needs Node 24 or later, and this computer has Node ${process.versions.node}.\nInstall the current Node LTS from https://nodejs.org, then run npm run dev again.\n${HELP}`)
+    fail(
+      `Accountable needs Node 24 or later, and this computer has Node ${process.versions.node}.\nInstall the current Node LTS from https://nodejs.org, then run npm run dev again.\n${HELP}`,
+    )
   }
   const uv = spawnSync('uv', ['--version'], { stdio: 'ignore', shell: IS_WINDOWS })
   if (uv.status !== 0) {
-    fail(`Accountable needs uv, which runs its Python backend, and it isn't installed.\nInstall uv from https://docs.astral.sh/uv/, open a new terminal, then run npm run dev again.\n${HELP}`)
+    fail(
+      `Accountable needs uv, which runs its Python backend, and it isn't installed.\nInstall uv from https://docs.astral.sh/uv/, open a new terminal, then run npm run dev again.\n${HELP}`,
+    )
   }
 }
 
@@ -58,9 +62,7 @@ async function checkPorts() {
 
 function openBrowser(url) {
   const [command, args] =
-    process.platform === 'darwin' ? ['open', [url]]
-    : IS_WINDOWS ? ['cmd', ['/c', 'start', '""', url]]
-    : ['xdg-open', [url]]
+    process.platform === 'darwin' ? ['open', [url]] : IS_WINDOWS ? ['cmd', ['/c', 'start', '""', url]] : ['xdg-open', [url]]
   const child = spawn(command, args, { stdio: 'ignore', detached: true, windowsVerbatimArguments: IS_WINDOWS })
   child.on('error', () => {})
   child.unref()
@@ -84,7 +86,10 @@ async function main() {
   process.on('SIGINT', () => stop(0))
   process.on('SIGTERM', () => stop(0))
   process.on('SIGHUP', () => stop(0))
-  for (const [name, child] of [['backend', servers.backend], ['web server', servers.frontend]]) {
+  for (const [name, child] of [
+    ['backend', servers.backend],
+    ['web server', servers.frontend],
+  ]) {
     child.exited.then(() => {
       if (!stopping) {
         console.error(`\nThe ${name} stopped, so Accountable has stopped too.`)
@@ -104,7 +109,7 @@ async function main() {
     }))
   if (stopping) return
   if (!ready) {
-    console.error('\nAccountable didn\'t start within a minute. The messages above say why.')
+    console.error("\nAccountable didn't start within a minute. The messages above say why.")
     await stop(1)
     return
   }

@@ -68,9 +68,7 @@ def figures(conn: Connection, open_deals: list[Any], today: date) -> dict[str, i
 def follow_up_counts(conn: Connection, today: date) -> tuple[int, int]:
     """Overdue follow-ups, and those due from today to 7 days from today (Decision 6)."""
     not_done = and_(activities.c.done.is_(False), activities.c.follow_up_on.is_not(None))
-    overdue = conn.execute(
-        select(func.count()).where(not_done, activities.c.follow_up_on < today)
-    ).scalar_one()
+    overdue = conn.execute(select(func.count()).where(not_done, activities.c.follow_up_on < today)).scalar_one()
     due = conn.execute(
         select(func.count()).where(
             not_done,
@@ -146,7 +144,9 @@ def follow_ups(conn: Connection, today: date) -> list[dict[str, Any]]:
         )
         .outerjoin(deals, deals.c.id == activities.c.deal_id)
         .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
-        .outerjoin(organizations, organizations.c.id == func.coalesce(deals.c.organization_id, contacts.c.organization_id))
+        .outerjoin(
+            organizations, organizations.c.id == func.coalesce(deals.c.organization_id, contacts.c.organization_id)
+        )
         .where(
             activities.c.done.is_(False),
             activities.c.follow_up_on.is_not(None),

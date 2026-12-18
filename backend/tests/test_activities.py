@@ -44,7 +44,12 @@ def test_the_messages(client: TestClient) -> None:
     }
     long = client.post(
         "/api/activities",
-        json={"contact_id": contact["id"], "type": "note", "description": "x" * 5001, "occurred_at": "2026-12-15T09:00:00Z"},
+        json={
+            "contact_id": contact["id"],
+            "type": "note",
+            "description": "x" * 5001,
+            "occurred_at": "2026-12-15T09:00:00Z",
+        },
     )
     assert long.json()["errors"] == {"description": "Use 5,000 characters or fewer."}
 

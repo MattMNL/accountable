@@ -2,36 +2,36 @@
    Taken from docs/mockups/shared/tokens.css. The fonts come from Fontsource (main.tsx). */
 :root {
   /* Surfaces and ink */
-  --page: #F0F4F5;
-  --panel: #FFFFFF;
-  --ink: #073B4C;
-  --ink-muted: #4D737F;
-  --ink-on-dark: #CDD8DB;
-  --ink-on-dark-muted: #9FB4BA;
-  --on-strong: #FFFFFF;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #4d737f;
+  --ink-on-dark: #cdd8db;
+  --ink-on-dark-muted: #9fb4ba;
+  --on-strong: #ffffff;
 
   /* Brand colours, with the darker shades used for text and thin lines */
-  --primary: #06D6A0;
-  --primary-text: #047E5E;
-  --marigold: #FFC145;
-  --marigold-text: #8C6A26;
-  --coral: #F78C6B;
-  --coral-text: #A35C47;
-  --cerulean: #118AB2;
-  --cerulean-strong: #0F789B;
-  --raspberry: #EF476F;
-  --raspberry-strong: #C63B5C;
+  --primary: #06d6a0;
+  --primary-text: #047e5e;
+  --marigold: #ffc145;
+  --marigold-text: #8c6a26;
+  --coral: #f78c6b;
+  --coral-text: #a35c47;
+  --cerulean: #118ab2;
+  --cerulean-strong: #0f789b;
+  --raspberry: #ef476f;
+  --raspberry-strong: #c63b5c;
 
   /* Tints, always with Midnight text */
-  --tint-green: #D2F8EE;
-  --tint-marigold: #FFF4DE;
-  --tint-coral: #FEEAE4;
-  --tint-cerulean: #D4EAF1;
-  --tint-raspberry: #FCDEE5;
-  --column-closed: #E3EAEC;
+  --tint-green: #d2f8ee;
+  --tint-marigold: #fff4de;
+  --tint-coral: #feeae4;
+  --tint-cerulean: #d4eaf1;
+  --tint-raspberry: #fcdee5;
+  --column-closed: #e3eaec;
 
-  --neutral-mark: #6B8590;
-  --divider: #E1E8EA;
+  --neutral-mark: #6b8590;
+  --divider: #e1e8ea;
 
   /* Stages */
   --stage-new: var(--primary);
@@ -51,8 +51,8 @@
   --hero-rule: rgba(205, 216, 219, 0.14);
   --hero-hover: rgba(205, 216, 219, 0.1);
   --chart-grid: var(--divider);
-  --chart-grid-on-dark: #1C4E5E;
-  --chart-crosshair-on-dark: #3F6B78;
+  --chart-grid-on-dark: #1c4e5e;
+  --chart-crosshair-on-dark: #3f6b78;
 
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;

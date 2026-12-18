@@ -8,6 +8,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 
 - `docs/spec.md`: what Accountable is for, what it does and how it's built, with the requirement IDs and decisions the code cites
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: the coding standards. Follow them in all the code you write
 - `docs/STATUS.md`: what's done so far
 
 Update `docs/STATUS.md` when you finish a piece of work
@@ -19,12 +20,23 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - A change updates `docs/spec.md` too, so that once it's merged the spec describes the product with the change in it.
 
-## Testing
+## Checks and tests
 
-`npm test` runs every check: the type check, the frontend unit tests (Vitest), the backend tests (pytest) and the end-to-end tests (Playwright, in the installed Chrome). It runs each set even when one before it fails, ends with a summary of what passed and failed, and exits with 1 if anything failed.
+`npm run check` runs every check in turn, each even when one before it fails, then prints a summary, and exits with 1 if anything failed:
 
-- Run `npm test` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes.
-- To run one set: `npm run test:types`, `npm run test:unit`, `npm run test:api` or `npm run test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
+- formatting: Prettier for the frontend and ruff format for the backend
+- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15.
+- types: tsc for the frontend and ty for the backend
+- secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
+- `npm test`: the frontend unit tests (Vitest) and the backend tests (pytest), each with at least 80% coverage, and the end-to-end tests (Playwright, in the installed Chrome)
+
+How to use them:
+
+- Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
+- `npm run format` fixes the formatting.
+- Never turn off or loosen a rule, a threshold or an allowlist to make a check pass, and add no suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`). If a rule doesn't suit, ask first.
+- To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
+- The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
 - The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.

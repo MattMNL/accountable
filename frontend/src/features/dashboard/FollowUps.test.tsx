@@ -64,7 +64,7 @@ function rows() {
 }
 
 describe('FollowUps', () => {
-  it('lists them soonest first, with the overdue ones and today\'s marked', () => {
+  it("lists them soonest first, with the overdue ones and today's marked", () => {
     renderWithProviders(<Harness data={dashboard(ITEMS)} />)
     const [overdue, today, later] = rows()
     expect(rows().map((row) => row.querySelector('p')?.textContent)).toEqual(ITEMS.map((f) => f.description))
@@ -88,7 +88,12 @@ describe('FollowUps', () => {
     expect(within(first()).queryByText('Overdue')).toBeNull()
     expect(within(first()).getByRole('button', { name: 'Undo' })).toHaveAccessibleDescription(ITEMS[0]!.description)
     expect(screen.getByText('0 overdue · 2 due in the next 7 days, soonest first')).toBeInTheDocument()
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/activities/1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ done: true }) })))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/activities/1',
+        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ done: true }) }),
+      ),
+    )
 
     // The server leaves it out once it's done. It stays here, in its place, until the next visit.
     rerender(<Harness data={dashboard(ITEMS.slice(1))} />)
@@ -101,7 +106,9 @@ describe('FollowUps', () => {
     expect(within(first()).getByText('Overdue')).toBeInTheDocument()
     expect(within(first()).getByRole('button', { name: 'Mark done' })).toBeInTheDocument()
     expect(screen.getByText('1 overdue · 2 due in the next 7 days, soonest first')).toBeInTheDocument()
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/activities/1', expect.objectContaining({ body: JSON.stringify({ done: false }) })))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/activities/1', expect.objectContaining({ body: JSON.stringify({ done: false }) })),
+    )
   })
 
   it('puts it back and says so when the save fails', async () => {

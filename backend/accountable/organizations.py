@@ -12,9 +12,7 @@ from accountable.errors import Duplicate, NotFound
 
 def _query() -> Any:
     contact_counts = (
-        select(contacts.c.organization_id, func.count().label("n"))
-        .group_by(contacts.c.organization_id)
-        .subquery()
+        select(contacts.c.organization_id, func.count().label("n")).group_by(contacts.c.organization_id).subquery()
     )
     open_deals = (
         select(
@@ -51,15 +49,11 @@ def get_organization(conn: Connection, organization_id: int) -> dict[str, Any]:
 
 
 def organization_name(conn: Connection, organization_id: int) -> str | None:
-    return conn.execute(
-        select(organizations.c.name).where(organizations.c.id == organization_id)
-    ).scalar()
+    return conn.execute(select(organizations.c.name).where(organizations.c.id == organization_id)).scalar()
 
 
 def _check_unique_name(conn: Connection, name: str, organization_id: int | None = None) -> None:
-    query = select(organizations.c.id, organizations.c.name).where(
-        func.lower(organizations.c.name) == name.lower()
-    )
+    query = select(organizations.c.id, organizations.c.name).where(func.lower(organizations.c.name) == name.lower())
     if organization_id is not None:
         query = query.where(organizations.c.id != organization_id)
     existing = conn.execute(query).first()
@@ -76,8 +70,9 @@ def _check_unique_name(conn: Connection, name: str, organization_id: int | None 
 def create_organization(conn: Connection, data: dict[str, Any], *, at: datetime | None = None) -> int:
     _check_unique_name(conn, data["name"])
     moment = at or clock.now()
-    result = conn.execute(
-        insert(organizations).values(
+    new_id = conn.execute(
+        insert(organizations)
+        .values(
             name=data["name"],
             website=data.get("website"),
             industry=data.get("industry"),
@@ -85,8 +80,9 @@ def create_organization(conn: Connection, data: dict[str, Any], *, at: datetime 
             created_at=moment,
             updated_at=moment,
         )
-    )
-    return int(result.inserted_primary_key[0])  # type: ignore[index]
+        .returning(organizations.c.id)
+    ).scalar_one()
+    return int(new_id)
 
 
 def update_organization(conn: Connection, organization_id: int, changes: dict[str, Any]) -> None:
@@ -95,7 +91,5 @@ def update_organization(conn: Connection, organization_id: int, changes: dict[st
         _check_unique_name(conn, changes["name"], organization_id)
     if changes:
         conn.execute(
-            update(organizations)
-            .where(organizations.c.id == organization_id)
-            .values(**changes, updated_at=clock.now())
+            update(organizations).where(organizations.c.id == organization_id).values(**changes, updated_at=clock.now())
         )

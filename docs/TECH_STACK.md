@@ -1,3 +1,5 @@
+# Tech Stack
+
 This project will use the following high level technical stack:
 
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`

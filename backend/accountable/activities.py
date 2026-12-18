@@ -35,8 +35,9 @@ def _check_record(conn: Connection, contact_id: int | None, deal_id: int | None)
 def create_activity(conn: Connection, data: dict[str, Any], *, at: datetime | None = None) -> int:
     _check_record(conn, data.get("contact_id"), data.get("deal_id"))
     moment = at or clock.now()
-    result = conn.execute(
-        insert(activities).values(
+    new_id = conn.execute(
+        insert(activities)
+        .values(
             type=data["type"],
             contact_id=data.get("contact_id"),
             deal_id=data.get("deal_id"),
@@ -47,8 +48,9 @@ def create_activity(conn: Connection, data: dict[str, Any], *, at: datetime | No
             created_at=moment,
             updated_at=moment,
         )
-    )
-    return int(result.inserted_primary_key[0])  # type: ignore[index]
+        .returning(activities.c.id)
+    ).scalar_one()
+    return int(new_id)
 
 
 def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any]) -> None:
@@ -57,9 +59,7 @@ def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any])
     if "done" in fields and fields["done"] is None:
         del fields["done"]
     if fields:
-        conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(**fields, updated_at=clock.now())
-        )
+        conn.execute(update(activities).where(activities.c.id == activity_id).values(**fields, updated_at=clock.now()))
 
 
 def create_many(conn: Connection, items: list[dict[str, Any]]) -> None:

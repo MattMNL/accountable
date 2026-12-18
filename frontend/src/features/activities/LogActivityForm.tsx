@@ -38,7 +38,8 @@ export function LogActivityForm({ logOn }: { logOn: LogOn }) {
     }
   })
 
-  function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+  // On the fields themselves, since the form isn't a control.
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
       void submit()
@@ -46,8 +47,8 @@ export function LogActivityForm({ logOn }: { logOn: LogOn }) {
   }
 
   return (
-    <form className={styles.log} onSubmit={submit} onKeyDown={onKeyDown} noValidate aria-label="Log activity">
-      <ActivityFields values={values} rows={2} />
+    <form className={styles.log} onSubmit={submit} noValidate aria-label="Log activity">
+      <ActivityFields values={values} rows={2} onKeyDown={handleKeyDown} />
       {problem ? (
         <p role="alert" className={form.problem}>
           {problem}

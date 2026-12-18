@@ -11,13 +11,7 @@ import { INDUSTRIES } from '../../lib/meta'
 import { showServerErrors, type SaveProblem } from '../../lib/serverErrors'
 import { fieldError } from '../shared/fieldError'
 import { useSaveOrganization } from './api'
-import {
-  ORGANIZATION_FIELDS,
-  organizationDefaults,
-  organizationSchema,
-  type OrganizationInput,
-  type OrganizationValues,
-} from './schema'
+import { ORGANIZATION_FIELDS, organizationDefaults, organizationSchema, type OrganizationInput, type OrganizationValues } from './schema'
 
 type Props = {
   open: boolean

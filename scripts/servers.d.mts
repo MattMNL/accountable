@@ -10,10 +10,7 @@ export function startFrontend(options: Options & { apiPort: number }): Server
 export function stopProcess(child: Server | undefined, options?: { timeoutMs?: number }): Promise<void>
 export function stopPid(pid: number | undefined, options?: { timeoutMs?: number }): Promise<void>
 export function isPortFree(port: number): Promise<boolean>
-export function waitForUrl(
-  url: string,
-  options?: { timeoutMs?: number; intervalMs?: number; stopIf?: () => boolean },
-): Promise<boolean>
+export function waitForUrl(url: string, options?: { timeoutMs?: number; intervalMs?: number; stopIf?: () => boolean }): Promise<boolean>
 export function startServers(options: {
   apiPort: number
   webPort: number

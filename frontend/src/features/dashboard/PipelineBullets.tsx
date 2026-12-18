@@ -13,7 +13,17 @@ import { useActiveRow } from './useActiveRow'
 
 /** The open pipeline by stage (DASH-4): a bullet bar for each stage, the value in the stage's
  * colour with a thin Midnight bar inside it for the expected revenue. */
-export function PipelineBullets({ stages, openValue, lateCount, className }: { stages: StageTotals[]; openValue: number; lateCount: number; className?: string }) {
+export function PipelineBullets({
+  stages,
+  openValue,
+  lateCount,
+  className,
+}: {
+  stages: StageTotals[]
+  openValue: number
+  lateCount: number
+  className?: string
+}) {
   const summary = stagesSummary(stages)
   return (
     <ChartPanel
@@ -26,7 +36,12 @@ export function PipelineBullets({ stages, openValue, lateCount, className }: { s
       table={
         <MiniTable
           caption="Open pipeline by stage"
-          columns={[{ header: 'Stage' }, { header: 'Deals', numeric: true }, { header: 'Value', numeric: true }, { header: 'Expected revenue', numeric: true }]}
+          columns={[
+            { header: 'Stage' },
+            { header: 'Deals', numeric: true },
+            { header: 'Value', numeric: true },
+            { header: 'Expected revenue', numeric: true },
+          ]}
           rows={stages.map((s) => [stageName(s.stage), formatNumber(s.count), formatMoney(s.value), formatMoney(s.expected)])}
         />
       }
@@ -53,7 +68,8 @@ function Bullets({ stages, summary }: { stages: StageTotals[]; summary: string }
   const { active, chartProps, rowProps } = useActiveRow(stages.length)
   const largest = Math.max(1, ...stages.map((s) => s.value))
   const width = (value: number) => `${(value / largest) * 100}%`
-  const tip = (s: StageTotals) => `${stageName(s.stage)}: ${formatMoney(s.value)} from ${formatCount(s.count, 'deal')}, expected ${formatMoney(s.expected)}`
+  const tip = (s: StageTotals) =>
+    `${stageName(s.stage)}: ${formatMoney(s.value)} from ${formatCount(s.count, 'deal')}, expected ${formatMoney(s.expected)}`
   return (
     <>
       <div className={styles.legend} aria-hidden="true">

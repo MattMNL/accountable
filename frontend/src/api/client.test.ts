@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, serverStatus } from './client'
+import { api, ApiError, errorMessage, serverStatus } from './client'
 
 function reply(status: number, body: unknown, type = 'application/json'): Response {
   const text = typeof body === 'string' ? body : JSON.stringify(body)
@@ -44,7 +44,13 @@ describe('the API client', () => {
   })
 
   it('carries the existing record of a 409', async () => {
-    const duplicate = { kind: 'organization', id: 3, name: 'Halcyon Bank', field: 'name', message: 'Another organization already has this name: Halcyon Bank.' }
+    const duplicate = {
+      kind: 'organization',
+      id: 3,
+      name: 'Halcyon Bank',
+      field: 'name',
+      message: 'Another organization already has this name: Halcyon Bank.',
+    }
     serve(reply(409, { errors: { name: duplicate.message }, duplicate }))
     const error = (await api.post('/api/organizations', {}).catch((e: unknown) => e)) as ApiError
     expect(error.duplicate).toEqual(duplicate)
@@ -82,5 +88,12 @@ describe('the API client', () => {
     stop()
     serverStatus.set(true)
     expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it("words a failure the server explained in the server's words, and any other failure in general ones", () => {
+    expect(errorMessage(new ApiError(409, 'Another organization already has this name: Halcyon Bank.'))).toBe(
+      'Another organization already has this name: Halcyon Bank.',
+    )
+    expect(errorMessage(new TypeError('Failed to fetch'))).toBe('Something went wrong. Try again.')
   })
 })

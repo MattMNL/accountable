@@ -1,5 +1,5 @@
-import { useTable } from '@tanstack/react-table'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { useTable, type RowData } from '@tanstack/react-table'
+import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react'
 import { memo, useMemo, useRef, type ReactNode } from 'react'
 import { cx } from '../../lib/cx'
@@ -11,7 +11,7 @@ import { EmptyState } from '../EmptyState'
 import styles from './DataTable.module.css'
 import { useRowTooltip, type RowTipHandlers } from './RowTooltip'
 
-type Props<TRow extends Record<string, any>> = {
+type Props<TRow extends RowData> = {
   /** The table's name for screen readers, such as "Contacts". */
   label: string
   noun: Noun
@@ -42,7 +42,7 @@ const DELETE_ICON = <Trash2 size={16} aria-hidden="true" />
 
 /** A real table, sorted and searched in the browser, that draws only the rows in view. Spacer
  * rows above and below stand in for the others, so the markup stays a table. */
-export function DataTable<TRow extends Record<string, any>>(props: Props<TRow>) {
+export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   const { label, noun, rows, total, columns, search, sort, onSortChange, getRowId, rowName, onEdit, onDelete, empty } = props
   const defs = useMemo(() => toColumnDefs(columns), [columns])
   const sorting = useMemo(() => [sort], [sort])
@@ -78,19 +78,20 @@ export function DataTable<TRow extends Record<string, any>>(props: Props<TRow>) 
   // The latest handlers, so the rows can keep the same functions and skip drawing again.
   const latest = useRef({ onEdit, onDelete })
   latest.current = { onEdit, onDelete }
+  const canEdit = Boolean(onEdit)
+  const canDelete = Boolean(onDelete)
   const actions = useMemo(
     () => ({
-      edit: onEdit ? (record: TRow) => latest.current.onEdit?.(record) : undefined,
-      remove: onDelete ? (record: TRow) => latest.current.onDelete?.(record) : undefined,
+      edit: canEdit ? (record: TRow) => latest.current.onEdit?.(record) : undefined,
+      remove: canDelete ? (record: TRow) => latest.current.onDelete?.(record) : undefined,
     }),
-    [Boolean(onEdit), Boolean(onDelete)], // eslint-disable-line react-hooks/exhaustive-deps
+    [canEdit, canDelete],
   )
 
   useRouteLinks(tableRef, 'a[data-table-link]', total > 0)
   const tips = useRowTooltip(scrollRef, total > 0)
   const items = virtualizer.getVirtualItems()
-  const before = items[0]?.start ?? 0
-  const after = items.length > 0 ? virtualizer.getTotalSize() - (items[items.length - 1]?.end ?? 0) : 0
+  const { before, after } = spacing(items, virtualizer.getTotalSize())
   const hasActions = Boolean(onEdit || onDelete)
   const columnCount = columns.length + (hasActions ? 1 : 0)
 
@@ -141,11 +142,7 @@ export function DataTable<TRow extends Record<string, any>>(props: Props<TRow>) 
             </tr>
           </thead>
           <tbody>
-            {before > 0 ? (
-              <tr className={styles.spacer} aria-hidden="true">
-                <td colSpan={columnCount} style={{ height: before }} />
-              </tr>
-            ) : null}
+            <SpacerRow height={before} columnCount={columnCount} />
             {items.map((item) => {
               const row = shown[item.index]
               if (!row) return null
@@ -162,11 +159,7 @@ export function DataTable<TRow extends Record<string, any>>(props: Props<TRow>) 
                 />
               )
             })}
-            {after > 0 ? (
-              <tr className={styles.spacer} aria-hidden="true">
-                <td colSpan={columnCount} style={{ height: after }} />
-              </tr>
-            ) : null}
+            <SpacerRow height={after} columnCount={columnCount} />
           </tbody>
         </table>
         {shown.length === 0 ? <EmptyState message={noMatch(noun, search, total, rows.length)} /> : null}
@@ -179,7 +172,7 @@ export function DataTable<TRow extends Record<string, any>>(props: Props<TRow>) 
   )
 }
 
-type RowProps<TRow extends Record<string, any>> = {
+type RowProps<TRow extends RowData> = {
   rowIndex: number
   record: TRow
   name: string
@@ -190,7 +183,7 @@ type RowProps<TRow extends Record<string, any>> = {
 }
 
 /** One row. It draws again only when its record changes. */
-const Row = memo(function Row<TRow extends Record<string, any>>({ rowIndex, record, name, columns, onEdit, onDelete, tipHandlers }: RowProps<TRow>) {
+const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, columns, onEdit, onDelete, tipHandlers }: RowProps<TRow>) {
   return (
     <tr aria-rowindex={rowIndex}>
       {columns.map((spec) => (
@@ -230,7 +223,24 @@ const Row = memo(function Row<TRow extends Record<string, any>>({ rowIndex, reco
       ) : null}
     </tr>
   )
-}) as <TRow extends Record<string, any>>(props: RowProps<TRow>) => ReactNode
+}) as <TRow extends RowData>(props: RowProps<TRow>) => ReactNode
+
+/** The height of the rows above and below those in view, which aren't drawn. */
+function spacing(items: VirtualItem[], totalSize: number): { before: number; after: number } {
+  const first = items[0]
+  const last = items[items.length - 1]
+  return { before: first?.start ?? 0, after: last ? totalSize - last.end : 0 }
+}
+
+/** A row that stands in for the rows not drawn, so the markup stays a table. */
+function SpacerRow({ height, columnCount }: { height: number; columnCount: number }) {
+  if (height <= 0) return null
+  return (
+    <tr className={styles.spacer} aria-hidden="true">
+      <td colSpan={columnCount} style={{ height }} />
+    </tr>
+  )
+}
 
 function noMatch(noun: Noun, search: string, total: number, filtered: number): string {
   const text = search.trim()

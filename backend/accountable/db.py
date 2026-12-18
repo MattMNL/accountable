@@ -6,7 +6,7 @@ use from ACCOUNTABLE_DB_PATH, so importing the app never touches a database file
 
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -159,9 +159,7 @@ def db_path() -> Path:
     raw = os.environ.get("ACCOUNTABLE_DB_PATH", "").strip()
     path = Path(raw).expanduser() if raw else DEFAULT_PATH
     if os.environ.get("ACCOUNTABLE_TESTING") and not is_in_temp_folder(path):
-        raise UnsafeTestDatabase(
-            f"Tests must use a database in a temporary folder, not {path}. Nothing was changed."
-        )
+        raise UnsafeTestDatabase(f"Tests must use a database in a temporary folder, not {path}. Nothing was changed.")
     return path.resolve()
 
 
@@ -212,7 +210,7 @@ def create_all() -> None:
 
 
 @contextmanager
-def transaction() -> Iterator[Connection]:
+def transaction() -> Generator[Connection, None, None]:
     """One transaction for a change: everything in it is saved, or nothing is."""
     with get_engine().connect() as conn:
         conn.execution_options(write=True)
@@ -221,8 +219,7 @@ def transaction() -> Iterator[Connection]:
 
 
 @contextmanager
-def read() -> Iterator[Connection]:
+def read() -> Generator[Connection, None, None]:
     """A read that sees one consistent snapshot of the data."""
-    with get_engine().connect() as conn:
-        with conn.begin():
-            yield conn
+    with get_engine().connect() as conn, conn.begin():
+        yield conn

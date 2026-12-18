@@ -139,6 +139,7 @@ These apply to the Organizations, Contacts and Deals tables.
 - **PIPE-3** Dragging a card to another column changes the deal's stage (BR-1). Dragging it within a column changes its place. A card can be dropped anywhere in a column, and it stays there after a refresh.
 - **PIPE-4** Cards can also be moved with the keyboard:
   - Space picks a card up, the arrow keys move it, Space drops it and Escape cancels.
+  - Up and down move it within its column, and left and right to the same place in the next column, or below its last card, or into it when it's empty. The card goes where the key says, whatever the window's height, not to whatever happens to be nearest.
   - Each card's menu also has a "Move to" list of stages.
   - A screen reader hears where the card is at each step.
 - **PIPE-5** Each column can add a new deal that starts at that stage, at the top of the column.
@@ -255,11 +256,15 @@ SQLite file: data/accountable.db
 ### Repository layout
 
 ```
-package.json            scripts: dev, seed, test; frontend/ is a workspace
+package.json            scripts: dev, seed, test, check, format; frontend/ is a workspace
+eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml
+                        the checks' settings (Decision 23)
 pyproject.toml, uv.lock, .python-version
 scripts/dev.mjs         the one command (Node built-ins only)
 scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
-scripts/test.mjs        npm test: every set of tests in turn, then a summary
+scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
+scripts/test.mjs        npm test: every set of tests
+scripts/check.mjs       npm run check and check:quick: the checks, then the tests
 backend/accountable/
   main.py               FastAPI app, error handlers and routers
   db.py                 engine, tables, connection setup
@@ -369,7 +374,7 @@ The industries are Software & IT, Financial services, Healthcare, Manufacturing,
   5. It puts the deal just before `before_id` in the new column, or just after `after_id` if only that is given (to drop a card last), or at the top if neither is given, and renumbers that column's positions from 0 (Decision 1). A column has at most a few hundred deals, so renumbering is quick.
 - **BR-2, a probability set by hand.** This is allowed on open stages only. The API refuses it for Won or Lost. The card shows the probability when it differs from the stage's usual one.
 - **BR-3, late and overdue.** The server works these out against the computer's own date, from `clock.py` (Decision 2), and returns them as `is_late` and `is_overdue`, so every screen agrees.
-- **BR-4, the main contact.** The API refuses a main contact who isn't at the deal's organization. It checks only when a save changes the main contact or the organization, so a deal keeps a main contact who has since moved to another organization (Decision 5). Changing the organization clears the main contact if they're not at the new one, and the form warns about this before saving.
+- **BR-4, the main contact.** The API refuses a main contact who isn't at the deal's organization. It checks only when a save changes the main contact or the organization, so a deal keeps a main contact who has since moved to another organization (Decision 5). Changing the organization clears the main contact if they're not at the new one, and the form warns about this before saving: "Dana Lee isn't at Northwind, so the deal has no main contact now." The warning goes once another contact is chosen.
 - **BR-5, status changes.** Any change of a contact's status, by hand or automatic, adds a `status_changed` event. The only automatic change is to Customer, under BR-1.
 - **BR-6, timeline rollups.**
   - A contact's timeline is made of their activities, the activities on the deals where they're currently the main contact, and their status events.
@@ -460,13 +465,22 @@ These settle finer points of the design. The code cites them by number, such as 
 12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand.
 13. **End-to-end tests run one at a time** (one worker), on a database the setup seeds. Files that change data reseed it first.
 14. **`dev.mjs` options.** It reads `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`, and takes `--no-open`, so a test can run it on spare ports. Users never need them.
-15. **`npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest), `test:api` (pytest) and `test:e2e` (Playwright) in turn. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed.
+15. **`npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest, with coverage), `test:api` (pytest, with coverage) and `test:e2e` (Playwright) in turn, through `scripts/steps.mjs`. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed.
 16. **Rounding expected revenue.** Python and TypeScript both work it out as (the sum of value × probability + 50) ÷ 100, rounded down. Python's `round` rounds halves to even and JavaScript's `Math.round` rounds them up, so without one formula the server's totals and the board's instant totals could differ by $1.
 17. **Times** are stored in SQLite as UTC without a zone, and the API sends them with a `Z`.
-18. **What a pipeline card is made of.** The card itself is a plain container. The deal's name is a link and also the card's drag handle: Enter follows the link to the deal, and Space picks the card up. The keyboard sensor's activator accepts only Space, and only on that link. The ⋯ button sits beside the link rather than inside it, so no control is nested in another, which axe reports as an error. A pointer drag can start anywhere on the card after 5 px. The whole card shows the focus ring when its link has the focus.
+18. **What a pipeline card is made of.** The card itself is a plain container. The deal's name is a link and also the card's drag handle: Enter follows the link to the deal, and Space picks the card up. The keyboard sensor's activator accepts only Space, and only on that link. The ⋯ button sits beside the link rather than inside it, so no control is nested in another, which axe reports as an error. A pointer drag can start anywhere on the card after 5 px. After a drop, the copy of the card that glides into place lets the pointer through, so the card can be picked up again at once. The whole card shows the focus ring when its link has the focus.
 19. **When the server can't be reached.** A fetch that fails, or a 502, 503 or 504, or a 500 that isn't JSON from Vite's proxy, shows the banner in "States". The next request that succeeds hides it.
 20. **Won this month's comparison** reads "Up 14% on November" or "Down 12% on November", and "Same as November" when the two months are equal. When nothing was won last month, it reads "Nothing won in November".
 21. **Which names the backend answers to.** Listening on `127.0.0.1` doesn't stop a web page from pointing its own name at this computer and then reading the API as its own site (DNS rebinding). The backend uses Starlette's `TrustedHostMiddleware` to answer only requests addressed to `localhost` or `127.0.0.1`, and refuses the rest with a 400. Vite refuses other names by default. Vite's proxy passes on the `localhost:5173` it was asked for, and the pytest client uses `http://localhost`.
+22. **A page that fails while it's drawn.** An error boundary, `components/PageErrorBoundary.tsx`, wraps the page area in the app shell. It catches an error thrown while a page is drawn and shows the message in "States", and React logs the error to the console itself. "Try again" draws the page again, and a change of address clears it. Failed loads and saves never reach it: pages, forms and messages show those themselves.
+23. **The checks.** `npm run check` runs `scripts/check.mjs`, which runs these in turn through `scripts/steps.mjs`, each even when one before it failed, then `npm test`'s sets. `npm run check:quick` runs the same without `test:e2e`.
+    - `check:prettier`: Prettier, with no semicolons, single quotes and lines up to 140 characters. It formats the code and its config, not the documents (`.prettierignore`).
+    - `check:eslint`: ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, the last two on `frontend/src`, and `complexity` at 15. Any warning fails it too. typescript-eslint can't read TypeScript 7, so the top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), which only the linting uses; the frontend's `tsc` is TypeScript 7. jsx-a11y doesn't list ESLint 10 yet, so an npm override lets it use the installed ESLint.
+    - `check:ruff-format` and `check:ruff`: ruff's formatter and its default rules, with lines up to 120 characters and C901 at 15.
+    - `check:ty`: ty on `backend/`.
+    - `check:gitleaks`: gitleaks over every commit on every branch, then over the files on disk. `.gitleaks.toml` allows the git-ignored `.env`, and the git-ignored folders of installed packages, caches, build output and test reports, which the scan of the disk can't otherwise skip.
+    - Coverage: `test:unit` runs Vitest with `--coverage`, and `test:api` runs pytest with `--cov`. Both fail below 80%.
+    - `npm run format` runs Prettier and ruff's formatter on everything they check.
 
 ### Visual design
 
@@ -597,6 +611,7 @@ Numbers are right-aligned in tables, so the digits line up.
 - **Saved:** a short message in the corner with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
 - **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same corner as an error, with an alert icon. Screen readers announce it at once, and it stays for 8 seconds.
 - **Can't reach the server:** a banner reads "Accountable has stopped running. Start it again with npm run dev, then refresh this page." (Decision 19)
+- **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The sidebar and the search keep working, and going to another page clears it (Decision 22).
 
 #### Words and formats
 
@@ -645,6 +660,7 @@ Numbers are right-aligned in tables, so the digits line up.
   4. Ctrl+C stops both.
 - **`npm run seed`** runs the seed command with uv. It names the database file it's about to replace, then asks "This replaces all your data with the sample data. Type yes to continue:", and anything other than `yes` cancels. `--yes` skips the question, for scripts, and `--size large` loads the large data.
 - **`npm test`** runs the type check, Vitest, pytest and Playwright in turn, each even when one before it failed, and fails if any of them fails (Decision 15). `npm run test:types`, `test:unit`, `test:api` and `test:e2e` run one set each.
+- **`npm run check`** runs the formatting, lint, complexity, type and secrets checks, then `npm test`, and fails if any step fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting (Decision 23).
 - **The database's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.
 
 ### Testing
@@ -674,6 +690,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the reset prompt
   - the speed targets with the large data set
   - axe on every page (Decision 12), and no errors in the console: any test fails if the browser logs one
+- **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).
 - **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder. The end-to-end tests run one at a time on their own ports (Decision 13).
 - **Speed** is measured on the dev server, which is what users run. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries.
 - **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.

@@ -98,7 +98,11 @@ function ContactRecord({ contact }: { contact: ContactDetail }) {
               <dd>{contact.job_title ?? <None />}</dd>
               <dt>Organization</dt>
               <dd>
-                {contact.organization_id ? <Link to={`/organizations/${contact.organization_id}`}>{contact.organization_name}</Link> : <None />}
+                {contact.organization_id ? (
+                  <Link to={`/organizations/${contact.organization_id}`}>{contact.organization_name}</Link>
+                ) : (
+                  <None />
+                )}
               </dd>
               <dt>Status</dt>
               <dd>

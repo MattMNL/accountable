@@ -14,12 +14,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = 'secondary', size = 'medium', icon, className, children, type = 'button', ref, ...rest }: ButtonProps) {
   return (
-    <button
-      ref={ref}
-      type={type}
-      className={cx(styles.button, styles[variant], size === 'small' && styles.small, className)}
-      {...rest}
-    >
+    <button ref={ref} type={type} className={cx(styles.button, styles[variant], size === 'small' && styles.small, className)} {...rest}>
       {icon}
       {children}
     </button>

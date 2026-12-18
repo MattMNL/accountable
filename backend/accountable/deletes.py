@@ -2,23 +2,23 @@
 exactly that, step by step, inside the caller's one transaction (DEL-2).
 """
 
-from sqlalchemy import Connection, delete, func, select, update
+from sqlalchemy import Connection, Select, Table, delete, func, select, update
 
 from accountable.db import activities, contacts, deals, events, organizations
 from accountable.errors import NotFound
 
 
-def _count(conn: Connection, query: object) -> int:
-    return int(conn.execute(select(func.count()).select_from(query.subquery())).scalar_one())  # type: ignore[attr-defined]
+def _count(conn: Connection, query: Select[int]) -> int:
+    return int(conn.execute(select(func.count()).select_from(query.subquery())).scalar_one())
 
 
-def _exists(conn: Connection, table: object, record_id: int, kind: str) -> None:
-    found = conn.execute(select(table.c.id).where(table.c.id == record_id)).first()  # type: ignore[attr-defined]
+def _exists(conn: Connection, table: Table, record_id: int, kind: str) -> None:
+    found = conn.execute(select(table.c.id).where(table.c.id == record_id)).first()
     if found is None:
         raise NotFound(kind)
 
 
-def _deal_ids(organization_id: int) -> object:
+def _deal_ids(organization_id: int) -> Select[int]:
     return select(deals.c.id).where(deals.c.organization_id == organization_id)
 
 
@@ -29,9 +29,7 @@ def organization_impact(conn: Connection, organization_id: int) -> dict[str, int
     _exists(conn, organizations, organization_id, "Organization")
     return {
         "deals": _count(conn, _deal_ids(organization_id)),
-        "activities": _count(
-            conn, select(activities.c.id).where(activities.c.deal_id.in_(_deal_ids(organization_id)))
-        ),
+        "activities": _count(conn, select(activities.c.id).where(activities.c.deal_id.in_(_deal_ids(organization_id)))),
         "contacts": _count(conn, select(contacts.c.id).where(contacts.c.organization_id == organization_id)),
     }
 
@@ -70,9 +68,7 @@ def _delete_deals_of(conn: Connection, organization_id: int) -> None:
 
 
 def _release_contacts(conn: Connection, organization_id: int) -> None:
-    conn.execute(
-        update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None)
-    )
+    conn.execute(update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None))
 
 
 def delete_contact(conn: Connection, contact_id: int) -> None:

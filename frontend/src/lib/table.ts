@@ -3,6 +3,8 @@
 // TanStack Table features, so the tests here cover the same sorting and searching.
 import {
   columnFilteringFeature,
+  constructFilterFn,
+  constructSortFn,
   createFilteredRowModel,
   createSortedRowModel,
   globalFilteringFeature,
@@ -10,8 +12,6 @@ import {
   tableFeatures,
   type ColumnDef,
   type RowData,
-  type FilterFn,
-  type Row,
   type SortFn,
 } from '@tanstack/react-table'
 import type { ReactNode } from 'react'
@@ -21,6 +21,8 @@ import { OPEN_STAGES, STAGES, STATUSES } from './meta'
 
 export type ColumnKind = 'text' | 'number' | 'date'
 type Value = string | number | null | undefined
+/** What a column holds once empty values are taken out. */
+type CellValue = string | number | undefined
 
 export type ColumnSpec<TRow extends RowData> = {
   id: string
@@ -41,7 +43,7 @@ export type ColumnSpec<TRow extends RowData> = {
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
 /** Empty values have no value, so they sort last both ways. */
-function present(value: Value): string | number | undefined {
+function present(value: Value): CellValue {
   return value === null || value === '' ? undefined : value
 }
 
@@ -49,24 +51,24 @@ export function compareText(a: string, b: string): number {
   return collator.compare(a, b)
 }
 
-const sortText: SortFn<any, any> = (rowA, rowB, columnId) =>
-  compareText(String(rowA.getValue(columnId)), String(rowB.getValue(columnId)))
+// Built with TanStack's constructors, which take each row's value and work with every table's rows.
+const sortText = constructSortFn({ sort: (a: unknown, b: unknown) => compareText(String(a), String(b)) })
 
-const sortNumber: SortFn<any, any> = (rowA, rowB, columnId) =>
-  Number(rowA.getValue(columnId)) - Number(rowB.getValue(columnId))
+const sortNumber = constructSortFn({ sort: (a: unknown, b: unknown) => Number(a) - Number(b) })
 
 /** Dates are "2026-12-15" strings, which sort as text. */
-const sortDate: SortFn<any, any> = (rowA, rowB, columnId) => {
-  const a = String(rowA.getValue(columnId))
-  const b = String(rowB.getValue(columnId))
-  return a < b ? -1 : a > b ? 1 : 0
-}
+const sortDate = constructSortFn({
+  sort: (a: unknown, b: unknown) => {
+    const first = String(a)
+    const second = String(b)
+    return first < second ? -1 : first > second ? 1 : 0
+  },
+})
 
 /** Matches when the column's text contains the search, ignoring capitals. */
-const searchText: FilterFn<any, any> = (row: Row<any, any>, columnId: string, filterValue: unknown) => {
-  const value = row.getValue(columnId)
-  return value != null && String(value).toLowerCase().includes(String(filterValue).trim().toLowerCase())
-}
+const searchText = constructFilterFn({
+  filter: (value: unknown, search: unknown) => value != null && String(value).toLowerCase().includes(String(search).trim().toLowerCase()),
+})
 
 export const features = tableFeatures({
   rowSortingFeature,
@@ -80,7 +82,7 @@ export const features = tableFeatures({
 
 export type Features = typeof features
 
-export function toColumnDefs<TRow extends RowData>(specs: readonly ColumnSpec<TRow>[]): ColumnDef<Features, TRow, any>[] {
+export function toColumnDefs<TRow extends RowData>(specs: readonly ColumnSpec<TRow>[]): ColumnDef<Features, TRow>[] {
   return specs.map((spec) => ({
     id: spec.id,
     header: spec.header,

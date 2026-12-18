@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { GlobalSearch } from '../../features/search/GlobalSearch'
+import { PageErrorBoundary } from '../PageErrorBoundary'
 import { ServerDownBanner } from '../ServerDownBanner'
 import styles from './AppShell.module.css'
 import { Sidebar } from './Sidebar'
@@ -20,11 +21,22 @@ export function AppShell() {
           <ServerDownBanner />
           <TopBar onSearch={openSearch} />
           <main id="main" tabIndex={-1} className={styles.main}>
-            <Outlet />
+            <CurrentPage />
           </main>
         </div>
       </div>
       <GlobalSearch open={searching} onOpenChange={setSearching} />
     </>
+  )
+}
+
+/** The open page. Going to another page clears a page that failed (Decision 22). It reads the
+ * address here, so a change of address doesn't draw the whole shell again. */
+function CurrentPage() {
+  const { pathname } = useLocation()
+  return (
+    <PageErrorBoundary resetKey={pathname}>
+      <Outlet />
+    </PageErrorBoundary>
   )
 }

@@ -1,8 +1,9 @@
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, insert, select
+from sqlalchemy import FromClause, func, insert, select
 
 from accountable import db
 from accountable.main import app, prepare_database
@@ -13,9 +14,9 @@ def use_path(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
     db.reset_engine()
 
 
-def count(table: object) -> int:
+def count(table: FromClause) -> int:
     with db.read() as conn:
-        return int(conn.execute(select(func.count()).select_from(table)).scalar_one())  # type: ignore[arg-type]
+        return int(conn.execute(select(func.count()).select_from(table)).scalar_one())
 
 
 def test_first_start_creates_and_seeds_a_new_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -32,11 +33,7 @@ def test_an_existing_database_is_left_alone(tmp_path: Path, monkeypatch: pytest.
     use_path(monkeypatch, path)
     db.create_all()
     with db.transaction() as conn:
-        conn.execute(
-            insert(db.organizations).values(
-                name="Kept Ltd", created_at=db_now(), updated_at=db_now()
-            )
-        )
+        conn.execute(insert(db.organizations).values(name="Kept Ltd", created_at=db_now(), updated_at=db_now()))
     db.reset_engine()
     assert prepare_database() is False
     with db.read() as conn:
@@ -44,7 +41,7 @@ def test_an_existing_database_is_left_alone(tmp_path: Path, monkeypatch: pytest.
     assert names == ["Kept Ltd"]
 
 
-def db_now():  # noqa: ANN201
+def db_now() -> datetime:
     from accountable import clock
 
     return clock.now()
@@ -75,7 +72,6 @@ def test_a_test_database_outside_a_temp_folder_is_refused(monkeypatch: pytest.Mo
     use_path(monkeypatch, outside)
     with pytest.raises(db.UnsafeTestDatabase):
         db.get_engine()
-    with pytest.raises(db.UnsafeTestDatabase):
-        with TestClient(app):
-            pass
+    with pytest.raises(db.UnsafeTestDatabase), TestClient(app):
+        pass
     assert not outside.exists()

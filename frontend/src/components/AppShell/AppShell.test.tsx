@@ -1,0 +1,63 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { serveApi } from '../../test/fetch'
+import { renderWithProviders } from '../../test/render'
+import { AppShell } from './AppShell'
+
+function renderShell(route = '/pipeline') {
+  serveApi(() => ({ body: { organizations: [], contacts: [], deals: [] } }))
+  renderWithProviders(
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route path="/" element={<h1>Dashboard page</h1>} />
+        <Route path="/pipeline" element={<h1>Pipeline page</h1>} />
+      </Route>
+    </Routes>,
+    { route },
+  )
+}
+
+describe('AppShell', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the page in the main area, with a link to skip to it and the main links beside it', () => {
+    renderShell()
+    expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Pipeline page' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
+    expect(within(nav).getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('goes to another page from the main links', async () => {
+    renderShell()
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Accountable' }))
+    expect(screen.getByRole('heading', { name: 'Dashboard page' })).toBeInTheDocument()
+  })
+
+  it('opens the search from the bar at the top, which shows Ctrl K away from a Mac', async () => {
+    renderShell()
+    const search = screen.getByRole('button', { name: /Search organizations, contacts and deals/ })
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K')
+    expect(search).toHaveTextContent('Ctrl K')
+    await userEvent.setup().click(search)
+    expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+  })
+
+  it('shows ⌘K on a Mac', () => {
+    vi.stubGlobal('navigator', { ...navigator, platform: 'MacIntel' })
+    renderShell()
+    const search = screen.getByRole('button', { name: /Search organizations, contacts and deals/ })
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K')
+    expect(search).toHaveTextContent('⌘K')
+  })
+})

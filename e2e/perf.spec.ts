@@ -75,10 +75,15 @@ for (const { link, noun, total, search } of TABLES) {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link }).click()
     await allShown()
     const box = page.getByRole('searchbox', { name: search })
-    const searched = await middleOfThree(page, () => box.fill('gr'), { selector: COUNT_LINE, text: `^Showing (?!${total} of)` }, async () => {
-      await box.fill('')
-      await allShown()
-    })
+    const searched = await middleOfThree(
+      page,
+      () => box.fill('gr'),
+      { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+      async () => {
+        await box.fill('')
+        await allShown()
+      },
+    )
     note(`${link} search`, searched)
     expect(searched.middle, `${link} search took ${searched.middle} ms`).toBeLessThan(TABLE_LIMIT)
 
@@ -86,7 +91,9 @@ for (const { link, noun, total, search } of TABLES) {
     const heading = page.locator('thead th').nth(1)
     const sortTimes: number[] = []
     for (const direction of ['ascending', 'descending', 'ascending']) {
-      sortTimes.push(await timeIt(page, () => heading.getByRole('button').click(), { selector: `thead th:nth-child(2)[aria-sort="${direction}"]` }))
+      sortTimes.push(
+        await timeIt(page, () => heading.getByRole('button').click(), { selector: `thead th:nth-child(2)[aria-sort="${direction}"]` }),
+      )
     }
     const sorted = { middle: [...sortTimes].sort((a, b) => a - b)[1]!, times: sortTimes }
     note(`${link} sort`, sorted)
@@ -172,7 +179,12 @@ test('the pipeline shows its cards within 1 second, and a moved card and its tot
   note('pipeline page', opened)
   expect(opened.middle, `the board showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
   const cardCount = pipeline.columns.reduce((n, c) => n + c.deals.length, 0)
-  const complete = await middleOfThree(page, () => pipelineLink.click(), { selector: '[data-stage] a[data-deal]', count: cardCount }, fromDashboard)
+  const complete = await middleOfThree(
+    page,
+    () => pipelineLink.click(),
+    { selector: '[data-stage] a[data-deal]', count: cardCount },
+    fromDashboard,
+  )
   note(`pipeline page, all ${cardCount} cards`, complete)
 
   await pipelineLink.click()
@@ -199,7 +211,10 @@ test('the pipeline shows its cards within 1 second, and a moved card and its tot
   // Moved with the card's menu: from the click on the stage to the new count.
   const menuTimes: number[] = []
   for (const deal of news.slice(3, 6)) {
-    await page.locator(`li:has(a[data-deal="${deal.id}"])`).getByRole('button', { name: `Actions for ${deal.name}` }).click()
+    await page
+      .locator(`li:has(a[data-deal="${deal.id}"])`)
+      .getByRole('button', { name: `Actions for ${deal.name}` })
+      .click()
     qualified += 1
     const answer = saved()
     menuTimes.push(

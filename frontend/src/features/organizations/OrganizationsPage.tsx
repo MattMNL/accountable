@@ -43,7 +43,14 @@ const COLUMNS: ColumnSpec<Organization>[] = [
   },
   { id: 'contacts', header: 'Contacts', kind: 'number', value: (o) => o.contact_count, width: '10%' },
   { id: 'open_deals', header: 'Open deals', kind: 'number', value: (o) => o.open_deal_count, width: '11%' },
-  { id: 'open_value', header: 'Open value', kind: 'number', value: (o) => o.open_value, cell: (o) => formatMoney(o.open_value), width: '15%' },
+  {
+    id: 'open_value',
+    header: 'Open value',
+    kind: 'number',
+    value: (o) => o.open_value,
+    cell: (o) => formatMoney(o.open_value),
+    width: '15%',
+  },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'name', desc: false }

@@ -51,7 +51,13 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   return (
     <div className={styles.chart}>
       <ResponsiveContainer width="100%" height={250}>
-        <BarChart data={rows} margin={{ top: 16, right: 12, bottom: 0, left: 0 }} barCategoryGap="19%" title="Deals won per month" desc={summary}>
+        <BarChart
+          data={rows}
+          margin={{ top: 16, right: 12, bottom: 0, left: 0 }}
+          barCategoryGap="19%"
+          title="Deals won per month"
+          desc={summary}
+        >
           <CartesianGrid vertical={false} stroke={token('--chart-grid')} />
           <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={6} height={28} interval={0} />
           <YAxis axisLine={false} tickLine={false} tick={{ fill: muted }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
@@ -63,7 +69,15 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
                 const row = index === undefined ? undefined : rows[index]
                 if (!row || !busiest.has(row.month)) return null
                 return (
-                  <text x={Number(x) + Number(width) / 2} y={Number(y) - 6} textAnchor="middle" fill={ink} className="mono" fontSize={12} fontWeight={500}>
+                  <text
+                    x={Number(x) + Number(width) / 2}
+                    y={Number(y) - 6}
+                    textAnchor="middle"
+                    fill={ink}
+                    className="mono"
+                    fontSize={12}
+                    fontWeight={500}
+                  >
                     {String(value)}
                   </text>
                 )

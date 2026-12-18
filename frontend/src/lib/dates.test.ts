@@ -9,10 +9,12 @@ import {
   formatFullMoment,
   formatLongDate,
   formatMonth,
+  formatMoment,
   formatTime,
   fromDateTimeInput,
   isUpcoming,
   parseDate,
+  parseMoment,
   toDateTimeInput,
   todayISO,
 } from './dates'
@@ -92,5 +94,12 @@ describe('dates', () => {
     expect(formatLongDate('2026-12-15')).toBe('Tuesday, December 15')
     expect(formatMonth('2026-01')).toBe('Jan')
     expect(formatMonth('2026-01', 'long')).toBe('January')
+  })
+
+  it('reads a time from the API in UTC, and shows it as a date and a time', () => {
+    process.env.TZ = 'UTC'
+    expect(parseMoment('2026-12-15T15:30:00Z').getTime()).toBe(Date.UTC(2026, 11, 15, 15, 30))
+    expect(formatMoment('2026-12-15T15:30:00Z', today)).toBe('Dec 15, 3:30 PM')
+    expect(formatMoment('2027-01-28T09:05:00Z', today)).toBe('Jan 28, 2027, 9:05 AM')
   })
 })

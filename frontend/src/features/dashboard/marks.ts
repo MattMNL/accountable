@@ -55,6 +55,6 @@ export function withMark(marks: Marks, shown: FollowUp[], item: FollowUp, done: 
   const next = new Map(marks)
   const kept = marks.get(item.id)
   const at = shown.findIndex((other) => other.id === item.id)
-  next.set(item.id, { item: kept?.item ?? { ...item, done: false }, done, after: kept ? kept.after : at > 0 ? shown[at - 1]!.id : null })
+  next.set(item.id, { item: kept?.item ?? { ...item, done: false }, done, after: kept ? kept.after : (shown[at - 1]?.id ?? null) })
   return next
 }

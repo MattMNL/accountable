@@ -67,7 +67,7 @@ def test_the_exact_numbers(seeded: None) -> None:
 def test_the_activities_and_follow_ups(seeded: None, fixed_clock: Clock) -> None:
     acts = rows(db.activities)
     assert len(acts) == 200
-    assert set(a.type for a in acts) == set(meta.ACTIVITY_TYPE_IDS)
+    assert {a.type for a in acts} == set(meta.ACTIVITY_TYPE_IDS)
     open_follow_ups = [a for a in acts if a.follow_up_on and not a.done]
     due = [a for a in open_follow_ups if TODAY <= a.follow_up_on <= TODAY + timedelta(days=7)]
     overdue = [a for a in open_follow_ups if a.follow_up_on < TODAY]
@@ -115,7 +115,9 @@ def test_won_deals_main_contacts_are_customers_with_status_events(seeded: None) 
 
 def offsets(today: date, now: datetime) -> dict[str, list[Any]]:
     return {
-        "deals": [(d.name, d.value, d.stage, d.close_date - today, d.created_at - now, d.position) for d in rows(db.deals)],
+        "deals": [
+            (d.name, d.value, d.stage, d.close_date - today, d.created_at - now, d.position) for d in rows(db.deals)
+        ],
         "activities": [
             (a.description, a.occurred_at - now, a.created_at - now, a.follow_up_on and a.follow_up_on - today, a.done)
             for a in rows(db.activities)

@@ -56,14 +56,27 @@ describe('GlobalSearch', () => {
     await user.keyboard('{Control>}k{/Control}')
     await user.keyboard('gr')
     const contacts = await screen.findByRole('group', { name: 'Contacts' })
-    expect(within(contacts).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Grace Liugrace.liu@halcyon.example · Halcyon Bank',
-      'Greta Lindqvist',
-    ])
+    expect(
+      within(contacts)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Grace Liugrace.liu@halcyon.example · Halcyon Bank', 'Greta Lindqvist'])
     expect(within(screen.getByRole('group', { name: 'Organizations' })).getByRole('option')).toHaveTextContent('Granite Peak Insurance')
     expect(within(screen.getByRole('group', { name: 'Deals' })).getByRole('option')).toHaveTextContent('Green energy pilot')
     // One request, after the typing stopped.
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/search?q=gr'])
+  })
+
+  it('asks for a name or an email, then says when nothing matches what was typed', async () => {
+    serveApi((url) => (url.startsWith('/api/search') ? { body: { organizations: [], contacts: [], deals: [] } } : undefined))
+    const user = userEvent.setup()
+    renderWithProviders(<Harness />)
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.getByText('Type a name or an email.')).toBeInTheDocument()
+    await user.keyboard('zebra')
+    expect(await screen.findByText('Nothing matches “zebra”.')).toBeInTheDocument()
+    expect(screen.queryByText('Type a name or an email.')).toBeNull()
+    expect(screen.queryByRole('option')).toBeNull()
   })
 
   it('opens a result with the arrow keys and Enter', async () => {

@@ -24,7 +24,14 @@ import { DealForm } from './DealForm'
 import styles from './Deals.module.css'
 
 const COLUMNS: ColumnSpec<Deal>[] = [
-  { id: 'name', header: 'Name', kind: 'text', value: (d) => d.name, cell: (d) => <TableLink to={`/deals/${d.id}`}>{d.name}</TableLink>, width: '20%' },
+  {
+    id: 'name',
+    header: 'Name',
+    kind: 'text',
+    value: (d) => d.name,
+    cell: (d) => <TableLink to={`/deals/${d.id}`}>{d.name}</TableLink>,
+    width: '20%',
+  },
   {
     id: 'organization',
     header: 'Organization',
@@ -51,7 +58,14 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     width: '12%',
   },
   { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '11%' },
-  { id: 'probability', header: 'Probability', kind: 'number', value: (d) => d.probability, cell: (d) => formatPercent(d.probability), width: '10%' },
+  {
+    id: 'probability',
+    header: 'Probability',
+    kind: 'number',
+    value: (d) => d.probability,
+    cell: (d) => formatPercent(d.probability),
+    width: '10%',
+  },
   {
     id: 'close_date',
     header: 'Close date',
@@ -73,7 +87,12 @@ const NONE: Deal[] = []
 
 export function DealsPage() {
   const deals = useDeals()
-  const table = useTableParams<StageFilter>({ columns: COLUMN_IDS, defaultSort: DEFAULT_SORT, filters: STAGE_FILTERS, defaultFilter: 'all' })
+  const table = useTableParams<StageFilter>({
+    columns: COLUMN_IDS,
+    defaultSort: DEFAULT_SORT,
+    filters: STAGE_FILTERS,
+    defaultFilter: 'all',
+  })
   const [editing, setEditing] = useState<Deal | 'new' | null>(null)
   const remove = useDeleteRecord('deal')
   const all = deals.data ?? NONE
@@ -123,7 +142,11 @@ export function DealsPage() {
           empty={<EmptyState message="No deals yet.">{add}</EmptyState>}
         />
       )}
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing && editing !== 'new' ? editing : undefined} />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing && editing !== 'new' ? editing : undefined}
+      />
       {remove.dialog}
     </div>
   )

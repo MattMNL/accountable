@@ -25,13 +25,23 @@ const COUNTS = { overdue: 1, due: 3 }
 const NONE: Marks = new Map()
 
 describe('follow-ups marked on the dashboard', () => {
-  it("shows one marked done at once, then keeps it in its place once the server leaves it out", () => {
+  it('shows one marked done at once, then keeps it in its place once the server leaves it out', () => {
     const marks = withMark(NONE, ALL, c, true)
-    expect(followUpList(ALL, marks).map((f) => [f.id, f.done])).toEqual([[1, false], [2, false], [3, true], [4, false]])
+    expect(followUpList(ALL, marks).map((f) => [f.id, f.done])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+      [4, false],
+    ])
     expect(followUpCounts(COUNTS, ALL, marks)).toEqual({ overdue: 1, due: 2 })
 
     const server = [a, b, d]
-    expect(followUpList(server, marks).map((f) => [f.id, f.done])).toEqual([[1, false], [2, false], [3, true], [4, false]])
+    expect(followUpList(server, marks).map((f) => [f.id, f.done])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+      [4, false],
+    ])
     expect(followUpCounts({ overdue: 1, due: 2 }, server, marks)).toEqual({ overdue: 1, due: 2 })
   })
 
@@ -42,7 +52,12 @@ describe('follow-ups marked on the dashboard', () => {
     expect(followUpCounts({ overdue: 0, due: 3 }, [b, c, d], done)).toEqual({ overdue: 0, due: 3 })
 
     const undone = withMark(done, shown, shown[0]!, false)
-    expect(followUpList([b, c, d], undone).map((f) => [f.id, f.done])).toEqual([[1, false], [2, false], [3, false], [4, false]])
+    expect(followUpList([b, c, d], undone).map((f) => [f.id, f.done])).toEqual([
+      [1, false],
+      [2, false],
+      [3, false],
+      [4, false],
+    ])
     expect(followUpCounts({ overdue: 0, due: 3 }, [b, c, d], undone)).toEqual({ overdue: 1, due: 3 })
     expect(followUpCounts(COUNTS, ALL, undone)).toEqual(COUNTS)
     expect(followUpList(ALL, undone)).toEqual(ALL)

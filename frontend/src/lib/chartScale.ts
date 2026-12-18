@@ -9,6 +9,6 @@ export function niceScale(max: number, count: number, { integer = false } = {}):
   if (integer) step = Math.max(1, Math.round(step))
   // Counted in steps, so that floating point never adds or drops a tick.
   const steps = Math.ceil(max / step - 1e-9)
-  const ticks = Array.from({ length: steps + 1 }, (_, i) => Number((i * step).toPrecision(12)))
-  return { top: ticks[steps]!, ticks }
+  const tick = (i: number) => Number((i * step).toPrecision(12))
+  return { top: tick(steps), ticks: Array.from({ length: steps + 1 }, (_, i) => tick(i)) }
 }

@@ -344,8 +344,10 @@ class Generator:
                 # A couple of deals moved in the last day, so recent activity looks current.
                 recent = lively < 2 and stage in ("proposal", "negotiation")
                 lively += recent
-                last = self.now - timedelta(hours=self.rng.uniform(1, 20)) if recent else self.between(
-                    created + (self.now - created) * 0.3, self.now - timedelta(days=1)
+                last = (
+                    self.now - timedelta(hours=self.rng.uniform(1, 20))
+                    if recent
+                    else self.between(created + (self.now - created) * 0.3, self.now - timedelta(days=1))
                 )
                 self.replay(deal_id, path, created, last)
             self.deals.append(Deal(deal_id, name, org, person, stage, created, None))
@@ -373,7 +375,9 @@ class Generator:
         for offset in size.overdue:
             self.follow_up(self.today - timedelta(days=offset), self.days_ago(offset + self.rng.uniform(2, 14)))
         for _ in range(size.later_follow_ups):
-            self.follow_up(self.today + timedelta(days=self.rng.randint(10, 40)), self.days_ago(self.rng.uniform(1, 20)))
+            self.follow_up(
+                self.today + timedelta(days=self.rng.randint(10, 40)), self.days_ago(self.rng.uniform(1, 20))
+            )
         for _ in range(size.planned_meetings):
             self.planned_meeting()
         for _ in range(size.done_follow_ups):

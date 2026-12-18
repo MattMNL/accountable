@@ -60,7 +60,17 @@ export function ChartPanel({ title, headline, summary, chart, table, className, 
 export type MiniColumn = { header: string; numeric?: boolean }
 
 /** A chart's numbers as a small table. */
-export function MiniTable({ caption, columns, rows, onDark = false }: { caption: string; columns: MiniColumn[]; rows: ReactNode[][]; onDark?: boolean }) {
+export function MiniTable({
+  caption,
+  columns,
+  rows,
+  onDark = false,
+}: {
+  caption: string
+  columns: MiniColumn[]
+  rows: ReactNode[][]
+  onDark?: boolean
+}) {
   return (
     <table className={cx(styles.miniTable, onDark && styles.onDark)}>
       <caption className="sr-only">{caption}</caption>

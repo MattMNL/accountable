@@ -9,11 +9,28 @@
   white-space: nowrap;
   color: var(--ink);
 }
-.pill svg { flex: none; }
-.alert { background: var(--raspberry-strong); color: var(--on-strong); }
-.today { background: var(--tint-green); }
-.neutral { background: var(--page); }
-.lead { background: var(--tint-cerulean); }
-.qualified { background: var(--tint-marigold); }
-.customer { background: var(--tint-green); }
-.upcoming { background: var(--tint-cerulean); }
+.pill svg {
+  flex: none;
+}
+.alert {
+  background: var(--raspberry-strong);
+  color: var(--on-strong);
+}
+.today {
+  background: var(--tint-green);
+}
+.neutral {
+  background: var(--page);
+}
+.lead {
+  background: var(--tint-cerulean);
+}
+.qualified {
+  background: var(--tint-marigold);
+}
+.customer {
+  background: var(--tint-green);
+}
+.upcoming {
+  background: var(--tint-cerulean);
+}

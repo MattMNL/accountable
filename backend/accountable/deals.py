@@ -96,9 +96,7 @@ def _check_probability(stage: str, probability: int | None) -> None:
         raise FieldErrors({"probability": FIXED_PROBABILITY_MESSAGE})
 
 
-def create_deal(
-    conn: Connection, data: dict[str, Any], *, at: datetime | None = None, place: bool = True
-) -> int:
+def create_deal(conn: Connection, data: dict[str, Any], *, at: datetime | None = None, place: bool = True) -> int:
     """A new deal starts at New, or the stage it's added in, closing in 30 days, at the top
     of its column (PIPE-5, detail 7). One added as Won or Lost closes today.
     """
@@ -113,8 +111,9 @@ def create_deal(
     moment = at or clock.now()
     today = moment.date() if at is not None else clock.today()
     default_close = today if stage in meta.CLOSED_STAGES else today + NEW_DEAL_CLOSES_IN
-    result = conn.execute(
-        insert(deals).values(
+    new_id = conn.execute(
+        insert(deals)
+        .values(
             name=data["name"],
             organization_id=organization_id,
             main_contact_id=contact_id,
@@ -127,8 +126,9 @@ def create_deal(
             created_at=moment,
             updated_at=moment,
         )
-    )
-    deal_id = int(result.inserted_primary_key[0])  # type: ignore[index]
+        .returning(deals.c.id)
+    ).scalar_one()
+    deal_id = int(new_id)
     if stage == "won" and contact_id is not None:
         rules.change_status(conn, contact_id, "customer", at=moment)
     if place:
@@ -148,9 +148,12 @@ def _main_contact_change(
         if contact_id is not None and (contact_id != deal.main_contact_id or organization_changed):
             _check_main_contact(conn, contact_id, organization_id, organization)
         return {"main_contact_id": contact_id}
-    if organization_changed and deal.main_contact_id is not None:
-        if not _is_at(conn, deal.main_contact_id, organization_id):
-            return {"main_contact_id": None}
+    if (
+        organization_changed
+        and deal.main_contact_id is not None
+        and not _is_at(conn, deal.main_contact_id, organization_id)
+    ):
+        return {"main_contact_id": None}
     return {}
 
 
@@ -185,7 +188,5 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any]) -> None
         conn.execute(update(deals).where(deals.c.id == deal_id).values(probability=probability))
 
 
-def move_deal(
-    conn: Connection, deal_id: int, stage: str, *, before_id: int | None, after_id: int | None
-) -> None:
+def move_deal(conn: Connection, deal_id: int, stage: str, *, before_id: int | None, after_id: int | None) -> None:
     rules.change_stage(conn, deal_id, stage, before_id=before_id, after_id=after_id)
