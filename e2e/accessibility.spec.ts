@@ -107,8 +107,10 @@ test('axe finds no problems in the dialogs, the search, the tables of the charts
   await page.keyboard.press('Escape')
 
   await page.goto('/')
-  // Each button becomes "Show as chart" once clicked.
+  // The four charts come with the dashboard's data, so wait for them: count() doesn't wait. Each
+  // button becomes "Show as chart" once clicked.
   const showTable = page.getByRole('button', { name: 'Show as table' })
+  await expect(showTable).toHaveCount(4)
   while ((await showTable.count()) > 0) await showTable.first().click()
   await expect(page.getByRole('table')).toHaveCount(4)
   await expectNoAxeProblems(page, 'the dashboard with its charts as tables')
