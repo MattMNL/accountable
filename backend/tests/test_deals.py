@@ -50,7 +50,12 @@ def test_a_new_deal_can_start_at_the_stage_it_is_added_in(client: TestClient) ->
     org = make_org(client)
     older = make_deal(client, org["id"], stage="proposal")
     deal = make_deal(client, org["id"], stage="proposal")
-    assert (deal["stage"], deal["probability"], deal["furthest_stage"], deal["position"]) == ("proposal", 50, "proposal", 0)
+    assert (deal["stage"], deal["probability"], deal["furthest_stage"], deal["position"]) == (
+        "proposal",
+        50,
+        "proposal",
+        0,
+    )
     assert get_deal(client, older["id"])["position"] == 1
     won = make_deal(client, org["id"], stage="won")
     assert (won["probability"], won["close_date"]) == (100, "2026-12-15")

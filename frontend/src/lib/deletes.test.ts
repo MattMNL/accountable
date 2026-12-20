@@ -1,12 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-  deleteActivityQuestion,
-  deleteContactQuestion,
-  deleteDealQuestion,
-  deleteOrganizationQuestion,
-  deleteQuestion,
-} from './deletes'
+import { deleteActivityQuestion, deleteContactQuestion, deleteDealQuestion, deleteOrganizationQuestion, deleteQuestion } from './deletes'
 
 describe('deleting an organization', () => {
   it("names it, gives the counts and says it can't be undone", () => {
@@ -39,9 +33,7 @@ describe('deleting an organization', () => {
       'Its 4 contacts stay, without an organization.',
       "You can't undo this.",
     ])
-    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 0, activities: 0, contacts: 0 }).body).toEqual([
-      "You can't undo this.",
-    ])
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 0, activities: 0, contacts: 0 }).body).toEqual(["You can't undo this."])
   })
 })
 
@@ -49,11 +41,7 @@ describe('deleting a contact', () => {
   it('gives the activities that go and the deals that stay', () => {
     expect(deleteContactQuestion('Grace Liu', { activities: 4, deals: 2 })).toEqual({
       title: 'Delete Grace Liu?',
-      body: [
-        'This also deletes the 4 activities logged on them.',
-        'Their 2 deals stay, without a main contact.',
-        "You can't undo this.",
-      ],
+      body: ['This also deletes the 4 activities logged on them.', 'Their 2 deals stay, without a main contact.', "You can't undo this."],
       confirm: 'Delete contact',
       done: 'Contact deleted',
     })
@@ -94,8 +82,16 @@ describe('deleting a deal or an activity', () => {
       confirm: 'Delete deal',
       done: 'Deal deleted',
     })
-    expect(deleteQuestion({ kind: 'contact', name: 'Grace Liu', impact: { activities: 0, deals: 0 } })?.confirm).toBe(
-      'Delete contact',
+    expect(deleteQuestion({ kind: 'contact', name: 'Grace Liu', impact: { activities: 0, deals: 0 } })?.confirm).toBe('Delete contact')
+  })
+
+  it('asks about each kind of record once its counts are in', () => {
+    expect(deleteQuestion({ kind: 'organization', name: 'Halcyon Bank', impact: { deals: 1, activities: 0, contacts: 0 } }).body).toEqual(
+      deleteOrganizationQuestion('Halcyon Bank', { deals: 1, activities: 0, contacts: 0 }).body,
     )
+    expect(deleteQuestion({ kind: 'deal', name: 'Pilot project', impact: { activities: 2 } })).toEqual(
+      deleteDealQuestion('Pilot project', { activities: 2 }),
+    )
+    expect(deleteQuestion({ kind: 'organization', name: 'Halcyon Bank', impact: undefined }).body).toBeNull()
   })
 })

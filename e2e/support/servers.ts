@@ -6,15 +6,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {
-  IS_WINDOWS,
-  ROOT,
-  isPortFree,
-  startBackend,
-  startFrontend,
-  stopPid,
-  waitForUrl,
-} from '../../scripts/servers.mjs'
+import { IS_WINDOWS, ROOT, isPortFree, startBackend, startFrontend, stopPid, waitForUrl } from '../../scripts/servers.mjs'
 
 export const API_PORT = 8100
 export const WEB_PORT = 5180

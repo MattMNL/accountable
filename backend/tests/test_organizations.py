@@ -31,6 +31,12 @@ def test_required_and_length_messages(client: TestClient) -> None:
     }
     assert client.post("/api/organizations", json={"name": "x" * 120}).status_code == 201
 
+
+def test_a_text_field_sent_as_a_number_gets_its_message_not_a_server_error(client: TestClient) -> None:
+    wrong = client.post("/api/organizations", json={"name": 42})
+    assert wrong.status_code == 422
+    assert wrong.json() == {"errors": {"name": "Enter a name."}}
+
     org = make_org(client)
     cleared = client.patch(f"/api/organizations/{org['id']}", json={"name": None})
     assert cleared.json()["errors"]["name"] == "Enter a name."
@@ -82,7 +88,11 @@ def test_the_list_counts_contacts_open_deals_and_open_value(client: TestClient) 
     assert rows["Counted Co"]["contact_count"] == 2
     assert rows["Counted Co"]["open_deal_count"] == 2
     assert rows["Counted Co"]["open_value"] == 15_500
-    assert (rows["Empty Co"]["contact_count"], rows["Empty Co"]["open_deal_count"], rows["Empty Co"]["open_value"]) == (0, 0, 0)
+    assert (rows["Empty Co"]["contact_count"], rows["Empty Co"]["open_deal_count"], rows["Empty Co"]["open_value"]) == (
+        0,
+        0,
+        0,
+    )
     assert empty["id"] != org["id"]
 
 

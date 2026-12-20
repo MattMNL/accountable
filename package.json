@@ -9,16 +9,41 @@
     "node": ">=24"
   },
   "scripts": {
+    "prepare": "lefthook install",
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m accountable.seed",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format",
+    "check:prettier": "prettier --check .",
+    "check:eslint": "eslint --max-warnings 0 .",
+    "check:ruff-format": "uv run ruff format --check",
+    "check:ruff": "uv run ruff check",
+    "check:ty": "uv run ty check",
+    "check:gitleaks": "gitleaks git --log-opts=--all --redact --no-banner . && gitleaks dir --redact --no-banner .",
     "test": "node scripts/test.mjs",
     "test:types": "npm run typecheck --workspace frontend",
-    "test:unit": "npm run test --workspace frontend",
-    "test:api": "uv run pytest",
+    "test:unit": "npm run test --workspace frontend -- --coverage",
+    "test:api": "uv run pytest --cov",
     "test:e2e": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.0"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "lefthook": "^2.3.3",
+    "prettier": "^3.10.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.76.0"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

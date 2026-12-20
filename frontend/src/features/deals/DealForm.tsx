@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import type { Deal, StageId } from '../../api/types'
 import { Button } from '../../components/Button'
 import { Dialog, DialogFooter } from '../../components/Dialog'
@@ -53,40 +53,29 @@ export function DealForm({ open, onOpenChange, deal, defaults, onSaved }: Props)
 
 const NO_PROBLEM: SaveProblem = { general: null, duplicate: null }
 
-function DealFields({ deal, defaults, onCancel, onSaved }: { deal?: Deal; defaults?: DealDefaults; onCancel: () => void; onSaved: (deal: Deal) => void }) {
+type DealFormValues = UseFormReturn<DealInput, unknown, DealValues>
+type FieldErrorOf = (field: string) => ReactNode
+
+function DealFields({
+  deal,
+  defaults,
+  onCancel,
+  onSaved,
+}: {
+  deal?: Deal
+  defaults?: DealDefaults
+  onCancel: () => void
+  onSaved: (deal: Deal) => void
+}) {
   const initial = useMemo(() => dealDefaults(deal, defaults), [deal, defaults])
   const values = useForm<DealInput, unknown, DealValues>({ resolver: zodResolver(dealSchema), defaultValues: initial })
-  const { register, formState, watch, setValue, getFieldState } = values
+  const { register, formState, setValue, getFieldState } = values
   // React Hook Form keeps only the form state that a render reads, so read it here.
   const { dirtyFields } = formState
   const save = useSaveDeal()
   const toast = useToast()
   const [problem, setProblem] = useState<SaveProblem>(NO_PROBLEM)
-  const [cleared, setCleared] = useState<string | null>(null)
-
-  const organizationId = watch('organization_id')
-  const contactId = watch('main_contact_id')
-  const stage = watch('stage') as StageId
-  const closed = CLOSED_STAGES.includes(stage)
-
-  const organizations = useOrganizations()
-  const choices = useMemo(() => [...(organizations.data ?? [])].sort((a, b) => compareText(a.name, b.name)), [organizations.data])
-  const organization = useOrganization(organizationId ? Number(organizationId) : null)
-  const people = organization.data?.id === Number(organizationId) ? organization.data.contacts : undefined
-  const names = useRef(new Map<string, string>())
-  if (deal?.main_contact_id && deal.main_contact_name) names.current.set(String(deal.main_contact_id), deal.main_contact_name)
-  for (const person of people ?? []) names.current.set(String(person.id), person.name)
-
-  // A main contact must work at the deal's organization (BR-4). A deal keeps one who has since
-  // moved, until its organization changes (Decision 5).
-  const keepsMovedContact = organizationId === initial.organization_id && contactId === initial.main_contact_id && contactId !== ''
-  useEffect(() => {
-    if (!people || contactId === '' || keepsMovedContact) return
-    if (!people.some((person) => String(person.id) === contactId)) {
-      setCleared(names.current.get(contactId) ?? 'The main contact')
-      setValue('main_contact_id', '', { shouldDirty: true })
-    }
-  }, [people, contactId, keepsMovedContact, setValue])
+  const stage = useWatch({ control: values.control, name: 'stage' }) as StageId
 
   // A new stage brings its usual probability, and for a new deal its usual close date.
   function changeStage(next: StageId) {
@@ -107,7 +96,6 @@ function DealFields({ deal, defaults, onCancel, onSaved }: { deal?: Deal; defaul
   })
 
   const error = (field: string) => fieldError(formState.errors, field, problem.duplicate)
-  const organizationName = choices.find((o) => String(o.id) === organizationId)?.name
   const stageField = register('stage', { onChange: (event) => changeStage(event.target.value as StageId) })
 
   return (
@@ -115,54 +103,7 @@ function DealFields({ deal, defaults, onCancel, onSaved }: { deal?: Deal; defaul
       <Field label="Name" required error={error('name')}>
         {(control) => <Input {...control} {...register('name')} />}
       </Field>
-      <div className={form.row}>
-        <Field label="Organization" required error={error('organization_id')}>
-          {(control) => (
-            <Controller
-              control={values.control}
-              name="organization_id"
-              render={({ field }) => (
-                <Select {...control} {...field}>
-                  <option value="">Choose an organization</option>
-                  {deal && !choices.some((o) => o.id === deal.organization_id) ? (
-                    <option value={String(deal.organization_id)}>{deal.organization_name}</option>
-                  ) : null}
-                  {choices.map((o) => (
-                    <option key={o.id} value={String(o.id)}>
-                      {o.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            />
-          )}
-        </Field>
-        <Field
-          label="Main contact"
-          error={error('main_contact_id')}
-          hint={cleared && organizationName ? `${cleared} isn't at ${organizationName}, so the deal has no main contact now.` : undefined}
-        >
-          {(control) => (
-            <Controller
-              control={values.control}
-              name="main_contact_id"
-              render={({ field }) => (
-                <Select {...control} {...field} disabled={!organizationId}>
-                  <option value="">{organizationId ? 'No main contact' : 'Choose an organization first'}</option>
-                  {keepsMovedContact && !people?.some((p) => String(p.id) === contactId) ? (
-                    <option value={contactId}>{names.current.get(contactId) ?? 'Current main contact'}</option>
-                  ) : null}
-                  {(people ?? []).map((person) => (
-                    <option key={person.id} value={String(person.id)}>
-                      {person.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            />
-          )}
-        </Field>
-      </div>
+      <OrganizationFields values={values} deal={deal} initial={initial} error={error} />
       <div className={form.row}>
         <Field label="Stage" required error={error('stage')}>
           {(control) => (
@@ -180,15 +121,7 @@ function DealFields({ deal, defaults, onCancel, onSaved }: { deal?: Deal; defaul
         </Field>
       </div>
       <div className={form.row}>
-        {closed ? (
-          <Field key="fixed" label="Probability" hint={MESSAGES.fixedProbability}>
-            {(control) => <Input {...control} value={`${usualProbability(stage)}%`} disabled readOnly />}
-          </Field>
-        ) : (
-          <Field key="chosen" label="Probability" error={error('probability')} hint={`Leave empty for ${stageName(stage)}'s usual ${usualProbability(stage)}%.`}>
-            {(control) => <Input {...control} {...register('probability')} inputMode="numeric" placeholder={`${usualProbability(stage)}%`} />}
-          </Field>
-        )}
+        <ProbabilityField values={values} stage={stage} error={error} />
         <Field label="Close date" required error={error('close_date')}>
           {(control) => <Input {...control} {...register('close_date')} type="date" />}
         </Field>
@@ -207,5 +140,137 @@ function DealFields({ deal, defaults, onCancel, onSaved }: { deal?: Deal; defaul
         </Button>
       </DialogFooter>
     </form>
+  )
+}
+
+/** The organization, and the main contact, who must work there (BR-4). A deal keeps one who has
+ * since moved, until its organization changes (Decision 5). */
+function OrganizationFields({
+  values,
+  deal,
+  initial,
+  error,
+}: {
+  values: DealFormValues
+  deal?: Deal
+  initial: DealInput
+  error: FieldErrorOf
+}) {
+  const { control, setValue } = values
+  const [organizationId, contactId] = useWatch({ control, name: ['organization_id', 'main_contact_id'] })
+
+  const organizations = useOrganizations()
+  const choices = useMemo(() => [...(organizations.data ?? [])].sort((a, b) => compareText(a.name, b.name)), [organizations.data])
+  const organization = useOrganization(organizationId ? Number(organizationId) : null)
+  const people = organization.data?.id === Number(organizationId) ? organization.data.contacts : undefined
+  // The chosen contact's name, kept from when they were picked or the organization changed, for
+  // the hint if the new organization's people don't include them.
+  const [remembered, setRemembered] = useState<{ id: string; name: string } | null>(null)
+  function rememberName(id: string) {
+    const name =
+      people?.find((person) => String(person.id) === id)?.name ?? (String(deal?.main_contact_id) === id ? deal?.main_contact_name : null)
+    if (name) setRemembered({ id, name })
+  }
+
+  const keepsMovedContact = organizationId === initial.organization_id && contactId === initial.main_contact_id && contactId !== ''
+  useEffect(() => {
+    if (!people || contactId === '' || keepsMovedContact) return
+    if (!people.some((person) => String(person.id) === contactId)) {
+      setValue('main_contact_id', '', { shouldDirty: true })
+    }
+  }, [people, contactId, keepsMovedContact, setValue])
+
+  // Said while the field is empty because the organization's people don't include the contact.
+  const cleared =
+    contactId === '' && remembered && people && !people.some((person) => String(person.id) === remembered.id) ? remembered.name : null
+  const organizationName = choices.find((o) => String(o.id) === organizationId)?.name
+
+  return (
+    <div className={form.row}>
+      <Field label="Organization" required error={error('organization_id')}>
+        {(field) => (
+          <Controller
+            control={control}
+            name="organization_id"
+            render={({ field: input }) => (
+              <Select
+                {...field}
+                {...input}
+                onChange={(event) => {
+                  rememberName(contactId)
+                  input.onChange(event)
+                }}
+              >
+                <option value="">Choose an organization</option>
+                {deal && !choices.some((o) => o.id === deal.organization_id) ? (
+                  <option value={String(deal.organization_id)}>{deal.organization_name}</option>
+                ) : null}
+                {choices.map((o) => (
+                  <option key={o.id} value={String(o.id)}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          />
+        )}
+      </Field>
+      <Field
+        label="Main contact"
+        error={error('main_contact_id')}
+        hint={cleared && organizationName ? `${cleared} isn't at ${organizationName}, so the deal has no main contact now.` : undefined}
+      >
+        {(field) => (
+          <Controller
+            control={control}
+            name="main_contact_id"
+            render={({ field: input }) => (
+              <Select
+                {...field}
+                {...input}
+                disabled={!organizationId}
+                onChange={(event) => {
+                  input.onChange(event)
+                  rememberName(event.target.value)
+                }}
+              >
+                <option value="">{organizationId ? 'No main contact' : 'Choose an organization first'}</option>
+                {keepsMovedContact && !people?.some((p) => String(p.id) === contactId) ? (
+                  <option value={contactId}>{deal?.main_contact_name ?? 'Current main contact'}</option>
+                ) : null}
+                {(people ?? []).map((person) => (
+                  <option key={person.id} value={String(person.id)}>
+                    {person.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          />
+        )}
+      </Field>
+    </div>
+  )
+}
+
+/** Fixed at Won and Lost; otherwise a number, or empty for the stage's usual one. */
+function ProbabilityField({ values, stage, error }: { values: DealFormValues; stage: StageId; error: FieldErrorOf }) {
+  if (CLOSED_STAGES.includes(stage)) {
+    return (
+      <Field key="fixed" label="Probability" hint={MESSAGES.fixedProbability}>
+        {(control) => <Input {...control} value={`${usualProbability(stage)}%`} disabled readOnly />}
+      </Field>
+    )
+  }
+  return (
+    <Field
+      key="chosen"
+      label="Probability"
+      error={error('probability')}
+      hint={`Leave empty for ${stageName(stage)}'s usual ${usualProbability(stage)}%.`}
+    >
+      {(control) => (
+        <Input {...control} {...values.register('probability')} inputMode="numeric" placeholder={`${usualProbability(stage)}%`} />
+      )}
+    </Field>
   )
 }

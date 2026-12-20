@@ -33,7 +33,7 @@ PAGE_SIZE = 50
 ACTIVITY, EVENT = 0, 1
 
 
-def _activity_part(where: ColumnElement[bool]) -> Select[Any]:
+def _activity_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     return select(
         literal(ACTIVITY).label("source"),
         activities.c.id,
@@ -51,7 +51,7 @@ def _activity_part(where: ColumnElement[bool]) -> Select[Any]:
     ).where(where)
 
 
-def _event_part(where: ColumnElement[bool]) -> Select[Any]:
+def _event_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     return select(
         literal(EVENT).label("source"),
         events.c.id,
@@ -69,7 +69,9 @@ def _event_part(where: ColumnElement[bool]) -> Select[Any]:
     ).where(where)
 
 
-def _with_records(activity_where: ColumnElement[bool], event_where: ColumnElement[bool]) -> tuple[Any, Select[Any]]:
+def _with_records(
+    activity_where: ColumnElement[bool], event_where: ColumnElement[bool]
+) -> tuple[Any, Select[*tuple[Any, ...]]]:
     entries = union_all(_activity_part(activity_where), _event_part(event_where)).subquery("entries")
     query = select(
         entries,
@@ -81,7 +83,9 @@ def _with_records(activity_where: ColumnElement[bool], event_where: ColumnElemen
     ).select_from(
         entries.outerjoin(deals, deals.c.id == entries.c.deal_id)
         .outerjoin(contacts, contacts.c.id == entries.c.contact_id)
-        .outerjoin(organizations, organizations.c.id == func.coalesce(deals.c.organization_id, contacts.c.organization_id))
+        .outerjoin(
+            organizations, organizations.c.id == func.coalesce(deals.c.organization_id, contacts.c.organization_id)
+        )
     )
     return entries, query
 
@@ -162,7 +166,9 @@ def _page(
     }
 
 
-def deal_timeline(conn: Connection, deal_id: int, *, before: str | None = None, limit: int = PAGE_SIZE) -> dict[str, Any]:
+def deal_timeline(
+    conn: Connection, deal_id: int, *, before: str | None = None, limit: int = PAGE_SIZE
+) -> dict[str, Any]:
     """Its activities and stage changes (DEAL-6)."""
     return _page(conn, activities.c.deal_id == deal_id, events.c.deal_id == deal_id, before, limit)
 

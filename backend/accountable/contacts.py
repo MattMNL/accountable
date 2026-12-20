@@ -78,8 +78,9 @@ def create_contact(conn: Connection, data: dict[str, Any], *, at: datetime | Non
     _check_unique_email(conn, data.get("email"))
     _check_organization(conn, data.get("organization_id"))
     moment = at or clock.now()
-    result = conn.execute(
-        insert(contacts).values(
+    new_id = conn.execute(
+        insert(contacts)
+        .values(
             first_name=data["first_name"],
             last_name=data.get("last_name"),
             email=data.get("email"),
@@ -90,8 +91,9 @@ def create_contact(conn: Connection, data: dict[str, Any], *, at: datetime | Non
             created_at=moment,
             updated_at=moment,
         )
-    )
-    return int(result.inserted_primary_key[0])  # type: ignore[index]
+        .returning(contacts.c.id)
+    ).scalar_one()
+    return int(new_id)
 
 
 def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -> None:
@@ -102,8 +104,6 @@ def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -
         _check_organization(conn, changes["organization_id"])
     fields = {key: value for key, value in changes.items() if key != "status"}
     if fields:
-        conn.execute(
-            update(contacts).where(contacts.c.id == contact_id).values(**fields, updated_at=clock.now())
-        )
+        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**fields, updated_at=clock.now()))
     if changes.get("status"):
         rules.change_status(conn, contact_id, changes["status"])

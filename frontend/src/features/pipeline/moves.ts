@@ -37,7 +37,8 @@ export type MoveBody = { stage: StageId; before_id: number | null; after_id: num
 export function findCard(board: Pipeline, dealId: number): (Place & { deal: Deal }) | null {
   for (const column of board.columns) {
     const index = column.deals.findIndex((deal) => deal.id === dealId)
-    if (index >= 0) return { stage: column.stage, index, deal: column.deals[index]! }
+    const deal = column.deals[index]
+    if (deal) return { stage: column.stage, index, deal }
   }
   return null
 }
@@ -82,7 +83,11 @@ export function moveCard(board: Pipeline, dealId: number, to: Place, today: stri
   const deal = movedDeal(from.deal, to.stage, today)
   const columns = board.columns.map((column) => {
     if (column.stage === to.stage) return withTotals(column, [...rest.slice(0, index), deal, ...rest.slice(index)])
-    if (column.stage === from.stage) return withTotals(column, column.deals.filter((card) => card.id !== dealId))
+    if (column.stage === from.stage)
+      return withTotals(
+        column,
+        column.deals.filter((card) => card.id !== dealId),
+      )
     return column
   })
   return { board: { columns, totals: boardTotals(columns) }, body: { stage: to.stage, ...placement(rest, index) }, deal }

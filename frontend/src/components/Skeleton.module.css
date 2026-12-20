@@ -1,9 +1,32 @@
-.block { display: block; border-radius: 6px; background: var(--divider); }
-.lines { display: flex; flex-direction: column; gap: 10px; }
-.rows { display: flex; flex-direction: column; }
-.row { display: flex; align-items: center; gap: var(--space-6); height: var(--row-height); padding: 0 var(--space-4); }
+.block {
+  display: block;
+  border-radius: 6px;
+  background: var(--divider);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--row-height);
+  padding: 0 var(--space-4);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .block { animation: pulse 1.4s ease-in-out infinite; }
+  .block {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
 }
-@keyframes pulse { 50% { opacity: 0.55; } }
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

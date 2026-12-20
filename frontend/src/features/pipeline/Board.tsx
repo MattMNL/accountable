@@ -1,5 +1,7 @@
 import {
   closestCorners,
+  defaultDropAnimation,
+  defaultDropAnimationSideEffects,
   DndContext,
   DragOverlay,
   KeyboardCode,
@@ -13,11 +15,12 @@ import {
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type DropAnimation,
   type KeyboardCoordinateGetter,
   type Over,
   type UniqueIdentifier,
 } from '@dnd-kit/core'
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import type { Deal, Pipeline, PipelineColumn, StageId } from '../../api/types'
 import { useToast } from '../../components/Toasts'
 import { STAGE_IDS, stageName } from '../../lib/meta'
@@ -79,6 +82,13 @@ export function project(drag: Drag, over: Over | null, top: number | undefined):
 
 const KEYS = { start: [KeyboardCode.Space], cancel: [KeyboardCode.Esc], end: [KeyboardCode.Space] }
 
+/** dnd-kit's own drop, except that the copy gliding into place lets the pointer through to the card
+ * under it, so the card can be picked up again at once (Decision 18). */
+const DROP_ANIMATION: DropAnimation = {
+  ...defaultDropAnimation,
+  sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0' } }, className: { dragOverlay: styles.dropping } }),
+}
+
 /** The cards each column draws first: more than a tall window shows. */
 export const FIRST_CARDS = 12
 
@@ -113,10 +123,13 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     focusCard.current = null
     if (document.activeElement !== link) link.focus()
   })
-  function endDrag(state: Drag, place: Place) {
-    if (state.byKeyboard) focusCard.current = { id: state.id, stage: place.stage }
-    setDrag(null)
-  }
+  const endDrag = useCallback(
+    (state: Drag, place: Place) => {
+      if (state.byKeyboard) focusCard.current = { id: state.id, stage: place.stage }
+      setDrag(null)
+    },
+    [setDrag],
+  )
 
   // A dropped card stays where it was dropped until the board's data has it there too. The
   // page passes the new data down a moment after the move changes it.
@@ -126,8 +139,8 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     if (!state) return
     settling.current = null
     endDrag(state, state.spot)
-    // Only a change to the board's data ends the drop.
-  }, [pipeline])
+    // Only a change to the board's data ends the drop: endDrag stays the same function.
+  }, [pipeline, endDrag])
 
   // Just after a card moves to another column, the card itself is what it's over, until the
   // column has made room for it. Otherwise it could jump back and forth between two places.
@@ -139,6 +152,12 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     return () => cancelAnimationFrame(frame)
   }, [drag?.layout])
 
+  // Where the last arrow key aimed the card, in the layout it aimed in. Until that layout changes, a
+  // keyboard drag is over that target rather than whatever has the closest corners: an empty column
+  // in a tall window has its bottom corners far below a card, so the card itself, or a card in the
+  // next column, would come out closer and the column would be passed over.
+  const keyboardAim = useRef<{ id: UniqueIdentifier; layout: Layout } | null>(null)
+
   // The board shows the cards in view at once, and draws the rest just after, in a transition that
   // gives way to anything the user does (PERF-1). The counts and totals always cover every card.
   const [allCards, setAllCards] = useState(false)
@@ -146,22 +165,17 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     startTransition(() => setAllCards(true))
   }, [])
 
-  const byId = useMemo(() => new Map(pipeline.columns.flatMap((column) => column.deals.map((deal) => [deal.id, deal] as const))), [pipeline])
+  const byId = useMemo(
+    () => new Map(pipeline.columns.flatMap((column) => column.deals.map((deal) => [deal.id, deal] as const))),
+    [pipeline],
+  )
 
-  // While a card is dragged, each column shows the cards of the drag's layout. A column the drag
-  // hasn't changed keeps the same list, so it doesn't draw again.
-  const lists = useMemo(() => new WeakMap<number[], Deal[]>(), [byId])
-  function cardsOf(column: PipelineColumn): readonly Deal[] {
-    if (!drag) return column.deals
+  // While a card is dragged, each column the drag has changed shows the cards of the drag's
+  // layout. A column the drag hasn't changed keeps its own list, so it doesn't draw at all.
+  function draggedIds(column: PipelineColumn): readonly number[] | undefined {
+    if (!drag) return undefined
     const ids = drag.layout[column.stage]
-    // A column the drag hasn't changed keeps its own list, so it doesn't draw at all.
-    if (ids.length === column.deals.length && ids.every((id, index) => id === column.deals[index]!.id)) return column.deals
-    let cards = lists.get(ids)
-    if (!cards) {
-      cards = ids.flatMap((id) => byId.get(id) ?? [])
-      lists.set(ids, cards)
-    }
-    return cards
+    return ids.length === column.deals.length && ids.every((id, index) => id === column.deals[index]?.id) ? undefined : ids
   }
 
   // --- Moving by the menu: the card goes to the top of the stage and keeps the focus ---------
@@ -180,13 +194,18 @@ export function Board({ pipeline, actions, onAdd }: Props) {
   const collisionDetection = useCallback<CollisionDetection>((args) => {
     const state = dragRef.current
     if (state && movedColumn.current) return [{ id: state.id }]
+    const aim = keyboardAim.current
+    if (state && aim?.layout === state.layout) return [{ id: aim.id }]
     const hits = closestCorners(args)
     const first = hits[0]
     const stage = first ? stageOfColumn(first.id) : null
     const ids = state && stage ? state.layout[stage] : []
     if (ids.length === 0) return hits
     // Over a column with cards, the closest of its cards is the place, not the column itself.
-    return closestCorners({ ...args, droppableContainers: args.droppableContainers.filter((entry) => typeof entry.id === 'number' && ids.includes(entry.id)) })
+    return closestCorners({
+      ...args,
+      droppableContainers: args.droppableContainers.filter((entry) => typeof entry.id === 'number' && ids.includes(entry.id)),
+    })
   }, [])
 
   const coordinateGetter = useCallback<KeyboardCoordinateGetter>((event, { context }) => {
@@ -197,6 +216,7 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     const target = keyboardTarget(state, step)
     const rect = target ? context.droppableRects.get(target.id) : undefined
     if (!target || !rect) return undefined
+    keyboardAim.current = { id: target.id, layout: state.layout }
     if (target.edge === 'below') return { x: rect.left, y: rect.top + rect.height / 2 + 1 }
     if (target.edge === 'bottom') return { x: rect.left, y: rect.top + rect.height - context.collisionRect.height }
     return { x: rect.left, y: rect.top }
@@ -248,7 +268,16 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     if (!stage) return
     const origin = { stage, index: layout[stage].indexOf(id) }
     const name = byId.get(id)?.name ?? ''
-    const state: Drag = { id, name, layout, origin, originCount: layout[stage].length, spot: origin, announced: '', byKeyboard: activatorEvent instanceof KeyboardEvent }
+    const state: Drag = {
+      id,
+      name,
+      layout,
+      origin,
+      originCount: layout[stage].length,
+      spot: origin,
+      announced: '',
+      byKeyboard: activatorEvent instanceof KeyboardEvent,
+    }
     // "Picked up" already says where the card is.
     state.announced = movedOver(spot(state, origin))
     setDrag(state)
@@ -311,10 +340,11 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     >
       <div ref={boardRef} className={styles.board}>
         {pipeline.columns.map((column) => (
-          <Column
+          <BoardColumn
             key={column.stage}
             column={column}
-            cards={cardsOf(column)}
+            ids={draggedIds(column)}
+            byId={byId}
             highlighted={drag?.spot.stage === column.stage}
             limit={allCards ? undefined : FIRST_CARDS}
             actions={cardActions}
@@ -322,10 +352,24 @@ export function Board({ pipeline, actions, onAdd }: Props) {
           />
         ))}
       </div>
-      <DragOverlay>{lifted ? <DealCard deal={lifted} /> : null}</DragOverlay>
+      <DragOverlay dropAnimation={DROP_ANIMATION}>{lifted ? <DealCard deal={lifted} /> : null}</DragOverlay>
     </DndContext>
   )
 }
+
+type BoardColumnProps = Omit<ComponentProps<typeof Column>, 'cards'> & {
+  /** The column's cards in the drag's layout, while a drag has changed this column. */
+  ids: readonly number[] | undefined
+  byId: ReadonlyMap<number, Deal>
+}
+
+/** A column on the board. While a drag has changed it, it shows the cards of the drag's layout,
+ * built once for each list of ids, so it draws again only when that list changes (PERF-3). */
+const BoardColumn = memo(function BoardColumn({ ids, byId, ...props }: BoardColumnProps) {
+  const own = props.column.deals
+  const cards = useMemo(() => (ids ? ids.flatMap((id) => byId.get(id) ?? []) : own), [ids, byId, own])
+  return <Column {...props} cards={cards} />
+})
 
 function translatedTop(active: Active): number | undefined {
   return active.rect.current.translated?.top
@@ -358,7 +402,9 @@ export function keyboardTarget(drag: Drag, step: Step): { id: UniqueIdentifier; 
   const neighbour = STAGE_IDS[STAGE_IDS.indexOf(stage) + (step === 'left' ? -1 : 1)]
   if (!neighbour) return null
   const others = drag.layout[neighbour]
-  if (others.length === 0) return { id: columnId(neighbour), edge: 'top' }
-  if (index < others.length) return { id: others[index]!, edge: 'top' }
-  return { id: others[others.length - 1]!, edge: 'below' }
+  // The same place in that column, or below its last card if it's shorter, or its top if it's empty.
+  const across = others[index]
+  if (across !== undefined) return { id: across, edge: 'top' }
+  const last = others[others.length - 1]
+  return last === undefined ? { id: columnId(neighbour), edge: 'top' } : { id: last, edge: 'below' }
 }

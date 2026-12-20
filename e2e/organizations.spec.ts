@@ -165,7 +165,10 @@ test("an organization's page shows its contacts, its deals and their timeline", 
   const entries = page.getByRole('list', { name: 'Timeline entries' }).locator(':scope > li')
   for (const [index, entry] of timeline.entries.slice(0, 6).entries()) {
     const shown = entries.nth(index)
-    await expect(shown.getByRole('link', { name: entry.record.name, exact: true })).toHaveAttribute('href', `/${entry.record.kind}s/${entry.record.id}`)
+    await expect(shown.getByRole('link', { name: entry.record.name, exact: true })).toHaveAttribute(
+      'href',
+      `/${entry.record.kind}s/${entry.record.id}`,
+    )
     if (entry.description) await expect(shown).toContainText(entry.description)
   }
   // An organization's timeline has no log form: activities go on a contact or a deal.

@@ -11,9 +11,32 @@ test.beforeAll(() => reseed())
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
+/**
+ * Waits for the animations that end, such as a dialog fading in, so that axe measures the page
+ * as people read it: partway through the fade the text is still see-through, and its contrast
+ * lower. Endless ones, such as a skeleton's pulse, are left running.
+ */
+async function animationsDone(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  )
+}
+
 async function expectNoAxeProblems(page: Page, where: string) {
+  await animationsDone(page)
   const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
-  const problems = results.violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('\n    ')}`)
+  const problems = results.violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(' '))
+        .join('\n    ')}`,
+  )
   expect(problems, `axe found problems on ${where}`).toEqual([])
 }
 
@@ -53,7 +76,10 @@ test('axe finds no WCAG AA problems on any page', async ({ page, request }) => {
   }
 })
 
-test('axe finds no problems in the dialogs, the search, the tables of the charts, or the board with a card menu open', async ({ page, request }) => {
+test('axe finds no problems in the dialogs, the search, the tables of the charts, or the board with a card menu open', async ({
+  page,
+  request,
+}) => {
   const { deal } = await records(request)
 
   await page.goto('/pipeline')
@@ -81,8 +107,10 @@ test('axe finds no problems in the dialogs, the search, the tables of the charts
   await page.keyboard.press('Escape')
 
   await page.goto('/')
-  // Each button becomes "Show as chart" once clicked.
+  // The four charts come with the dashboard's data, so wait for them: count() doesn't wait. Each
+  // button becomes "Show as chart" once clicked.
   const showTable = page.getByRole('button', { name: 'Show as table' })
+  await expect(showTable).toHaveCount(4)
   while ((await showTable.count()) > 0) await showTable.first().click()
   await expect(page.getByRole('table')).toHaveCount(4)
   await expectNoAxeProblems(page, 'the dashboard with its charts as tables')
@@ -99,7 +127,13 @@ async function focusRingShows(page: Page): Promise<string | null> {
       const style = getComputedStyle(el)
       return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
     }
-    const candidates = [focused, focused.parentElement, focused.parentElement?.parentElement, focused.parentElement?.parentElement?.parentElement, focused.nextElementSibling]
+    const candidates = [
+      focused,
+      focused.parentElement,
+      focused.parentElement?.parentElement,
+      focused.parentElement?.parentElement?.parentElement,
+      focused.nextElementSibling,
+    ]
     if (candidates.some(ringed)) return null
     const name = focused.getAttribute('aria-label') ?? focused.textContent?.trim().slice(0, 40) ?? ''
     return `${focused.tagName.toLowerCase()} "${name}" on ${location.pathname}`
@@ -157,7 +191,9 @@ test.describe('with the keyboard alone', () => {
     await tabTo(page, form.getByLabel('Description'))
     await page.keyboard.type('Called Robin about the trial')
     await page.keyboard.press('Control+Enter')
-    await expect(page.getByRole('list', { name: 'Timeline entries' }).locator(':scope > li').first()).toContainText('Called Robin about the trial')
+    await expect(page.getByRole('list', { name: 'Timeline entries' }).locator(':scope > li').first()).toContainText(
+      'Called Robin about the trial',
+    )
   })
 
   test("move a deal with its card's menu, and mark a follow-up done on the dashboard", async ({ page, request }) => {
@@ -169,7 +205,8 @@ test.describe('with the keyboard alone', () => {
     await expect(card.getByRole('button', { name: `Actions for ${deal.name}` })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menuitem', { name: 'Open' })).toBeFocused()
-    while (!(await page.getByRole('menuitem', { name: 'Qualified' }).evaluate((el) => el === document.activeElement))) await page.keyboard.press('ArrowDown')
+    while (!(await page.getByRole('menuitem', { name: 'Qualified' }).evaluate((el) => el === document.activeElement)))
+      await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(toast(page, `Moved ${deal.name} to Qualified`)).toBeVisible()
     await expect(page.locator(`[data-stage="qualified"] a[data-deal="${deal.id}"]`)).toBeFocused()
@@ -240,7 +277,10 @@ test('late, overdue, stage and status always have a word or an icon, never colou
   await expect(stageCells.first()).toHaveText(/^(New|Qualified|Proposal|Negotiation|Won|Lost)$/)
 
   await page.goto('/contacts')
-  const statusCells = page.locator('tbody tr').first().getByText(/^(Lead|Qualified|Customer)$/)
+  const statusCells = page
+    .locator('tbody tr')
+    .first()
+    .getByText(/^(Lead|Qualified|Customer)$/)
   await expect(statusCells).toBeVisible()
 
   // A follow-up's date block is shown in colour, so its due date is also said in words.

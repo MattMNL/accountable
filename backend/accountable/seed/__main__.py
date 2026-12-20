@@ -1,8 +1,8 @@
 """`npm run seed`: replaces all the data with the sample data, after asking first (DATA-3).
 
-    npm run seed                  asks, then loads the normal sample data
-    npm run seed -- --yes         skips the question, for scripts
-    npm run seed -- --size large  loads the large data the speed tests use
+npm run seed                  asks, then loads the normal sample data
+npm run seed -- --yes         skips the question, for scripts
+npm run seed -- --size large  loads the large data the speed tests use
 """
 
 import argparse

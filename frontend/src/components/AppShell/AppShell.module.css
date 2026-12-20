@@ -13,7 +13,9 @@
   min-width: 0;
   padding-bottom: 48px;
 }
-.main:focus { outline: none; }
+.main:focus {
+  outline: none;
+}
 
 /* Sidebar: on the page background, with no panel */
 .sidebar {
@@ -33,7 +35,9 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.wordmark:hover { text-decoration: none; }
+.wordmark:hover {
+  text-decoration: none;
+}
 
 .nav {
   display: flex;
@@ -52,14 +56,22 @@
   color: var(--ink);
   font-weight: 500;
 }
-.navLink svg { color: var(--ink-muted); flex: none; }
-.navLink:hover { background: rgba(255, 255, 255, 0.6); text-decoration: none; }
+.navLink svg {
+  color: var(--ink-muted);
+  flex: none;
+}
+.navLink:hover {
+  background: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+}
 .navLink[aria-current='page'] {
   background: var(--panel);
   font-weight: 600;
   box-shadow: var(--shadow-nav);
 }
-.navLink[aria-current='page'] svg { color: var(--primary-text); }
+.navLink[aria-current='page'] svg {
+  color: var(--primary-text);
+}
 
 /* Top bar: the search field, with no line under it */
 .topbar {
@@ -83,5 +95,10 @@
   box-shadow: var(--shadow-panel);
   cursor: text;
 }
-.search span { flex: 1; text-align: left; }
-.search:hover { color: var(--ink); }
+.search span {
+  flex: 1;
+  text-align: left;
+}
+.search:hover {
+  color: var(--ink);
+}

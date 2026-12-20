@@ -64,7 +64,16 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
         <ComposedChart data={rows} margin={{ top: 16, right: 76, bottom: 0, left: 0 }} title="Revenue won per month" desc={summary}>
           <CartesianGrid vertical={false} stroke={token('--chart-grid-on-dark')} />
           {/* "band" puts each month in the middle of its own slot, set in from both ends. */}
-          <XAxis dataKey="label" scale="band" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={6} height={28} interval={0} />
+          <XAxis
+            dataKey="label"
+            scale="band"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: muted }}
+            tickMargin={6}
+            height={28}
+            interval={0}
+          />
           <YAxis
             axisLine={false}
             tickLine={false}
@@ -81,7 +90,9 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
             dataKey="value"
             stroke={green}
             strokeWidth={2}
-            dot={({ cx, cy, index }) => (index === last ? <circle key="end" cx={cx} cy={cy} r={4.5} fill={green} stroke={ink} strokeWidth={2} /> : <g key={index} />)}
+            dot={({ cx, cy, index }) =>
+              index === last ? <circle key="end" cx={cx} cy={cy} r={4.5} fill={green} stroke={ink} strokeWidth={2} /> : <g key={index} />
+            }
             activeDot={{ r: 5, fill: green, stroke: ink, strokeWidth: 2 }}
             isAnimationActive={false}
           >

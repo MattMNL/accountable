@@ -8,7 +8,7 @@ import panelStyles from '../../components/Panel.module.css'
 import { cx } from '../../lib/cx'
 import { formatAgo, formatFullMoment } from '../../lib/dates'
 import { recordPath } from '../../lib/paths'
-import { EntryText, entryIcon } from '../activities/TimelineEntry'
+import { EntryIcon, EntryText } from '../activities/TimelineEntry'
 import styles from './Dashboard.module.css'
 
 const KIND_NAMES = { deal: 'Deal', contact: 'Contact', organization: 'Organization' } as const
@@ -37,11 +37,10 @@ export function RecentActivity({ entries, className }: { entries: TimelineEntry[
 }
 
 function Entry({ entry }: { entry: TimelineEntry }) {
-  const Icon = entryIcon(entry)
   return (
     <li>
       <span className={styles.activityIcon} aria-hidden="true">
-        <Icon size={16} />
+        <EntryIcon entry={entry} />
       </span>
       <div className={styles.activityBody}>
         <p className={styles.activityText}>
@@ -54,10 +53,9 @@ function Entry({ entry }: { entry: TimelineEntry }) {
         </p>
       </div>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <time className={styles.when} dateTime={entry.recorded_at} tabIndex={0}>
-            {formatAgo(entry.recorded_at)}
-          </time>
+        {/* Radix's own trigger, a button, so the keyboard can reach the full date too. */}
+        <Tooltip.Trigger className={styles.when}>
+          <time dateTime={entry.recorded_at}>{formatAgo(entry.recorded_at)}</time>
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content className={buttonStyles.tooltip} sideOffset={4}>

@@ -35,7 +35,9 @@ test('npm run dev starts Accountable on a new database with the sample data, and
 
   try {
     const address = `http://localhost:${WEB_PORT}`
-    await expect.poll(() => output, { timeout: 150_000, message: 'the app says where it is running' }).toContain(`Accountable is running at ${address}`)
+    await expect
+      .poll(() => output, { timeout: 150_000, message: 'the app says where it is running' })
+      .toContain(`Accountable is running at ${address}`)
     expect(output).toContain('Press Ctrl+C to stop it.')
     expect(fs.existsSync(dbPath), 'a new database was made').toBe(true)
 

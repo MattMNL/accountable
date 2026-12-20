@@ -1,0 +1,77 @@
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { Month } from '../../api/types'
+import { giveElementsHeight } from '../../test/layout'
+import { renderWithProviders } from '../../test/render'
+import { RevenueChart } from './RevenueChart'
+
+// The chart only draws at a size, which jsdom doesn't lay out.
+giveElementsHeight()
+
+/** The twelve months of 2026, with the revenue won and the deals in each. */
+function year(won: [value: number, count: number][]): Month[] {
+  return won.map(([value, count], index) => ({ month: `2026-${String(index + 1).padStart(2, '0')}`, value, count }))
+}
+
+const MONTHS = year([
+  [20_000, 1],
+  [35_000, 2],
+  [18_000, 1],
+  [40_000, 2],
+  [52_000, 3],
+  [61_000, 2],
+  [12_000, 1],
+  [27_000, 2],
+  [33_000, 2],
+  [45_000, 2],
+  [80_000, 2],
+  [91_000, 2],
+])
+
+function chart() {
+  return screen.getByRole('group', { name: 'Revenue won, last 12 months' })
+}
+
+describe('RevenueChart', () => {
+  it("heads the chart with the year's revenue and a summary of its months", () => {
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    expect(within(chart()).getByText('$514,000', { selector: 'p' })).toBeInTheDocument()
+    expect(
+      within(chart()).getByText('22 deals won. Revenue ranged from $12,000 in July to $91,000 in December.', { selector: 'p' }),
+    ).toBeInTheDocument()
+  })
+
+  it('labels the latest month at the end of the line', () => {
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    expect(screen.getByText('$91,000', { selector: 'text' })).toBeInTheDocument()
+    expect(screen.queryByText('$80,000', { selector: 'text' })).toBeNull()
+  })
+
+  it("shows the first month's revenue and deals when the chart has the focus, and the next with the right arrow key", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    act(() => screen.getByRole('application', { name: 'Revenue won per month' }).focus())
+    expect((await screen.findByText('January 2026:')).parentElement).toHaveTextContent('January 2026: $20,000 from 1 deal')
+    await user.keyboard('{ArrowRight}')
+    expect((await screen.findByText('February 2026:')).parentElement).toHaveTextContent('February 2026: $35,000 from 2 deals')
+  })
+
+  it("lists every month's revenue and deals as a table, and goes back to the chart", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    await user.click(screen.getByRole('button', { name: 'Show as table' }))
+    const table = screen.getByRole('table', { name: 'Revenue won per month' })
+    const rows = within(table).getAllByRole('row')
+    expect(rows).toHaveLength(13)
+    expect(rows[12]).toHaveTextContent('December 2026$91,0002')
+    await user.click(screen.getByRole('button', { name: 'Show as chart' }))
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('says when nothing was won', () => {
+    renderWithProviders(<RevenueChart months={year(Array.from({ length: 12 }, () => [0, 0]))} />)
+    expect(within(chart()).getByText('$0', { selector: 'p' })).toBeInTheDocument()
+    expect(within(chart()).getByText('Nothing won in the last 12 months.', { selector: 'p' })).toBeInTheDocument()
+  })
+})

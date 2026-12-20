@@ -9,9 +9,20 @@
 }
 
 /* The figures and Add deal sit 32 px apart, bottoms aligned, as in Mockup C. */
-.figures { display: flex; align-items: flex-end; gap: var(--space-8); margin-right: calc(var(--space-8) - var(--space-3)); }
-.addDeal { height: 40px; align-self: flex-end; }
-.figures dt { font: var(--text-label); color: var(--ink-muted); }
+.figures {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8);
+  margin-right: calc(var(--space-8) - var(--space-3));
+}
+.addDeal {
+  height: 40px;
+  align-self: flex-end;
+}
+.figures dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
 .figures dd {
   margin: 2px 0 0;
   font-family: var(--font-mono);
@@ -43,19 +54,46 @@
   border-radius: var(--r-panel);
   color: var(--ink);
 }
-.new { background: var(--column-new); }
-.qualified { background: var(--column-qualified); }
-.proposal { background: var(--column-proposal); }
-.negotiation { background: var(--column-negotiation); }
-.won { background: var(--column-won); }
-.lost { background: var(--column-lost); }
-.highlighted { box-shadow: inset 0 0 0 2px var(--cerulean-strong); }
+.new {
+  background: var(--column-new);
+}
+.qualified {
+  background: var(--column-qualified);
+}
+.proposal {
+  background: var(--column-proposal);
+}
+.negotiation {
+  background: var(--column-negotiation);
+}
+.won {
+  background: var(--column-won);
+}
+.lost {
+  background: var(--column-lost);
+}
+.highlighted {
+  box-shadow: inset 0 0 0 2px var(--cerulean-strong);
+}
 
 /* 10 px below, with the list's 2 px of room for the focus ring, makes Mockup C's 12 px. */
-.head { padding: var(--space-4) var(--space-4) 10px; }
-.title { display: flex; align-items: center; gap: var(--space-2); }
-.title h2 { font-size: 15px; line-height: 22px; font-weight: 600; }
-.count { font-family: var(--font-mono); font-size: 13px; }
+.head {
+  padding: var(--space-4) var(--space-4) 10px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.title h2 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.count {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
 .add {
   margin-left: auto;
   display: inline-flex;
@@ -71,9 +109,17 @@
   font-weight: 600;
   cursor: pointer;
 }
-.add:hover { background: rgba(255, 255, 255, 0.7); }
-.totals { margin-top: var(--space-1); font-size: 12px; line-height: 16px; }
-.totals :global(.mono) { font-weight: 500; }
+.add:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.totals {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+}
+.totals :global(.mono) {
+  font-weight: 500;
+}
 
 .cards {
   flex: 1;
@@ -86,12 +132,23 @@
   padding: 2px 10px 10px;
   list-style: none;
 }
-.empty { padding: var(--space-2) var(--space-4) var(--space-4); font-size: 13px; }
+.empty {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  font-size: 13px;
+}
 
-.slot { position: relative; }
+.slot {
+  position: relative;
+}
 /* Where the dragged card will land. */
-.gap > * { opacity: 0; }
-.gap { border-radius: var(--r-card); background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 2px rgba(7, 59, 76, 0.18); }
+.gap > * {
+  opacity: 0;
+}
+.gap {
+  border-radius: var(--r-card);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(7, 59, 76, 0.18);
+}
 
 /* A card */
 .card {
@@ -103,8 +160,18 @@
   cursor: grab;
 }
 /* The card shows the focus ring when its link has the focus (Decision 18). */
-.card:has(.link:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.lifted { box-shadow: var(--shadow-lifted); cursor: grabbing; }
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lifted {
+  box-shadow: var(--shadow-lifted);
+  cursor: grabbing;
+}
+/* The copy gliding into place after a drop lets the pointer through to the card (Decision 18). */
+.dropping {
+  pointer-events: none;
+}
 
 .value {
   padding-right: 28px;
@@ -114,12 +181,35 @@
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-.menuButton { position: absolute; top: 10px; right: 8px; }
-.name { margin-top: 6px; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
-.link { color: var(--ink); }
-.link:focus-visible { outline: none; }
-.org { font-size: 13px; line-height: 20px; color: var(--ink-muted); }
-.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.menuButton {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+}
+.name {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.link {
+  color: var(--ink);
+}
+.link:focus-visible {
+  outline: none;
+}
+.org {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
 .foot {
   display: flex;
   align-items: center;
@@ -141,7 +231,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nobody { color: var(--ink-muted); }
+.nobody {
+  color: var(--ink-muted);
+}
 .initials {
   flex: none;
   display: inline-grid;
@@ -153,8 +245,15 @@
   font-size: 10px;
   font-weight: 600;
 }
-.date { flex: none; font-family: var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+.date {
+  flex: none;
+  font-family: var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .slot { transition: none !important; }
+  .slot {
+    transition: none !important;
+  }
 }

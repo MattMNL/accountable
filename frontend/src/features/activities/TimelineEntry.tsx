@@ -21,10 +21,12 @@ export const TYPE_ICONS: Record<ActivityType, LucideIcon> = {
   meeting: Calendar,
 }
 
-export function entryIcon(entry: Pick<Entry, 'kind' | 'type'>): LucideIcon {
-  if (entry.kind === 'stage_changed') return ArrowRight
-  if (entry.kind === 'status_changed') return UserCheck
-  return TYPE_ICONS[entry.type ?? 'note']
+/** The icon for what an entry is: a stage change, a status change, or the type of activity. */
+export function EntryIcon({ entry }: { entry: Pick<Entry, 'kind' | 'type'> }) {
+  if (entry.kind === 'stage_changed') return <ArrowRight size={16} />
+  if (entry.kind === 'status_changed') return <UserCheck size={16} />
+  const Icon = TYPE_ICONS[entry.type ?? 'note']
+  return <Icon size={16} />
 }
 
 /** What an entry says: the description, or "Moved from Proposal to Negotiation". */
@@ -38,7 +40,13 @@ export function EntryText({ entry }: { entry: Entry }) {
   }
   if (entry.kind === 'status_changed') {
     const to = statusName(entry.to_value as StatusId)
-    return entry.from_value ? <>Status changed from {statusName(entry.from_value as StatusId)} to {to}</> : <>Status changed to {to}</>
+    return entry.from_value ? (
+      <>
+        Status changed from {statusName(entry.from_value as StatusId)} to {to}
+      </>
+    ) : (
+      <>Status changed to {to}</>
+    )
   }
   return <>{entry.description}</>
 }
@@ -59,12 +67,11 @@ type Props = {
 }
 
 export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: Props) {
-  const Icon = entryIcon(entry)
   const name = entryKindName(entry)
   return (
     <li className={styles.entry} data-entry={entry.key}>
       <span className={styles.icon} aria-hidden="true">
-        <Icon size={16} />
+        <EntryIcon entry={entry} />
       </span>
       <div className={styles.body}>
         <p className={cx(styles.text, !entry.editable && styles.automatic)}>
@@ -84,7 +91,12 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
       </div>
       {entry.editable ? (
         <div className={styles.actions}>
-          <IconButton label={`Edit this ${name.toLowerCase()}`} tooltip="Edit" icon={<Pencil size={16} aria-hidden="true" />} onClick={() => onEdit(entry)} />
+          <IconButton
+            label={`Edit this ${name.toLowerCase()}`}
+            tooltip="Edit"
+            icon={<Pencil size={16} aria-hidden="true" />}
+            onClick={() => onEdit(entry)}
+          />
           <IconButton
             label={`Delete this ${name.toLowerCase()}`}
             tooltip="Delete"

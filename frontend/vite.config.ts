@@ -46,5 +46,13 @@ export default defineConfig({
     restoreMocks: true,
     // A test left marked .only would skip every other test, so it fails the run instead.
     allowOnly: false,
+    // On with --coverage, as npm test runs it: every metric must reach 80% (docs/STANDARDS.md).
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      reporter: ['text-summary'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 })

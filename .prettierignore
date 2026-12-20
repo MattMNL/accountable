@@ -1,0 +1,7 @@
+# Prettier formats the code and its config: TypeScript, JavaScript, CSS, HTML and JSON.
+# The documents are written by hand, and the lockfile by npm. (It also skips what .gitignore lists.)
+*.md
+docs/
+course/
+community_contributions/
+package-lock.json

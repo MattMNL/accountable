@@ -19,9 +19,29 @@
   outline: none;
   user-select: none;
 }
-.item[data-highlighted] { background: var(--page); }
-.item[data-disabled] { color: var(--ink-muted); cursor: default; }
-.item svg { flex: none; }
-.danger { color: var(--raspberry-strong); font-weight: 600; }
-.label { padding: var(--space-2) 10px var(--space-1); font-size: 11px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
-.separator { height: 1px; margin: 6px 4px; background: var(--divider); }
+.item[data-highlighted] {
+  background: var(--page);
+}
+.item[data-disabled] {
+  color: var(--ink-muted);
+  cursor: default;
+}
+.item svg {
+  flex: none;
+}
+.danger {
+  color: var(--raspberry-strong);
+  font-weight: 600;
+}
+.label {
+  padding: var(--space-2) 10px var(--space-1);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--divider);
+}

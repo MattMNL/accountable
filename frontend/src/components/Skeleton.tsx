@@ -22,7 +22,15 @@ export function Loading({ label = 'Loading', children }: { label?: string; child
   )
 }
 
-export function SkeletonBlock({ width = '100%', height = 16, radius }: { width?: CSSProperties['width']; height?: number; radius?: number }) {
+export function SkeletonBlock({
+  width = '100%',
+  height = 16,
+  radius,
+}: {
+  width?: CSSProperties['width']
+  height?: number
+  radius?: number
+}) {
   return <span className={styles.block} style={{ width, height, borderRadius: radius }} />
 }
 

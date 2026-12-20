@@ -185,7 +185,7 @@ test('the stage filter shows its counts and the deals at that stage', async ({ p
   await expect(rows(table(page, 'Deals')).filter({ hasText: late.organization_name }).first()).toContainText('Late')
 })
 
-test("deleting a deal deletes its activities, and keeps its organization and contact", async ({ page, request }) => {
+test('deleting a deal deletes its activities, and keeps its organization and contact', async ({ page, request }) => {
   const deals = await getJson<Deal[]>(request, '/api/deals')
   let chosen: { deal: Deal; activities: number } | undefined
   for (const deal of deals.filter((d) => d.main_contact_id)) {
@@ -218,11 +218,16 @@ test("deleting a deal deletes its activities, and keeps its organization and con
 })
 
 test("a deal's page links its organization and main contact, and its stage changes from the keyboard", async ({ page, request }) => {
-  const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.stage === 'qualified' && d.main_contact_id && !d.probability_by_hand)!
+  const deal = (await getJson<Deal[]>(request, '/api/deals')).find(
+    (d) => d.stage === 'qualified' && d.main_contact_id && !d.probability_by_hand,
+  )!
   await page.goto(`/deals/${deal.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(deal.name)
   const details = page.getByRole('region', { name: 'Details' })
-  await expect(details.getByRole('link', { name: deal.organization_name })).toHaveAttribute('href', `/organizations/${deal.organization_id}`)
+  await expect(details.getByRole('link', { name: deal.organization_name })).toHaveAttribute(
+    'href',
+    `/organizations/${deal.organization_id}`,
+  )
   await expect(details.getByRole('link', { name: deal.main_contact_name! })).toHaveAttribute('href', `/contacts/${deal.main_contact_id}`)
 
   const stages = page.getByRole('radiogroup', { name: 'Stage' })

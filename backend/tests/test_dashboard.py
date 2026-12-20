@@ -48,8 +48,15 @@ def test_won_this_month_and_last_month(client: TestClient) -> None:
 
 def test_follow_ups_at_the_edges_of_the_7_days(client: TestClient) -> None:
     contact = make_contact(client)
-    for due, done in [("2026-12-14", False), ("2026-12-01", False), ("2026-12-15", False), ("2026-12-22", False),
-                      ("2026-12-23", False), ("2026-12-13", True), ("2026-12-16", True)]:
+    for due, done in [
+        ("2026-12-14", False),
+        ("2026-12-01", False),
+        ("2026-12-15", False),
+        ("2026-12-22", False),
+        ("2026-12-23", False),
+        ("2026-12-13", True),
+        ("2026-12-16", True),
+    ]:
         make_activity(client, contact_id=contact["id"], follow_up_on=due, done=done)
     body = dashboard(client)
     assert (body["figures"]["follow_ups_overdue"], body["figures"]["follow_ups_due"]) == (2, 2)

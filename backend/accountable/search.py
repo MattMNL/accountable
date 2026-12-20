@@ -35,7 +35,13 @@ def search(conn: Connection, text: str) -> dict[str, list[dict[str, Any]]]:
     )
     whole_name = contacts.c.first_name + " " + func.coalesce(contacts.c.last_name, "")
     contact_rows = conn.execute(
-        select(contacts.c.id, contacts.c.first_name, contacts.c.last_name, contacts.c.email, organizations.c.name.label("org"))
+        select(
+            contacts.c.id,
+            contacts.c.first_name,
+            contacts.c.last_name,
+            contacts.c.email,
+            organizations.c.name.label("org"),
+        )
         .outerjoin(organizations, organizations.c.id == contacts.c.organization_id)
         .where(
             or_(
@@ -56,9 +62,7 @@ def search(conn: Connection, text: str) -> dict[str, list[dict[str, Any]]]:
         .limit(LIMIT)
     )
     return {
-        "organizations": [
-            {"kind": "organization", "id": r.id, "name": r.name, "detail": r.industry} for r in org_rows
-        ],
+        "organizations": [{"kind": "organization", "id": r.id, "name": r.name, "detail": r.industry} for r in org_rows],
         "contacts": [
             {
                 "kind": "contact",

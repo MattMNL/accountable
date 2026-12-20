@@ -122,10 +122,7 @@ test('the status filter shows its counts and the contacts with that status', asy
   const counts = Object.fromEntries(STATUSES.map((s) => [s.id, contacts.filter((c) => c.status === s.id).length]))
   await page.goto('/contacts')
   const filter = page.getByRole('group', { name: 'Filter by status' })
-  await expect(filter.getByRole('button')).toHaveText([
-    `All${contacts.length}`,
-    ...STATUSES.map((s) => `${s.name}${counts[s.id]}`),
-  ])
+  await expect(filter.getByRole('button')).toHaveText([`All${contacts.length}`, ...STATUSES.map((s) => `${s.name}${counts[s.id]}`)])
   await expect(filter.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true')
 
   for (const status of STATUSES) {
@@ -142,7 +139,7 @@ test('the status filter shows its counts and the contacts with that status', asy
   await expect(page.getByText('No contacts match "zzz".')).toBeVisible()
 })
 
-test("deleting a contact deletes the activities logged on them, and keeps their deals", async ({ page, request }) => {
+test('deleting a contact deletes the activities logged on them, and keeps their deals', async ({ page, request }) => {
   const contacts = await getJson<Contact[]>(request, '/api/contacts')
   let chosen: { contact: Detail; impact: Impact } | undefined
   for (const contact of contacts) {

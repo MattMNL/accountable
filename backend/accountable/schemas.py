@@ -86,10 +86,11 @@ def validation_errors(errors: Sequence[Any]) -> dict[str, str]:
 def _clean(value: Any, field: str) -> str | None:
     if value is None:
         return None
-    if not isinstance(value, str):
-        raise ValueError(message_for(field))
-    text = value.strip()
-    return text or None
+    if isinstance(value, str):
+        return value.strip() or None
+    # Not a TypeError: Pydantic turns a ValueError into a 422 with this message, and lets a
+    # TypeError escape as a 500.
+    raise ValueError(message_for(field))
 
 
 def required_text(limit: int) -> BeforeValidator:

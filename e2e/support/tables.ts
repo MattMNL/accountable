@@ -17,7 +17,9 @@ export function rows(tableLocator: Locator): Locator {
 }
 
 export async function columnTexts(tableLocator: Locator, index: number): Promise<string[]> {
-  const texts = await rows(tableLocator).locator(`td:nth-child(${index + 1})`).allInnerTexts()
+  const texts = await rows(tableLocator)
+    .locator(`td:nth-child(${index + 1})`)
+    .allInnerTexts()
   return texts.map((text) => text.replace(/\bLate\b/, '').trim())
 }
 
@@ -48,7 +50,11 @@ function compare(kind: ColumnKind, a: string, b: string): number {
 /** Empty cells come last both ways; the rest are in order. */
 export function expectOrdered(texts: string[], kind: ColumnKind, desc: boolean, what: string) {
   const firstEmpty = texts.findIndex((text) => text === '')
-  if (firstEmpty >= 0) expect(texts.slice(firstEmpty).every((text) => text === ''), `${what}: empty cells come last`).toBe(true)
+  if (firstEmpty >= 0)
+    expect(
+      texts.slice(firstEmpty).every((text) => text === ''),
+      `${what}: empty cells come last`,
+    ).toBe(true)
   const filled = firstEmpty >= 0 ? texts.slice(0, firstEmpty) : texts
   for (let i = 1; i < filled.length; i++) {
     const order = compare(kind, filled[i - 1]!, filled[i]!)

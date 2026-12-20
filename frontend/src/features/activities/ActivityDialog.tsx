@@ -17,7 +17,11 @@ type Props = { entry: TimelineEntry | null; onOpenChange: (open: boolean) => voi
 /** Edits a logged activity. It stays on the contact or deal it was logged on (Decision 7). */
 export function ActivityDialog({ entry, onOpenChange }: Props) {
   return (
-    <Dialog open={entry !== null} onOpenChange={onOpenChange} title={entry?.type ? `Edit ${activityTypeName(entry.type).toLowerCase()}` : 'Edit activity'}>
+    <Dialog
+      open={entry !== null}
+      onOpenChange={onOpenChange}
+      title={entry?.type ? `Edit ${activityTypeName(entry.type).toLowerCase()}` : 'Edit activity'}
+    >
       {entry ? <EditFields entry={entry} onDone={() => onOpenChange(false)} /> : null}
     </Dialog>
   )

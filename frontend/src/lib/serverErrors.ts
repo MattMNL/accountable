@@ -1,4 +1,4 @@
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
+import type { FieldValues, Path, UseFormSetError, UseFormSetFocus } from 'react-hook-form'
 import { ApiError, errorMessage } from '../api/client'
 import type { Duplicate } from '../api/types'
 
@@ -13,7 +13,7 @@ export type SaveProblem = {
  * `fields` lists the form's fields in the order they appear. */
 export function showServerErrors<T extends FieldValues>(
   error: unknown,
-  form: Pick<UseFormReturn<T, any, any>, 'setError' | 'setFocus'>,
+  form: { setError: UseFormSetError<T>; setFocus: UseFormSetFocus<T> },
   fields: readonly Path<T>[],
 ): SaveProblem {
   if (!(error instanceof ApiError) || error.serverDown) return { general: errorMessage(error), duplicate: null }

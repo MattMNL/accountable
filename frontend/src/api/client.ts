@@ -58,9 +58,7 @@ async function readError(response: Response): Promise<ApiError> {
   const body: unknown = isJson(response) ? await response.json().catch(() => null) : null
   const data = (body ?? {}) as { errors?: Record<string, string>; duplicate?: Duplicate; detail?: unknown }
   const errors = data.errors ?? {}
-  const message =
-    Object.values(errors)[0] ??
-    (typeof data.detail === 'string' ? data.detail : `The server replied ${response.status}.`)
+  const message = Object.values(errors)[0] ?? (typeof data.detail === 'string' ? data.detail : `The server replied ${response.status}.`)
   return new ApiError(response.status, message, { errors, duplicate: data.duplicate })
 }
 

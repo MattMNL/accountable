@@ -24,10 +24,19 @@
   color: var(--on-strong);
   box-shadow: var(--shadow-menu);
 }
-.toast svg { flex: none; }
-.success svg.mark { color: var(--primary); }
-.error { background: var(--raspberry-strong); }
-.title { flex: 1; font-weight: 500; }
+.toast svg {
+  flex: none;
+}
+.success svg.mark {
+  color: var(--primary);
+}
+.error {
+  background: var(--raspberry-strong);
+}
+.title {
+  flex: 1;
+  font-weight: 500;
+}
 .close {
   display: inline-flex;
   align-items: center;
@@ -39,12 +48,29 @@
   background: transparent;
   color: inherit;
 }
-.close:hover { background: rgba(255, 255, 255, 0.14); }
-.toast :focus-visible { outline-color: var(--focus-ring-on-dark); }
+.close:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.toast :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .toast[data-state='open'] { animation: slide 160ms ease-out; }
-  .toast[data-state='closed'] { animation: hide 120ms ease-in forwards; }
+  .toast[data-state='open'] {
+    animation: slide 160ms ease-out;
+  }
+  .toast[data-state='closed'] {
+    animation: hide 120ms ease-in forwards;
+  }
 }
-@keyframes slide { from { opacity: 0; transform: translateY(8px); } }
-@keyframes hide { to { opacity: 0; } }
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes hide {
+  to {
+    opacity: 0;
+  }
+}

@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-# Set before anything opens a database: db.py then refuses any path outside a temp folder.
-os.environ["ACCOUNTABLE_TESTING"] = "1"
+from accountable import clock, db
+from accountable.main import app
 
-from accountable import clock, db  # noqa: E402
-from accountable.main import app  # noqa: E402
+# Set before anything opens a database, which db.py does on first use, not on import. While
+# it's set, db.py refuses any database path outside a temporary folder.
+os.environ["ACCOUNTABLE_TESTING"] = "1"
 
 TODAY = date(2026, 12, 15)
 

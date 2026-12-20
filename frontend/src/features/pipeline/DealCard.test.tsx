@@ -64,7 +64,7 @@ describe('DealCard', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/deals/7')
   })
 
-  it("keeps the ⋯ button beside the link, not inside it", () => {
+  it('keeps the ⋯ button beside the link, not inside it', () => {
     renderBoard()
     const link = screen.getByRole('link', { name: 'Northwind renewal' })
     const button = screen.getByRole('button', { name: 'Actions for Northwind renewal' })

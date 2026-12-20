@@ -1,0 +1,100 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Organization } from '../../api/types'
+import { serveApi } from '../../test/fetch'
+import { giveElementsHeight } from '../../test/layout'
+import { makeOrganization } from '../../test/records'
+import { renderWithProviders } from '../../test/render'
+import { OrganizationsPage } from './OrganizationsPage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const ORGANIZATIONS: Organization[] = [
+  makeOrganization({ id: 1, name: 'Halcyon Bank', website: 'https://www.halcyonbank.example/', open_value: 48_500 }),
+  makeOrganization({
+    id: 2,
+    name: 'Atlas Freight',
+    website: null,
+    industry: 'Logistics',
+    contact_count: 0,
+    open_deal_count: 0,
+    open_value: 0,
+  }),
+]
+
+function serveOrganizations(organizations: Organization[] = ORGANIZATIONS) {
+  return serveApi((url) => {
+    if (url === '/api/organizations') return { body: organizations }
+    if (url.endsWith('/delete-impact')) return { body: { deals: 0, activities: 0, contacts: 0 } }
+    return undefined
+  })
+}
+
+function names(): string[] {
+  const table = screen.getByRole('table', { name: 'Organizations' })
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0]?.textContent ?? '')
+}
+
+describe('OrganizationsPage', () => {
+  giveElementsHeight()
+
+  it('lists the organizations by name, with their count, websites and open value', async () => {
+    serveOrganizations()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    expect(await screen.findByRole('table', { name: 'Organizations' })).toBeInTheDocument()
+    expect(screen.getByText('2 organizations')).toBeInTheDocument()
+    expect(names()).toEqual(['Atlas Freight', 'Halcyon Bank'])
+    expect(screen.getByRole('link', { name: 'Halcyon Bank' })).toHaveAttribute('href', '/organizations/1')
+    expect(screen.getByRole('link', { name: 'www.halcyonbank.example' })).toHaveAttribute('href', 'https://www.halcyonbank.example/')
+    expect(within(screen.getByRole('row', { name: /Halcyon Bank/ })).getByText('$48,500')).toBeInTheDocument()
+  })
+
+  it('finds organizations by their website', async () => {
+    serveOrganizations()
+    const user = userEvent.setup()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    await screen.findByRole('table', { name: 'Organizations' })
+    await user.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'halcyonbank')
+    expect(names()).toEqual(['Halcyon Bank'])
+  })
+
+  it('opens the form to add an organization, or to edit one from its row', async () => {
+    serveOrganizations()
+    const user = userEvent.setup()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    await screen.findByRole('table', { name: 'Organizations' })
+    await user.click(screen.getByRole('button', { name: 'Add organization' }))
+    expect(screen.getByRole('dialog', { name: 'Add organization' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit Atlas Freight' }))
+    expect(screen.getByRole('dialog', { name: 'Edit Atlas Freight' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Atlas Freight')
+  })
+
+  it('asks before deleting an organization from its row', async () => {
+    serveOrganizations()
+    const user = userEvent.setup()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    await screen.findByRole('table', { name: 'Organizations' })
+    await user.click(screen.getByRole('button', { name: 'Delete Halcyon Bank' }))
+    expect(screen.getByRole('alertdialog', { name: 'Delete Halcyon Bank?' })).toBeInTheDocument()
+  })
+
+  it('offers to add the first organization when there are none', async () => {
+    serveOrganizations([])
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    expect(await screen.findByText('No organizations yet.')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Add organization' })).toHaveLength(2)
+  })
+
+  it('says why when the organizations couldn’t be loaded', async () => {
+    serveApi(() => ({ status: 500, body: { detail: 'The database is busy.' } }))
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    expect(await screen.findByText("Couldn't load the organizations. The database is busy.")).toBeInTheDocument()
+  })
+})

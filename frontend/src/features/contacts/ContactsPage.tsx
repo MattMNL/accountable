@@ -23,7 +23,14 @@ import { ContactForm } from './ContactForm'
 const STATUS_ORDER = STATUSES.map((s) => s.id)
 
 const COLUMNS: ColumnSpec<Contact>[] = [
-  { id: 'name', header: 'Name', kind: 'text', value: (c) => c.name, cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>, width: '19%' },
+  {
+    id: 'name',
+    header: 'Name',
+    kind: 'text',
+    value: (c) => c.name,
+    cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
+    width: '19%',
+  },
   {
     id: 'organization',
     header: 'Organization',
@@ -52,7 +59,12 @@ const NONE: Contact[] = []
 
 export function ContactsPage() {
   const contacts = useContacts()
-  const table = useTableParams<StatusFilter>({ columns: COLUMN_IDS, defaultSort: DEFAULT_SORT, filters: STATUS_FILTERS, defaultFilter: 'all' })
+  const table = useTableParams<StatusFilter>({
+    columns: COLUMN_IDS,
+    defaultSort: DEFAULT_SORT,
+    filters: STATUS_FILTERS,
+    defaultFilter: 'all',
+  })
   const [editing, setEditing] = useState<Contact | 'new' | null>(null)
   const remove = useDeleteRecord('contact')
   const all = contacts.data ?? NONE
@@ -94,7 +106,11 @@ export function ContactsPage() {
           empty={<EmptyState message="No contacts yet.">{add}</EmptyState>}
         />
       )}
-      <ContactForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} contact={editing && editing !== 'new' ? editing : undefined} />
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        contact={editing && editing !== 'new' ? editing : undefined}
+      />
       {remove.dialog}
     </div>
   )

@@ -49,7 +49,10 @@ async function saved(page: Page, act: () => Promise<void>) {
 }
 
 function figure(page: Page, label: string) {
-  return page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
+  return page
+    .locator('dl > div')
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .locator('dd')
 }
 
 test('the board shows six columns, the totals and each card as PIPE-7 says', async ({ page, request }) => {
@@ -81,7 +84,13 @@ test('the board shows six columns, the totals and each card as PIPE-7 says', asy
   await expect(card(page, nobody.id)).toContainText('No main contact')
   const plain = all.find((deal) => deal.main_contact_name && !deal.is_late && !deal.probability_by_hand)!
   const plainCard = card(page, plain.id)
-  for (const text of [formatMoney(plain.value), plain.name, plain.organization_name, plain.main_contact_name!, formatDate(plain.close_date)]) {
+  for (const text of [
+    formatMoney(plain.value),
+    plain.name,
+    plain.organization_name,
+    plain.main_contact_name!,
+    formatDate(plain.close_date),
+  ]) {
     await expect(plainCard).toContainText(text)
   }
   await expect(plainCard).not.toContainText('Late')
@@ -92,7 +101,10 @@ test('Won and Lost show only the deals closed in the last 30 days', async ({ pag
   const deals = await getJson<Deal[]>(request, '/api/deals')
   const since = addDaysISO(todayISO(), -29)
   await openBoard(page)
-  for (const [stage, name] of [['won', 'Won'], ['lost', 'Lost']] as const) {
+  for (const [stage, name] of [
+    ['won', 'Won'],
+    ['lost', 'Lost'],
+  ] as const) {
     const recent = deals.filter((deal) => deal.stage === stage && deal.close_date >= since && deal.close_date <= todayISO())
     const older = deals.filter((deal) => deal.stage === stage && deal.close_date < since)
     expect(older.length, `the sample data has older ${name} deals`).toBeGreaterThan(0)
@@ -120,7 +132,7 @@ test('dragging a card to another column changes its stage and probability, and t
   await expect(row.getByRole('cell').nth(5)).toHaveText('50%')
 })
 
-test('dropping on Won sets today\'s close date, and moving it back keeps that date (DEAL-3)', async ({ page, request }) => {
+test("dropping on Won sets today's close date, and moving it back keeps that date (DEAL-3)", async ({ page, request }) => {
   const pipeline = await board(request)
   const deal = cards(pipeline, 'negotiation').find((d) => d.close_date !== todayISO())!
   const won = ids(cards(pipeline, 'won'))
@@ -131,15 +143,24 @@ test('dropping on Won sets today\'s close date, and moving it back keeps that da
   await expect(card(page, deal.id)).toContainText(formatDate(todayISO()))
   expect(await getJson<Deal>(request, `/api/deals/${deal.id}`)).toMatchObject({ stage: 'won', probability: 100, close_date: todayISO() })
 
-  await card(page, deal.id).getByRole('button', { name: `Actions for ${deal.name}` }).click()
+  await card(page, deal.id)
+    .getByRole('button', { name: `Actions for ${deal.name}` })
+    .click()
   await saved(page, () => page.getByRole('menuitem', { name: 'Proposal' }).click())
-  expect(await getJson<Deal>(request, `/api/deals/${deal.id}`)).toMatchObject({ stage: 'proposal', probability: 50, close_date: todayISO() })
+  expect(await getJson<Deal>(request, `/api/deals/${deal.id}`)).toMatchObject({
+    stage: 'proposal',
+    probability: 50,
+    close_date: todayISO(),
+  })
 })
 
 test.describe('in a window tall enough to show a whole column', () => {
   test.use({ viewport: { width: 1440, height: 1800 } })
 
-  test('a card dropped higher, lower or last in its column, or between two cards in another, stays there after a refresh', async ({ page, request }) => {
+  test('a card dropped higher, lower or last in its column, or between two cards in another, stays there after a refresh', async ({
+    page,
+    request,
+  }) => {
     const pipeline = await board(request)
     const start = ids(cards(pipeline, 'new'))
     const qualified = ids(cards(pipeline, 'qualified'))
@@ -175,6 +196,70 @@ test.describe('in a window tall enough to show a whole column', () => {
     expect(ids(cards(again, 'new'))).toEqual(order)
     expect(ids(cards(again, 'qualified'))).toEqual(intoQualified)
   })
+
+  test('the arrow keys move a card into an empty column, from either side', async ({ page, request }) => {
+    // Empty Qualified: its deals go to Proposal.
+    for (const deal of cards(await board(request), 'qualified')) {
+      const moved = await request.post(`/api/deals/${deal.id}/move`, { data: { stage: 'proposal' } })
+      expect(moved.ok()).toBe(true)
+    }
+    const pipeline = await board(request)
+    const fromNew = cards(pipeline, 'new')[0]!
+    const fromProposal = cards(pipeline, 'proposal')[0]!
+    const said = dragAnnouncement(page)
+    await openBoard(page)
+    await expect.poll(() => cardIds(page, 'Qualified')).toEqual([])
+
+    await pickUpAndMove(page, fromNew.id, ['ArrowRight'])
+    await expect(said).toHaveText('Qualified, position 1 of 1.')
+    await page.keyboard.press('Escape')
+
+    await pickUpAndMove(page, fromProposal.id, ['ArrowLeft'])
+    await expect(said).toHaveText('Qualified, position 1 of 1.')
+    await saved(page, () => page.keyboard.press('Space'))
+    await expect.poll(() => cardIds(page, 'Qualified')).toEqual([fromProposal.id])
+    expect(await getJson<Deal>(request, `/api/deals/${fromProposal.id}`)).toMatchObject({ stage: 'qualified' })
+  })
+})
+
+type PressWatch = { reached: boolean[]; done: boolean }
+
+/** From the next time the pointer lets go until a second later, notes on every frame whether a press
+ * on the deal's card would reach the card, or something drawn over it. Returns a way to read them. */
+async function watchPresses(page: Page, dealId: number): Promise<() => Promise<boolean[]>> {
+  await page.evaluate((id) => {
+    const watch: PressWatch = { reached: [], done: false }
+    Object.assign(window, { pressWatch: watch })
+    document.addEventListener(
+      'pointerup',
+      () => {
+        const end = performance.now() + 1000
+        const frame = () => {
+          const slot = document.querySelector(`a[data-deal="${id}"]`)?.closest('li')
+          const box = slot?.getBoundingClientRect()
+          if (slot && box) watch.reached.push(slot.contains(document.elementFromPoint(box.left + 40, box.top + 12)))
+          if (performance.now() < end) requestAnimationFrame(frame)
+          else watch.done = true
+        }
+        requestAnimationFrame(frame)
+      },
+      { once: true },
+    )
+  }, dealId)
+  return async () => {
+    await page.waitForFunction(() => (window as unknown as { pressWatch: PressWatch }).pressWatch.done)
+    return page.evaluate(() => (window as unknown as { pressWatch: PressWatch }).pressWatch.reached)
+  }
+}
+
+test('a dropped card can be pressed and picked up again at once, while it still glides into place', async ({ page, request }) => {
+  const [a, , c] = ids(cards(await board(request), 'new')) as [number, number, number]
+  await openBoard(page)
+  const presses = await watchPresses(page, c)
+  await saved(page, () => dragCard(page, card(page, c), card(page, a)))
+  const reached = await presses()
+  expect(reached.length).toBeGreaterThan(0)
+  expect(reached).not.toContain(false)
 })
 
 test('Space, the arrow keys and Space move a card, Escape cancels, and a screen reader hears where it is', async ({ page, request }) => {
@@ -222,7 +307,9 @@ test('"Move to" in a card\'s menu moves it to the top of that stage', async ({ p
   const negotiation = ids(cards(pipeline, 'negotiation'))
   await openBoard(page)
 
-  await card(page, deal.id).getByRole('button', { name: `Actions for ${deal.name}` }).click()
+  await card(page, deal.id)
+    .getByRole('button', { name: `Actions for ${deal.name}` })
+    .click()
   const menu = page.getByRole('menu', { name: `Actions for ${deal.name}` })
   await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'New', 'Proposal', 'Negotiation', 'Won', 'Lost', 'Delete deal'])
   await saved(page, () => menu.getByRole('menuitem', { name: 'Negotiation' }).click())
@@ -246,7 +333,9 @@ test('the totals change before the server answers', async ({ page, request }) =>
     await route.continue()
   })
   await openBoard(page)
-  await card(page, deal.id).getByRole('button', { name: `Actions for ${deal.name}` }).click()
+  await card(page, deal.id)
+    .getByRole('button', { name: `Actions for ${deal.name}` })
+    .click()
   await page.getByRole('menuitem', { name: 'Proposal' }).click()
 
   await expect(figure(page, 'Expected revenue')).toHaveText(formatMoney(expected))

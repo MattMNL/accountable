@@ -7,5 +7,13 @@
   padding: var(--space-8) var(--space-6);
   text-align: center;
 }
-.compact { align-items: flex-start; padding: var(--space-2) 0; text-align: left; }
-.message { font: var(--text-accent); color: var(--ink-muted); overflow-wrap: anywhere; }
+.compact {
+  align-items: flex-start;
+  padding: var(--space-2) 0;
+  text-align: left;
+}
+.message {
+  font: var(--text-accent);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}

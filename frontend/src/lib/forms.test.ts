@@ -1,6 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { email, normalizeWebsite, optionalDate, optionalText, readWhole, requiredText, tooLong, website, wholeNumber } from './forms'
+import {
+  email,
+  normalizeWebsite,
+  optionalChoice,
+  optionalDate,
+  optionalId,
+  optionalText,
+  readWhole,
+  requiredChoice,
+  requiredText,
+  tooLong,
+  website,
+  wholeNumber,
+} from './forms'
 
 function message(result: { success: boolean; error?: { issues: { message: string }[] } }): string | undefined {
   return result.success ? undefined : result.error?.issues[0]?.message
@@ -48,5 +61,24 @@ describe('the shared form checks', () => {
     expect(optionalDate.parse('')).toBeNull()
     expect(optionalDate.parse('2026-12-15')).toBe('2026-12-15')
     expect(message(optionalDate.safeParse('15/12/2026'))).toBe('Enter a date.')
+  })
+
+  it('refuses a website the browser cannot read as an address', () => {
+    expect(normalizeWebsite('https://[halcyon.example')).toBeNull()
+  })
+
+  it('takes one from a list, or nothing where nothing is allowed', () => {
+    const industry = optionalChoice(['Healthcare', 'Retail'])
+    expect(industry.parse('Healthcare')).toBe('Healthcare')
+    expect(industry.parse('')).toBeNull()
+    expect(message(industry.safeParse('Mining'))).toBe('Choose one from the list.')
+    const stage = requiredChoice(['new', 'won'] as const)
+    expect(stage.parse('won')).toBe('won')
+    expect(message(stage.safeParse(''))).toBe('Choose one from the list.')
+  })
+
+  it('reads a chosen record as its id, or null for none', () => {
+    expect(optionalId.parse('12')).toBe(12)
+    expect(optionalId.parse('')).toBeNull()
   })
 })

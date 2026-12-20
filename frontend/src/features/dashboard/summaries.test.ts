@@ -25,11 +25,16 @@ const NONE = year(Array(12).fill(0))
 
 describe('chart summaries', () => {
   it('says how far revenue ranged, naming the first lowest and highest months', () => {
-    const months = year([33_000, 18_000, 57_000, 41_000, 30_000, 88_000, 12_000, 65_000, 72_000, 47_000, 80_000, 91_000], [2, 1, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3])
+    const months = year(
+      [33_000, 18_000, 57_000, 41_000, 30_000, 88_000, 12_000, 65_000, 72_000, 47_000, 80_000, 91_000],
+      [2, 1, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3],
+    )
     expect(revenueSummary(months)).toBe('22 deals won. Revenue ranged from $12,000 in July to $91,000 in December.')
     expect(revenueSummary(NONE)).toBe('Nothing won in the last 12 months.')
     expect(revenueSummary(year(Array(12).fill(5_000)))).toBe('12 deals won. Revenue was $5,000 in every month.')
-    expect(revenueSummary(year([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10_000]))).toBe('1 deal won. Revenue ranged from $0 in January to $10,000 in December.')
+    expect(revenueSummary(year([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10_000]))).toBe(
+      '1 deal won. Revenue ranged from $0 in January to $10,000 in December.',
+    )
   })
 
   it('names the busiest months for deals won', () => {
@@ -88,7 +93,12 @@ describe('chart summaries', () => {
 
 describe("won this month's comparison (Decision 20)", () => {
   it('says up or down on last month, by how much', () => {
-    expect(wonComparison(91_000, 80_000, 'November')).toMatchObject({ direction: 'up', lead: 'Up 14%', tail: 'on November', text: 'Up 14% on November' })
+    expect(wonComparison(91_000, 80_000, 'November')).toMatchObject({
+      direction: 'up',
+      lead: 'Up 14%',
+      tail: 'on November',
+      text: 'Up 14% on November',
+    })
     expect(wonComparison(70_400, 80_000, 'November').text).toBe('Down 12% on November')
     expect(wonComparison(0, 80_000, 'November').text).toBe('Down 100% on November')
     expect(wonComparison(160_000, 80_000, 'November').text).toBe('Up 100% on November')

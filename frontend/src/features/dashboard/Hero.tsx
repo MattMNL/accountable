@@ -37,7 +37,11 @@ function ComparisonText({ comparison }: { comparison: Comparison }) {
 export function Hero({ data, counts }: { data: Dashboard; counts: FollowUpCounts }) {
   const figures = data.figures
   const lastMonth = data.months[data.months.length - 2]
-  const comparison = wonComparison(figures.won_this_month_value, figures.won_last_month_value, lastMonth ? formatMonth(lastMonth.month, 'long') : 'last month')
+  const comparison = wonComparison(
+    figures.won_this_month_value,
+    figures.won_last_month_value,
+    lastMonth ? formatMonth(lastMonth.month, 'long') : 'last month',
+  )
   return (
     <section className={styles.hero} aria-label="Key figures and revenue won">
       <dl className={styles.figures}>

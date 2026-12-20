@@ -23,8 +23,18 @@ export function Funnel({ funnel, className }: { funnel: FunnelStep[]; className?
       table={
         <MiniTable
           caption="Funnel, deals added in the last 12 months"
-          columns={[{ header: 'Stage reached' }, { header: 'Deals', numeric: true }, { header: 'Value', numeric: true }, { header: 'Carried on', numeric: true }]}
-          rows={funnel.map((step) => [stageName(step.stage), formatNumber(step.count), formatMoney(step.value), step.carried === null ? '' : `${step.carried}%`])}
+          columns={[
+            { header: 'Stage reached' },
+            { header: 'Deals', numeric: true },
+            { header: 'Value', numeric: true },
+            { header: 'Carried on', numeric: true },
+          ]}
+          rows={funnel.map((step) => [
+            stageName(step.stage),
+            formatNumber(step.count),
+            formatMoney(step.value),
+            step.carried === null ? '' : `${step.carried}%`,
+          ])}
         />
       }
     />
@@ -43,7 +53,8 @@ function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
     <div className={styles.funnel} role="group" aria-label={`Funnel of value reaching each stage. ${summary}`} {...chartProps}>
       {funnel.map((step, index) => {
         const width = share(step.value, largest)
-        const above = index > 0 ? share(funnel[index - 1]!.value, largest) : 0
+        const previous = funnel[index - 1]
+        const above = previous ? share(previous.value, largest) : 0
         return (
           <Fragment key={step.stage}>
             {index > 0 ? (
@@ -51,7 +62,9 @@ function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
                 <div
                   className={styles.bandShape}
                   aria-hidden="true"
-                  style={{ clipPath: `polygon(${50 - above / 2}% 0, ${50 + above / 2}% 0, ${50 + width / 2}% 100%, ${50 - width / 2}% 100%)` }}
+                  style={{
+                    clipPath: `polygon(${50 - above / 2}% 0, ${50 + above / 2}% 0, ${50 + width / 2}% 100%, ${50 - width / 2}% 100%)`,
+                  }}
                 />
                 {step.carried !== null ? (
                   <p className={styles.bandText}>

@@ -27,12 +27,18 @@ const sum = (deals: Deal[]) => deals.reduce((total, d) => total + d.value, 0)
 async function allEntries(request: APIRequestContext): Promise<Entry[]> {
   const organizations = await getJson<Organization[]>(request, '/api/organizations')
   const contacts = await getJson<Contact[]>(request, '/api/contacts')
-  const sources = [...organizations.map((o) => `/api/organizations/${o.id}`), ...contacts.filter((c) => !c.organization_id).map((c) => `/api/contacts/${c.id}`)]
+  const sources = [
+    ...organizations.map((o) => `/api/organizations/${o.id}`),
+    ...contacts.filter((c) => !c.organization_id).map((c) => `/api/contacts/${c.id}`),
+  ]
   const entries = new Map<string, Entry>()
   for (const source of sources) {
     let before: string | null = null
     do {
-      const page: TimelinePage = await getJson<TimelinePage>(request, `${source}/timeline?limit=200${before ? `&before=${encodeURIComponent(before)}` : ''}`)
+      const page: TimelinePage = await getJson<TimelinePage>(
+        request,
+        `${source}/timeline?limit=200${before ? `&before=${encodeURIComponent(before)}` : ''}`,
+      )
       for (const entry of page.entries) entries.set(entry.key, entry)
       before = page.next_before
     } while (before)
@@ -54,7 +60,9 @@ function hero(page: Page) {
 
 /** One of the hero's four figures: its value and the line under it. */
 function figure(page: Page, label: string) {
-  const box = hero(page).locator('dl > div').filter({ has: page.locator('dt', { hasText: label }) })
+  const box = hero(page)
+    .locator('dl > div')
+    .filter({ has: page.locator('dt', { hasText: label }) })
   return { value: box.locator('dd').first(), foot: box.locator('dd').nth(1) }
 }
 
@@ -124,7 +132,9 @@ test('every figure matches the records it comes from, and both charts cover 12 m
   const stageRows = page.getByRole('table', { name: 'Open pipeline by stage' }).locator('tbody tr')
   for (const [i, stage] of OPEN.entries()) {
     const inStage = open.filter((d) => d.stage === stage)
-    await expect(stageRows.nth(i)).toHaveText([NAMES[stage], String(inStage.length), formatMoney(sum(inStage)), formatMoney(expected(inStage))].join(''))
+    await expect(stageRows.nth(i)).toHaveText(
+      [NAMES[stage], String(inStage.length), formatMoney(sum(inStage)), formatMoney(expected(inStage))].join(''),
+    )
   }
   const late = open.filter((d) => d.close_date < today).length
   await expect(stages).toContainText(`${count(late, 'deal')} past their close date`)
@@ -153,7 +163,10 @@ test('every figure matches the records it comes from, and both charts cover 12 m
 test('follow-ups are soonest first, with overdue ones marked', async ({ page, request }) => {
   const today = todayISO()
   const followUps = followUpsOf(await allEntries(request), today)
-  expect(followUps.some((f) => f.follow_up_on! < today), 'the sample data has overdue follow-ups').toBe(true)
+  expect(
+    followUps.some((f) => f.follow_up_on! < today),
+    'the sample data has overdue follow-ups',
+  ).toBe(true)
 
   await page.goto('/')
   const rows = followUpList(page)
@@ -194,7 +207,10 @@ test('marking a deal won and adding a follow-up change the figures', async ({ pa
   await expect(followUpRow(page, 'Call to agree the rollout plan')).toBeVisible()
 })
 
-test('a new follow-up shows until it is marked done, Undo brings it back, and one marked done on a timeline leaves the dashboard', async ({ page, request }) => {
+test('a new follow-up shows until it is marked done, Undo brings it back, and one marked done on a timeline leaves the dashboard', async ({
+  page,
+  request,
+}) => {
   const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.stage === 'proposal')!
   const soon = addDaysISO(todayISO(), 1)
   await logFollowUp(page, `/deals/${deal.id}`, 'Send the signed proposal back', soon)
@@ -242,7 +258,11 @@ test('each chart can be shown as a table, and back', async ({ page }) => {
     { panel: hero(page), table: 'Revenue won per month', rows: 12 },
     { panel: page.getByRole('region', { name: 'Open pipeline by stage' }), table: 'Open pipeline by stage', rows: 4 },
     { panel: page.getByRole('region', { name: 'Deals won, last 12 months' }), table: 'Deals won per month', rows: 12 },
-    { panel: page.getByRole('region', { name: 'Funnel, deals added in the last 12 months' }), table: 'Funnel, deals added in the last 12 months', rows: 5 },
+    {
+      panel: page.getByRole('region', { name: 'Funnel, deals added in the last 12 months' }),
+      table: 'Funnel, deals added in the last 12 months',
+      rows: 5,
+    },
   ]
   await expect(page.getByRole('button', { name: 'Show as table' })).toHaveCount(charts.length)
   for (const chart of charts) {

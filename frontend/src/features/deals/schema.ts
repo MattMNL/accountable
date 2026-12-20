@@ -26,7 +26,8 @@ export const dealSchema = z
   })
   .transform((deal) => ({
     ...deal,
-    probability: CLOSED_STAGES.includes(deal.stage) || deal.probability.trim() === '' ? null : readWhole(deal.probability.replace(/%$/, '')),
+    probability:
+      CLOSED_STAGES.includes(deal.stage) || deal.probability.trim() === '' ? null : readWhole(deal.probability.replace(/%$/, '')),
   }))
 
 export type DealInput = z.input<typeof dealSchema>
@@ -42,18 +43,31 @@ export function defaultCloseDate(stage: StageId, today = todayISO()): string {
   return CLOSED_STAGES.includes(stage) ? today : addDaysISO(today, 30)
 }
 
+/** The form's starting values: the deal's own, or those of a new deal, which can start at an
+ * organization, a main contact or a stage, such as a pipeline column's. */
 export function dealDefaults(deal?: Deal, defaults: DealDefaults = {}): DealInput {
-  const stage = deal?.stage ?? defaults.stage ?? 'new'
-  const organization = deal?.organization_id ?? defaults.organization_id
-  const contact = deal ? deal.main_contact_id : defaults.main_contact_id
+  if (deal) return dealValues(deal)
+  const stage = defaults.stage ?? 'new'
   return {
-    name: deal?.name ?? '',
-    organization_id: organization ? String(organization) : '',
-    main_contact_id: contact ? String(contact) : '',
+    name: '',
+    organization_id: defaults.organization_id ? String(defaults.organization_id) : '',
+    main_contact_id: defaults.main_contact_id ? String(defaults.main_contact_id) : '',
     stage,
-    value: deal ? String(deal.value) : '',
-    probability: deal?.probability_by_hand ? String(deal.probability) : '',
-    close_date: deal?.close_date ?? defaultCloseDate(stage),
+    value: '',
+    probability: '',
+    close_date: defaultCloseDate(stage),
+  }
+}
+
+function dealValues(deal: Deal): DealInput {
+  return {
+    name: deal.name,
+    organization_id: String(deal.organization_id),
+    main_contact_id: deal.main_contact_id ? String(deal.main_contact_id) : '',
+    stage: deal.stage,
+    value: String(deal.value),
+    probability: deal.probability_by_hand ? String(deal.probability) : '',
+    close_date: deal.close_date,
   }
 }
 

@@ -8,6 +8,7 @@ describe('niceScale', () => {
     expect(niceScale(126_500, 4)).toEqual({ top: 150_000, ticks: [0, 50_000, 100_000, 150_000] })
     expect(niceScale(1_000, 4)).toEqual({ top: 1_000, ticks: [0, 250, 500, 750, 1_000] })
     expect(niceScale(100_000, 4).ticks).toEqual([0, 25_000, 50_000, 75_000, 100_000])
+    expect(niceScale(30, 4).ticks).toEqual([0, 10, 20, 30])
   })
 
   test('steps counts in whole numbers', () => {

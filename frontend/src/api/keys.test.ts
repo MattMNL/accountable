@@ -37,6 +37,16 @@ describe('refreshAfterChange', () => {
     stopList()
   })
 
+  it("drops a deleted record's queries at once when nothing shows them", async () => {
+    const client = new QueryClient()
+    client.setQueryData(keys.contact(12), { id: 12 })
+    client.setQueryData(keys.timeline('contact', 12), { entries: [] })
+    await refreshAfterChange(client, 'contact', { removed: { kind: 'contact', id: 12 } })
+    const cache = client.getQueryCache()
+    expect(cache.find({ queryKey: keys.contact(12) })).toBeUndefined()
+    expect(cache.find({ queryKey: keys.timeline('contact', 12) })).toBeUndefined()
+  })
+
   it('refreshes only timelines, delete counts and the dashboard after an activity changes', async () => {
     const client = new QueryClient()
     const timeline = vi.fn(async () => ({ entries: [] }))

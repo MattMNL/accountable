@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from tests.helpers import make_activity, make_contact, make_deal, make_org, move, ok
 
 
-def timeline(client: TestClient, kind: str, record_id: int, **params: object) -> dict:
+def timeline(client: TestClient, kind: str, record_id: int, **params: str | int) -> dict:
     return ok(client.get(f"/api/{kind}/{record_id}/timeline", params=params))
 
 
