@@ -1,11 +1,11 @@
-// Accessibility (SC8, A11Y-1 to A11Y-6): axe on every page and the states that matter, the
-// focus visible on every control, the main tasks done with the keyboard alone, dialogs that keep
-// the focus, and a word or an icon wherever a colour carries meaning.
+// Accessibility (SC8, A11Y-1 to A11Y-6): axe on every page and the states that matter, and the
+// focus visible on every control, in light and dark mode; the main tasks done with the keyboard
+// alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning.
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
-import { expect, reseed, test, toast } from './support/fixtures'
+import { expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
 
 test.beforeAll(() => reseed())
 
@@ -56,66 +56,6 @@ async function tabTo(page: Page, target: Locator, most = 80) {
   throw new Error(`Tab never reached ${target}`)
 }
 
-test('axe finds no WCAG AA problems on any page', async ({ page, request }) => {
-  const { organization, contact, deal } = await records(request)
-  const pages: [string, string][] = [
-    ['/', 'Recent activity'],
-    ['/pipeline', 'Pipeline'],
-    ['/deals', 'Deals'],
-    ['/contacts', 'Contacts'],
-    ['/organizations', 'Organizations'],
-    [`/organizations/${organization.id}`, organization.name],
-    [`/contacts/${contact.id}`, contact.name],
-    [`/deals/${deal.id}`, deal.name],
-  ]
-  for (const [path, heading] of pages) {
-    await page.goto(path)
-    await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
-    await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
-    await expectNoAxeProblems(page, path)
-  }
-})
-
-test('axe finds no problems in the dialogs, the search, the tables of the charts, or the board with a card menu open', async ({
-  page,
-  request,
-}) => {
-  const { deal } = await records(request)
-
-  await page.goto('/pipeline')
-  const card = page.locator(`li:has(a[data-deal="${deal.id}"])`)
-  await card.getByRole('button', { name: `Actions for ${deal.name}` }).click()
-  await expect(page.getByRole('menu')).toBeVisible()
-  await expectNoAxeProblems(page, 'the board with a card menu open')
-  await page.keyboard.press('Escape')
-
-  await page.getByRole('button', { name: 'Add deal', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Add deal' })).toBeVisible()
-  await expectNoAxeProblems(page, 'the Add deal form')
-  await page.keyboard.press('Escape')
-
-  await page.goto(`/deals/${deal.id}`)
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page.getByRole('alertdialog')).toBeVisible()
-  await expectNoAxeProblems(page, 'the delete question')
-  await page.keyboard.press('Escape')
-
-  await page.keyboard.press('Control+k')
-  await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('a')
-  await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('option').first()).toBeVisible()
-  await expectNoAxeProblems(page, 'the search with results')
-  await page.keyboard.press('Escape')
-
-  await page.goto('/')
-  // The four charts come with the dashboard's data, so wait for them: count() doesn't wait. Each
-  // button becomes "Show as chart" once clicked.
-  const showTable = page.getByRole('button', { name: 'Show as table' })
-  await expect(showTable).toHaveCount(4)
-  while ((await showTable.count()) > 0) await showTable.first().click()
-  await expect(page.getByRole('table')).toHaveCount(4)
-  await expectNoAxeProblems(page, 'the dashboard with its charts as tables')
-})
-
 /** Each Tab stop shows a ring: an outline of 2 px or more on the control, or on the box that
  * draws it for the control, such as a pipeline card or a radio's label. */
 async function focusRingShows(page: Page): Promise<string | null> {
@@ -140,21 +80,90 @@ async function focusRingShows(page: Page): Promise<string | null> {
   })
 }
 
-test('the focus is visible on every control', async ({ page, request }) => {
-  const { contact, deal } = await records(request)
-  const missing: string[] = []
-  for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
-    await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
-    for (let i = 0; i < 45; i++) {
-      await page.keyboard.press('Tab')
-      const problem = await focusRingShows(page)
-      if (problem) missing.push(problem)
-    }
-  }
-  expect([...new Set(missing)], 'controls without a visible focus ring').toEqual([])
-})
+// The checks that depend on colour run in both modes (GEN-6, A11Y-2, A11Y-3).
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(`in ${mode} mode`, () => {
+    test.beforeEach(async ({ page }) => {
+      if (mode === 'dark') await openInDarkMode(page)
+    })
+
+    test('axe finds no WCAG AA problems on any page', async ({ page, request }) => {
+      const { organization, contact, deal } = await records(request)
+      const pages: [string, string][] = [
+        ['/', 'Recent activity'],
+        ['/pipeline', 'Pipeline'],
+        ['/deals', 'Deals'],
+        ['/contacts', 'Contacts'],
+        ['/organizations', 'Organizations'],
+        [`/organizations/${organization.id}`, organization.name],
+        [`/contacts/${contact.id}`, contact.name],
+        [`/deals/${deal.id}`, deal.name],
+      ]
+      for (const [path, heading] of pages) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
+        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        await expectNoAxeProblems(page, path)
+      }
+    })
+
+    test('axe finds no problems in the dialogs, the search, the tables of the charts, or the board with a card menu open', async ({
+      page,
+      request,
+    }) => {
+      const { deal } = await records(request)
+
+      await page.goto('/pipeline')
+      const card = page.locator(`li:has(a[data-deal="${deal.id}"])`)
+      await card.getByRole('button', { name: `Actions for ${deal.name}` }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await expectNoAxeProblems(page, 'the board with a card menu open')
+      await page.keyboard.press('Escape')
+
+      await page.getByRole('button', { name: 'Add deal', exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Add deal' })).toBeVisible()
+      await expectNoAxeProblems(page, 'the Add deal form')
+      await page.keyboard.press('Escape')
+
+      await page.goto(`/deals/${deal.id}`)
+      await page.getByRole('button', { name: 'Delete', exact: true }).click()
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+      await expectNoAxeProblems(page, 'the delete question')
+      await page.keyboard.press('Escape')
+
+      await page.keyboard.press('Control+k')
+      await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('a')
+      await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('option').first()).toBeVisible()
+      await expectNoAxeProblems(page, 'the search with results')
+      await page.keyboard.press('Escape')
+
+      await page.goto('/')
+      // The four charts come with the dashboard's data, so wait for them: count() doesn't wait. Each
+      // button becomes "Show as chart" once clicked.
+      const showTable = page.getByRole('button', { name: 'Show as table' })
+      await expect(showTable).toHaveCount(4)
+      while ((await showTable.count()) > 0) await showTable.first().click()
+      await expect(page.getByRole('table')).toHaveCount(4)
+      await expectNoAxeProblems(page, 'the dashboard with its charts as tables')
+    })
+
+    test('the focus is visible on every control', async ({ page, request }) => {
+      const { contact, deal } = await records(request)
+      const missing: string[] = []
+      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        for (let i = 0; i < 45; i++) {
+          await page.keyboard.press('Tab')
+          const problem = await focusRingShows(page)
+          if (problem) missing.push(problem)
+        }
+      }
+      expect([...new Set(missing)], 'controls without a visible focus ring').toEqual([])
+    })
+  })
+}
 
 test.describe('with the keyboard alone', () => {
   test.beforeEach(() => reseed())

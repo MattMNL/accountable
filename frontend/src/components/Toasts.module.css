@@ -20,18 +20,19 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-radius: var(--r-card);
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
   box-shadow: var(--shadow-menu);
 }
 .toast svg {
   flex: none;
 }
 .success svg.mark {
-  color: var(--primary);
+  color: var(--on-inverse-success);
 }
 .error {
   background: var(--raspberry-strong);
+  color: var(--on-strong);
 }
 .title {
   flex: 1;
@@ -49,10 +50,10 @@
   color: inherit;
 }
 .close:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--inverse-hover);
 }
 .toast :focus-visible {
-  outline-color: var(--focus-ring-on-dark);
+  outline-color: var(--focus-ring-on-inverse);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -30,7 +30,7 @@
   flex: none;
 }
 .danger {
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
   font-weight: 600;
 }
 .label {

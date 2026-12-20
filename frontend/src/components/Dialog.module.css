@@ -64,7 +64,7 @@
   margin-top: var(--space-6);
 }
 .problem {
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
   font-weight: 500;
 }
 

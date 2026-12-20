@@ -11,7 +11,7 @@
 }
 .banner svg {
   flex: none;
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
 }
 .banner code {
   font-family: var(--font-mono);

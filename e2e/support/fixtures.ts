@@ -36,6 +36,17 @@ export function reseed() {
   seed('normal')
 }
 
+/** The key the app keeps the colour mode under, in the browser's storage (GEN-6). */
+export const THEME_KEY = 'accountable-theme'
+
+/** Opens every page of this test in dark mode, as if it had been chosen on an earlier visit. A
+ * choice made during the test still counts: this only fills in a missing one. */
+export function openInDarkMode(page: Page) {
+  return page.addInitScript((key) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, 'dark')
+  }, THEME_KEY)
+}
+
 /** A message in the corner of the page, such as "Contact added". */
 export function toast(page: Page, text: string) {
   return page.getByRole('region', { name: /^Notifications/ }).getByText(text, { exact: true })

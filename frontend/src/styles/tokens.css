@@ -1,17 +1,35 @@
 /* Every colour, size, radius and shadow in the spec ("Visual design"), as variables.
-   Taken from docs/mockups/shared/tokens.css. The fonts come from Fontsource (main.tsx). */
+   Taken from docs/mockups/shared/tokens.css. The fonts come from Fontsource (main.tsx).
+   Colours are named for their role, so that each role can take its own value in dark mode. */
 :root {
   /* Surfaces and ink */
   --page: #f0f4f5;
   --panel: #ffffff;
   --ink: #073b4c;
   --ink-muted: #4d737f;
+  --on-strong: #ffffff;
+
+  /* The dashboard's Midnight hero, and the text, lines and charts on it */
+  --hero: #073b4c;
   --ink-on-dark: #cdd8db;
   --ink-on-dark-muted: #9fb4ba;
-  --on-strong: #ffffff;
+  --hero-rule: rgba(205, 216, 219, 0.14);
+  --hero-hover: rgba(205, 216, 219, 0.1);
+  --chart-grid-on-dark: #1c4e5e;
+  --chart-crosshair-on-dark: #3f6b78;
+
+  /* The page's colours turned round, for what must stand out: a selected filter, stage or
+     activity type, a toast, a tooltip and the skip link */
+  --inverse: #073b4c;
+  --on-inverse: #ffffff;
+  --on-inverse-muted: #cdd8db;
+  --on-inverse-success: var(--primary);
+  --inverse-hover: rgba(255, 255, 255, 0.14);
 
   /* Brand colours, with the darker shades used for text and thin lines */
   --primary: #06d6a0;
+  --primary-hover: #05c291;
+  --on-primary: #073b4c;
   --primary-text: #047e5e;
   --marigold: #ffc145;
   --marigold-text: #8c6a26;
@@ -19,10 +37,13 @@
   --coral-text: #a35c47;
   --cerulean: #118ab2;
   --cerulean-strong: #0f789b;
+  --link: var(--cerulean-strong);
   --raspberry: #ef476f;
   --raspberry-strong: #c63b5c;
+  --danger-hover: #b13452;
+  --danger-text: var(--raspberry-strong);
 
-  /* Tints, always with Midnight text */
+  /* Tints, always with --ink text */
   --tint-green: #d2f8ee;
   --tint-marigold: #fff4de;
   --tint-coral: #feeae4;
@@ -32,6 +53,10 @@
 
   --neutral-mark: #6b8590;
   --divider: #e1e8ea;
+  --row-hover: #f7fafa;
+  --nav-hover: rgba(255, 255, 255, 0.6);
+  --checkbox-checked: var(--primary-text);
+  --checkbox-tick: var(--on-strong);
 
   /* Stages */
   --stage-new: var(--primary);
@@ -46,13 +71,17 @@
   --column-negotiation: var(--tint-coral);
   --column-won: var(--column-closed);
   --column-lost: var(--column-closed);
+  --column-add-hover: rgba(255, 255, 255, 0.7);
+  /* While a card is dragged: the gap where it will land, and the column under it */
+  --drop-gap: rgba(255, 255, 255, 0.55);
+  --drop-gap-outline: rgba(7, 59, 76, 0.18);
+  --drop-highlight: var(--focus-ring);
 
-  /* The dashboard's Midnight hero */
-  --hero-rule: rgba(205, 216, 219, 0.14);
-  --hero-hover: rgba(205, 216, 219, 0.1);
+  /* Charts on panels. The thin bar for expected revenue sits on the stages' brand colours, so
+     its key in the legend gets a ground of its own where the panel is too dark for it. */
   --chart-grid: var(--divider);
-  --chart-grid-on-dark: #1c4e5e;
-  --chart-crosshair-on-dark: #3f6b78;
+  --expected-mark: #073b4c;
+  --expected-key-ground: transparent;
 
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
@@ -102,8 +131,72 @@
 
   --focus-ring: var(--cerulean-strong);
   --focus-ring-on-dark: var(--primary);
+  --focus-ring-on-inverse: var(--primary);
 
   /* A dropdown's caret, Lucide's chevron-down in --ink, and in --ink-muted when it's disabled. */
   --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23073B4C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --caret-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234D737F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Dark mode (GEN-6): the brand's dark surfaces, a #04232E page with black panels and cards and
+   Sea Mist text. index.html sets data-theme before the page is drawn. The hero stays Midnight, the
+   one raised surface between the page and the panels, so its tokens keep their values, as do the
+   brand's fills and the text on them. styles/tokens.test.ts checks each pair's contrast. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #8fa9b1;
+
+  --inverse: #cdd8db;
+  --on-inverse: #073b4c;
+  --on-inverse-muted: #3a5a66;
+  --on-inverse-success: #036b50;
+  --inverse-hover: rgba(7, 59, 76, 0.12);
+
+  /* Lighter shades for text and thin lines on dark surfaces, as the brand asks */
+  --primary-text: #3edcb2;
+  --marigold-text: #ffcf6e;
+  --coral-text: #f9a184;
+  --link: #5bbde0;
+  --danger-text: #f5849e;
+
+  /* Deep tints, with Sea Mist text */
+  --tint-green: #0d4036;
+  --tint-marigold: #40341a;
+  --tint-coral: #442a23;
+  --tint-cerulean: #0f3a4d;
+  --tint-raspberry: #4a1d2d;
+  --column-closed: #163843;
+
+  --neutral-mark: #748e98;
+  --divider: #1b3a44;
+  --row-hover: #0b2028;
+  --nav-hover: rgba(205, 216, 219, 0.08);
+  --checkbox-checked: var(--primary);
+  --checkbox-tick: var(--on-primary);
+
+  --column-add-hover: rgba(205, 216, 219, 0.12);
+  --drop-gap: rgba(0, 0, 0, 0.4);
+  --drop-gap-outline: rgba(205, 216, 219, 0.3);
+  --expected-key-ground: var(--ink-muted);
+
+  /* Shadows don't show on black, so floating menus and tooltips also get a faint ring, and the
+     backdrop takes the page's colour, so a black dialog stands out from it as a panel does. */
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-nav: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-lifted: 0 16px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-menu: 0 0 0 1px rgba(205, 216, 219, 0.16), 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --backdrop: rgba(4, 35, 46, 0.75);
+
+  --focus-ring: #5bbde0;
+  --focus-ring-on-inverse: #04232e;
+
+  /* The caret in Sea Mist, and in the muted ink when it's disabled. */
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23CDD8DB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --caret-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FA9B1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
