@@ -46,9 +46,11 @@ function check(command) {
 
 /**
  * Fingerprints of what the checks read, and the file in .git that keeps the last passing ones.
- * - code: the path and contents of every file git doesn't ignore, apart from Markdown, and today's
- *   date, so the checks run at least once a day for the tests that depend on it. Ignored files
- *   aren't counted, though gitleaks's scan of the disk reads some of them.
+ * - code: the path and contents of every file git doesn't ignore, apart from Markdown. Ignored
+ *   files aren't counted, though gitleaks's scan of the disk reads some of them. The date isn't
+ *   counted either, so a turn that changes only the docs on a new day doesn't run every test: a
+ *   test that starts failing because the date moved shows up at the next change to the code, at
+ *   npm run check, or in CI.
  * - docs: the path and contents of every Markdown file, which Prettier skips and no code reads.
  * - history: the commits that HEAD and every branch, remote branch and tag point to, which
  *   gitleaks scans from. Renaming a remote, or pushing commits it already has, leaves it the same.
@@ -58,7 +60,7 @@ function treeState() {
   try {
     const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 256 * 1024 * 1024 }).toString()
     const top = git('rev-parse', '--show-toplevel').trim()
-    const code = createHash('sha256').update(new Date().toDateString())
+    const code = createHash('sha256')
     const docs = createHash('sha256')
     for (const file of git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--deduplicate').split('\0')) {
       if (file) (file.endsWith('.md') ? docs : code).update(`\0${file}\0`).update(readOrMissing(path.join(top, file)))
