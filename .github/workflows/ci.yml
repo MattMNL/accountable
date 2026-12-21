@@ -1,6 +1,7 @@
-# CI: npm run check on every push to any branch (Decision 25). gitleaks runs first, before
-# anything is installed, so a leaked secret fails the run at once. The end-to-end tests use the
-# Google Chrome that GitHub's Ubuntu runner already has. No secrets are used.
+# CI: npm run check:quick on every push to any branch (Decision 25). gitleaks runs first, before
+# anything is installed, so a leaked secret fails the run at once. The end-to-end tests, which
+# took most of each run, are left out: they run on the developer's machine in npm run check.
+# No secrets are used.
 name: CI
 
 on:
@@ -48,13 +49,5 @@ jobs:
           npm ci
           uv sync
 
-      - name: Checks and tests (npm run check)
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore
+      - name: Checks and tests, without the end-to-end tests (npm run check:quick)
+        run: npm run check:quick

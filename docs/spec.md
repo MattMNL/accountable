@@ -264,7 +264,7 @@ eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml
                         the checks' settings (Decision 23)
 lefthook.yml            the git pre-commit hook (Decision 24)
 .github/workflows/ci.yml
-                        CI: gitleaks, then npm run check, on every push (Decision 25)
+                        CI: gitleaks, then npm run check:quick, on every push (Decision 25)
 .claude/settings.json, .claude/hooks/
                         Claude Code's hooks: the checks when it stops, and .env kept safe (Decision 24)
 .claude/agents/         the reviewer and ui-check subagents (Decision 28)
@@ -502,9 +502,8 @@ These settle finer points of the design. The code cites them by number, such as 
     - **Claude Code's PreToolUse hook** (`.claude/hooks/protect-env.mjs`) refuses an Edit, Write or NotebookEdit to any file named `.env`, and any Bash or PowerShell command that names one, since a shell command can change a file in too many ways to tell an edit from a read. It goes by name, so a script that builds the name itself isn't caught, and a harmless command that mentions `.env` is refused too. Reading `.env` is denied by a permission rule in the same settings.
 25. **CI.** `.github/workflows/ci.yml` runs one job, `check`, on GitHub's Ubuntu runner on every push to any branch. It uses no secrets and reads the repository only.
     - It fetches every commit on every branch, installs gitleaks 8.30.1 after checking its download against a pinned SHA-256, and runs `npm run check:gitleaks` with the runner's own npm, before anything else is installed, so a leaked secret fails the run within a minute.
-    - Then it installs Node 26 with npm's cache, and the latest uv with `astral-sh/setup-uv`, which has no major version tags, so the workflow names its full version. `npm ci` and `uv sync` install the packages, and `npm run check` runs everything, gitleaks included again.
-    - The end-to-end tests use the Google Chrome already on the runner, as on a developer's machine (`channel: 'chrome'`), so Playwright's own browsers aren't installed.
-    - If the run fails, the Playwright report is uploaded as the run's `playwright-report` artifact.
+    - Then it installs Node 26 with npm's cache, and the latest uv with `astral-sh/setup-uv`, which has no major version tags, so the workflow names its full version. `npm ci` and `uv sync` install the packages, and `npm run check:quick` runs every check and test but the end-to-end tests, gitleaks included again.
+    - The end-to-end tests are left out, because on GitHub's small runner they took most of each run. They run on the developer's machine in `npm run check`, which AGENTS.md asks for before a piece of work is called finished. So CI needs no browser and uploads no Playwright report.
 26. **Where dark mode is kept, and drawing it dark from the start.** The choice belongs to the browser, not the data, so it's kept in `localStorage` under `accountable-theme`. Only `dark` means dark: a missing or unknown value is light.
     - A short script in `index.html`'s `<head>` reads it before anything is drawn and, for dark, sets `data-theme="dark"` and `color-scheme: dark` on `<html>`. It holds no colours, so they all stay in the tokens.
     - `lib/theme.ts` uses the same key. `setTheme` saves the choice and sets or removes the attribute, and `useTheme` reads it through `useSyncExternalStore`, with no context or effect.
