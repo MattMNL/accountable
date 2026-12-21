@@ -5,7 +5,7 @@ import { setTheme, useTheme } from '../../lib/theme'
 import styles from './AppShell.module.css'
 
 /** The "Dark mode" switch at the foot of the sidebar (NAV-4, GEN-6). If the browser blocks site
- * data, it still works for this visit, and says it can't remember the choice (risk 7). */
+ * data, it still works for this visit, and says it can't remember the choice (Decision 26). */
 export function ThemeSwitch() {
   const { theme, canRemember } = useTheme()
   const switchId = useId()

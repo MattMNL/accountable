@@ -23,7 +23,8 @@ let current: ThemeState | undefined
 const listeners = new Set<() => void>()
 
 /** The saved choice. A missing or unknown value means light. A browser that blocks site data
- * throws on any use of localStorage: then the page starts light, and the switch says why (risk 7). */
+ * throws on any use of localStorage: then the page starts light, and the switch says why (NAV-4,
+ * Decision 26). */
 function readSaved(): ThemeState {
   try {
     return localStorage.getItem(THEME_KEY) === 'dark' ? STATES.dark.remembered : STATES.light.remembered
