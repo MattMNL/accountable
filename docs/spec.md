@@ -273,6 +273,8 @@ scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
 scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
+scripts/check-citations.mjs
+                        npm run check:citations: code cites the spec, not a change's plan (Decision 23)
 backend/accountable/
   main.py               FastAPI app, error handlers and routers
   db.py                 engine, tables, connection setup
@@ -297,7 +299,7 @@ frontend/src/
   styles/               tokens.css (brand variables, light and dark) and its test, global.css
 e2e/                    Playwright Test, with the installed Chrome; support/ starts the servers
 data/                   the database (ignored by git)
-docs/                   this spec, TECH_STACK.md, STANDARDS.md, STATUS.md, review.md, IMPROVE.md and mockups/
+docs/                   this spec, TECH_STACK.md, STANDARDS.md, STATUS.md, REVIEW.md, IMPROVE.md and mockups/
 docs/changes/<branch>/  each change's intent.md and plan.md
 ```
 
@@ -487,6 +489,7 @@ These settle finer points of the design. The code cites them by number, such as 
     - `check:eslint`: ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, the last two on `frontend/src`, and `complexity` at 15. Any warning fails it too. typescript-eslint can't read TypeScript 7, so the top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), which only the linting uses; the frontend's `tsc` is TypeScript 7. jsx-a11y doesn't list ESLint 10 yet, so an npm override lets it use the installed ESLint.
     - `check:ruff-format` and `check:ruff`: ruff's formatter and its default rules, with lines up to 120 characters and C901 at 15.
     - `check:ty`: ty on `backend/`.
+    - `check:citations`: `scripts/check-citations.mjs` reads every file git doesn't ignore, apart from Markdown, `docs/`, `course/` and `community_contributions/`. It fails on a citation of a change's intent or plan, such as "(plan, Decision 4)", "risk 7", "phase 3", "criterion 5", "SC8", `plan.md` or `intent.md`. Once a change is merged those are history and their numbers start again, so code cites this spec's IDs instead (STANDARDS.md 10).
     - `check:gitleaks`: gitleaks over every commit on every branch, then over the files on disk. `.gitleaks.toml` allows the git-ignored `.env`, and the git-ignored folders of installed packages, caches, build output and test reports, which the scan of the disk can't otherwise skip.
     - Coverage: `test:unit` runs Vitest with `--coverage`, and `test:api` runs pytest with `--cov`. Both fail below 80%.
     - `npm run format` runs Prettier and ruff's formatter on everything they check.

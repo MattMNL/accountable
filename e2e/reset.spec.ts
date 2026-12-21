@@ -1,4 +1,4 @@
-// Resetting the data (SC2, DATA-3): with the app running, `npm run seed` names the database,
+// Resetting the data (DATA-3): with the app running, `npm run seed` names the database,
 // asks first, changes nothing on "no", and brings back the sample data on "yes".
 
 import { spawn } from 'node:child_process'

@@ -1,4 +1,4 @@
-// Layout (SC7, GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, and
+// Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, and
 // screenshots of the dashboard and the pipeline go with the report, to compare with Mockup C's.
 
 import type { Page } from '@playwright/test'

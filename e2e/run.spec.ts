@@ -1,4 +1,4 @@
-// The one command (SC1, RUN-1, DATA-2): `npm run dev` on spare ports and a new database starts
+// The one command (RUN-1, DATA-2): `npm run dev` on spare ports and a new database starts
 // both servers and fills the database with the sample data, the dashboard shows it, and Ctrl+C
 // stops both servers.
 

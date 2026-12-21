@@ -1,4 +1,4 @@
-// Accessibility (SC8, A11Y-1 to A11Y-6): axe on every page and the states that matter, and the
+// Accessibility (A11Y-1 to A11Y-6): axe on every page and the states that matter, and the
 // focus visible on every control, in light and dark mode; the main tasks done with the keyboard
 // alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning.
 

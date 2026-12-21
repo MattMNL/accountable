@@ -28,6 +28,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - formatting: Prettier for the frontend and ruff format for the backend
 - lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15.
 - types: tsc for the frontend and ty for the backend
+- citations: code cites `docs/spec.md`'s IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
 - `npm test`: the frontend unit tests (Vitest) and the backend tests (pytest), each with at least 80% coverage, and the end-to-end tests (Playwright, in the installed Chrome)
 
@@ -39,7 +40,7 @@ How to use them:
 - In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs if a file other than Markdown has changed since it last passed, or `npm run check:gitleaks` alone if only Markdown or the git history has, and if it fails your stop is blocked once with the failing steps' output: fix them. Any edit to a `.env` file, and any shell command that names one, is refused.
 - CI (`.github/workflows/ci.yml`) runs gitleaks, then `npm run check`, on every push to any branch. If it fails, the run's `playwright-report` artifact holds the end-to-end tests' report. A failure that only shows on GitHub's runner is still real: find the root cause and fix it, without skipping or weakening a test.
 - Never turn off or loosen a rule, a threshold or an allowlist to make a check pass, and add no suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`). If a rule doesn't suit, ask first.
-- To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
+- To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty`, `check:citations` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
 - The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.

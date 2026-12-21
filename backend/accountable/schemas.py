@@ -1,6 +1,6 @@
 """Request and response models.
 
-Every message here is the one the user reads (plan, Decision 4). Validators raise ValueError
+Every message here is the one the user reads (Decision 4). Validators raise ValueError
 with those words, and validation_errors() turns Pydantic's errors into {field: message}.
 """
 

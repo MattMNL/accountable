@@ -20,6 +20,7 @@
     "check:ruff-format": "uv run ruff format --check",
     "check:ruff": "uv run ruff check",
     "check:ty": "uv run ty check",
+    "check:citations": "node scripts/check-citations.mjs",
     "check:gitleaks": "gitleaks git --log-opts=--all --redact --no-banner . && gitleaks dir --redact --no-banner .",
     "test": "node scripts/test.mjs",
     "test:types": "npm run typecheck --workspace frontend",
