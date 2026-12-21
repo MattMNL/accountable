@@ -12,7 +12,7 @@ export const CHECKS = [
   ['check:ruff-format', 'Formatting, backend (ruff format)'],
   ['check:ruff', 'Lint and complexity, backend (ruff check)'],
   ['check:ty', 'Type check, backend (ty)'],
-  ['check:citations', 'Citations of the spec, not a plan'],
+  ['check:citations', 'Citations (spec IDs, not a plan)'],
   ['check:gitleaks', 'Secrets (gitleaks)'],
 ]
 

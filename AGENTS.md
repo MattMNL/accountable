@@ -10,6 +10,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards. Follow them in all the code you write
 - `docs/STATUS.md`: what's done so far
+- `.claude/agents/`: two subagents that report and change nothing. `reviewer` reviews a branch with `docs/REVIEW.md`, and `ui-check` checks the running app in the browser against the brand skill and the spec (Decision 28)
 
 Update `docs/STATUS.md` when you finish a piece of work
 

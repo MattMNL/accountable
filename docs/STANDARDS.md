@@ -66,7 +66,7 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 
 ## 10. Comments
 
-- Comments say why, not what. The code says what it does, and comments explain reasons, trade-offs and anything surprising, never a change's intent or plan
+- Comments say why, not what. The code says what it does, and comments explain reasons, trade-offs and anything surprising, never a change's intent or plan.
 - Code that carries out a rule names its ID in `docs/spec.md`, such as PIPE-6 or Decision 16, so code and spec can be traced both ways.
 - Every exported function, component and type has a short doc comment: `/** */` in TypeScript, a docstring in Python.
 - No commented-out code. A TODO isn't committed unless it names an issue.

@@ -267,6 +267,9 @@ lefthook.yml            the git pre-commit hook (Decision 24)
                         CI: gitleaks, then npm run check, on every push (Decision 25)
 .claude/settings.json, .claude/hooks/
                         Claude Code's hooks: the checks when it stops, and .env kept safe (Decision 24)
+.claude/agents/         the reviewer and ui-check subagents (Decision 28)
+.claude/skills/brand/   the brand skill: Accountable's fonts, colours and tone, for any UI work
+.mcp.json               the Playwright MCP server, which ui-check drives (Decision 28)
 pyproject.toml, uv.lock, .python-version
 scripts/dev.mjs         the one command (Node built-ins only)
 scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
@@ -489,7 +492,7 @@ These settle finer points of the design. The code cites them by number, such as 
     - `check:eslint`: ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, the last two on `frontend/src`, and `complexity` at 15. Any warning fails it too. typescript-eslint can't read TypeScript 7, so the top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), which only the linting uses; the frontend's `tsc` is TypeScript 7. jsx-a11y doesn't list ESLint 10 yet, so an npm override lets it use the installed ESLint.
     - `check:ruff-format` and `check:ruff`: ruff's formatter and its default rules, with lines up to 120 characters and C901 at 15.
     - `check:ty`: ty on `backend/`.
-    - `check:citations`: `scripts/check-citations.mjs` reads every file git doesn't ignore, apart from Markdown, `docs/`, `course/` and `community_contributions/`. It fails on a citation of a change's intent or plan, such as "(plan, Decision 4)", "risk 7", "phase 3", "criterion 5", "SC8", `plan.md` or `intent.md`. Once a change is merged those are history and their numbers start again, so code cites this spec's IDs instead (STANDARDS.md 10).
+    - `check:citations`: `scripts/check-citations.mjs` reads every file git doesn't ignore, apart from Markdown, the lockfiles (`package-lock.json` and `uv.lock`), `docs/`, `course/` and `community_contributions/`. It fails on a citation of a change's intent or plan, such as "(plan, Decision 4)", "(see intent", "risk 7", "phase 3", "criterion 5", "SC8", `plan.md` or `intent.md`. Once a change is merged those are history and their numbers start again, so code cites this spec's IDs instead (STANDARDS.md 10).
     - `check:gitleaks`: gitleaks over every commit on every branch, then over the files on disk. `.gitleaks.toml` allows the git-ignored `.env`, and the git-ignored folders of installed packages, caches, build output and test reports, which the scan of the disk can't otherwise skip.
     - Coverage: `test:unit` runs Vitest with `--coverage`, and `test:api` runs pytest with `--cov`. Both fail below 80%.
     - `npm run format` runs Prettier and ruff's formatter on everything they check.
@@ -508,6 +511,11 @@ These settle finer points of the design. The code cites them by number, such as 
     - The attribute sits on `<html>`, so the dialogs, menus, tooltips and toasts that Radix draws outside the app follow the mode too, and `color-scheme` makes the browser's own date pickers, dropdown lists and scrollbars match.
     - If the browser blocks site data, reading and saving throw. The page then starts light, the switch still changes the mode until a reload, and a line under the switch says why the choice isn't kept.
 27. **Chart colours.** Recharts draws SVG with the colours it's given. It gets them as `var(--token)` strings, such as `var(--primary)`, so the browser works them out and the charts repaint when the mode changes. Nothing reads a token's value in JavaScript.
+28. **Subagents.** Two project subagents in `.claude/agents/` run on Sonnet, report what they find and change nothing.
+    - **reviewer** reviews a branch against `main` with `docs/REVIEW.md`. It reads AGENTS.md, this spec, `docs/STANDARDS.md` and the change's own folder, makes each of the policy's passes, and reports its findings by severity: Important, then other findings, then at most five nits. It has Read, Grep, Glob and Bash.
+    - Claude Code can't limit a subagent's Bash to some commands through its tool list, so a PreToolUse hook in the reviewer's file, `.claude/hooks/reviewer-read-only.mjs`, lets through only commands that read: git's reading commands, and grep, rg, find, ls, cat and the like, alone or in pipes and lists. It refuses any other command, and anything that could run another command or write a file, such as `$( )`, `>` into a file, `find -exec` or `git branch -D`, and tells the reviewer why. If the hook itself fails, it refuses. Claude Code runs a project subagent's hooks only once the folder is trusted.
+    - **ui-check** checks the running app at `http://localhost:5173` with the Playwright MCP server (`.mcp.json`), with the brand skill loaded. At 1280 × 800 it opens each page, a record page of each kind, the Add deal dialog, the search and a card menu, first in light mode and then in dark mode. It takes a screenshot of each in `.playwright-mcp/ui-check/`, which git ignores, checks it against the brand skill and this spec's visual design, and reports what's broken, then what's off-brand. It changes no data and leaves the browser in light mode.
+    - ui-check has Read, Grep, Glob and the Playwright tools, apart from `browser_run_code_unsafe`, which runs any code. It has no Bash, so it can't start the app or change the code: if the app isn't running, it says so.
 
 ### Visual design
 
@@ -716,7 +724,7 @@ Numbers are right-aligned in tables, so the digits line up.
   4. Ctrl+C stops both.
 - **`npm run seed`** runs the seed command with uv. It names the database file it's about to replace, then asks "This replaces all your data with the sample data. Type yes to continue:", and anything other than `yes` cancels. `--yes` skips the question, for scripts, and `--size large` loads the large data.
 - **`npm test`** runs the type check, Vitest, pytest and Playwright in turn, each even when one before it failed, and fails if any of them fails (Decision 15). `npm run test:types`, `test:unit`, `test:api` and `test:e2e` run one set each.
-- **`npm run check`** runs the formatting, lint, complexity, type and secrets checks, then `npm test`, and fails if any step fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting (Decision 23).
+- **`npm run check`** runs the formatting, lint, complexity, type, citation and secrets checks, then `npm test`, and fails if any step fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting (Decision 23).
 - **`git commit`** formats the staged files, then runs the lint, type and secrets checks on them, through lefthook's pre-commit hook (Decision 24).
 - **The database's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.
 
