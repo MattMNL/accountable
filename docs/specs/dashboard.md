@@ -1,0 +1,63 @@
+# Dashboard
+
+Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary of the whole product and says which file holds each ID.
+
+## Rules in detail
+
+- **Detail 14. What recent activity shows.** The dashboard lists the 10 newest logged activities, stage changes and status changes, by when they were recorded. New records aren't listed.
+- **Detail 21. The funnel** is a conversion funnel. It follows the deals added in the last 12 months through the stages (DASH-5), because the open value in each stage today is already on the pipeline visual (DASH-4).
+
+## Requirements
+
+- **DASH-1** Four figures at the top:
+  - **Open pipeline:** the total value of open deals, and their count
+  - **Expected revenue:** of the open deals
+  - **Won this month:** the value won this month and the number of deals, and how that compares with last month (Decision 20)
+  - **Follow-ups:** the number overdue, and the number due in the next 7 days
+- **DASH-2** A line chart of revenue won per month, over the last 12 months. A won deal counts in the month of its close date.
+- **DASH-3** A bar chart of the number of deals won per month, over the same 12 months.
+- **DASH-4** A visual of the open pipeline: the value, count and expected revenue in each open stage.
+- **DASH-5** A funnel. It counts the deals added in the last 12 months and shows the value that reached each stage from New to Won, with the percentage that carried on from one stage to the next.
+  - A deal counts as reaching every stage up to the furthest one it got to. A deal that reached Proposal and was then lost counts at New, Qualified and Proposal.
+- **DASH-6** Recent activity: the 10 newest logged activities, stage changes and status changes, each with when it was recorded and a link to its record.
+- **DASH-7** Follow-ups: every follow-up that isn't done and is overdue or due in the next 7 days, soonest first, overdue ones marked as overdue. Each one shows its type, its description, its record and its due date, and can be marked done (Decision 8).
+- **DASH-8** The figures match the data and are up to date whenever the dashboard is opened. A chart can also be shown as a table.
+
+## Business rules
+
+- **BR-7, the dashboard.**
+  - **Open:** stages New to Negotiation.
+  - **Expected revenue:** the sum of value × probability ÷ 100, rounded half up to whole dollars, worked out the same way by the server and the board (Decision 16).
+  - **Months:** calendar months in local time. A month with nothing won shows as zero, not as a gap.
+  - **Funnel:** the deals whose `created_at` falls in the last 12 months. Each stage's value is the sum of the values of the deals whose `furthest_stage` is at that stage or beyond it.
+
+## Decisions
+
+- **Decision 8. Marking a follow-up done on the dashboard** leaves it in the list, struck through, with its button now reading "Undo", until the dashboard is next opened. The figures update at once (detail 12).
+- **Decision 10. Charts.** The revenue line and the deals won bars use Recharts, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG. Their shapes are simple, and Recharts' own funnel draws trapezoids, not Mockup C's centred bars and bands.
+- **Decision 20. Won this month's comparison** reads "Up 14% on November" or "Down 12% on November", and "Same as November" when the two months are equal. When nothing was won last month, it reads "Nothing won in November".
+
+## Screens
+
+- **Dashboard,** as in Mockup C:
+  1. A header: today's date in Instrument Serif, above "Dashboard".
+  2. A Midnight hero panel across all 12 columns, with 16 px corners:
+     - the four figures (DASH-1) in a row, in Sea Mist with their labels in `--ink-on-dark-muted`; "Up 14%" is in Sea Green with an arrow
+     - a faint rule, then revenue won: its title, headline figure, summary and "Show as table" on the left (240 px), and the line chart on the right, a Sea Green line with a 14% wash
+  3. Follow-ups (7 columns) beside Open pipeline by stage (5 columns).
+     - Each follow-up has a date block (on the Raspberry tint when overdue, the Sea Green tint when due today and the page colour otherwise), its description, its type, record and organization, an Overdue or Today pill and a "Mark done" button. A long list scrolls inside its panel.
+     - Open pipeline by stage has a bullet bar for each stage: the value in the stage's colour on a page-coloured track, with a thin Midnight bar inside it for the expected revenue, and a legend for the two. Each row also shows the stage's name, count, value and expected revenue. A footer gives the number of late deals and links to the pipeline.
+  4. Deals won (bar chart, 5 columns, bars in `--primary-text`) beside the funnel (7 columns: centred bars in the stage colours, joined by bands that say what share carried on, with the stage on the left and the value on the right).
+  5. Recent activity across all 12 columns, in two columns of five. Stage changes show the stages' markers.
+
+  Each chart panel has:
+  - a title that names the measure and the period, such as "Revenue won, last 12 months"
+  - a headline figure
+  - the chart itself
+  - a "Show as table" button
+
+  Charts have 2 px lines, 4 px rounded bar ends, quiet grid lines, a tooltip on hover and keyboard focus, and no legend for a single series.
+
+## Accessibility design
+
+- **Charts:** Recharts' accessibility layer lets the keyboard step through the points. Each chart has a one-line summary, such as "Revenue won rose from $62,000 in January to $118,000 in December", and a table view.

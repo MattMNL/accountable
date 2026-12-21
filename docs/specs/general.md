@@ -1,0 +1,67 @@
+# General
+
+Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary of the whole product and says which file holds each ID.
+
+What holds across the whole app: where it runs, navigation and the page layout, what dates mean, record pages, the states every page shares, and speed.
+
+## Rules in detail
+
+- **Detail 6. What dates mean.**
+  - "Today" is the computer's own date.
+  - A deal is late from the day after its close date.
+  - A follow-up due today counts as due, and it's overdue from the next day.
+  - "The last 12 months" means this month and the 11 before it.
+
+## Requirements
+
+### General
+
+- **GEN-1** Accountable runs on the user's own computer and is used in a browser at `http://localhost:5173`. It needs no internet connection once installed.
+- **GEN-2** Every change is saved as it's made. It's still there after a browser refresh and after the app is restarted.
+- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, in light and dark mode, at 1280 pixels wide and above. At 1280 pixels nothing scrolls sideways except the pipeline board.
+- **GEN-4** There's no sign-in. The server only accepts connections from the same computer, addressed to `localhost` or `127.0.0.1` (Decision 21).
+- **GEN-5** Money is in US dollars, in whole dollars, and always shown with its `$` sign.
+
+### Navigation and layout
+
+- **NAV-1** A sidebar links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open. The app opens on the Dashboard.
+- **NAV-2** A top bar on every page holds the global search (SRCH-1).
+- **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the browser's Back button works (Decision 11).
+
+### Speed
+
+- **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals and 10,000 activities), every page shows its data within 1 second, and sorting, searching and filtering a table update within 100 ms.
+
+## Business rules
+
+- **BR-3, late and overdue.** The server works these out against the computer's own date, from `clock.py` (Decision 2), and returns them as `is_late` and `is_overdue`, so every screen agrees.
+
+## Decisions
+
+- **Decision 2. The clock.** All code gets today and now from `clock.py`, and only pytest fixes them.
+- **Decision 6. Date windows.** "Due in the next 7 days" runs from today to 7 days from today, both included. The Won and Lost columns show close dates from 29 days ago to today.
+- **Decision 19. When the server can't be reached.** A fetch that fails, or a 502, 503 or 504, or a 500 that isn't JSON from Vite's proxy, shows the banner in "States". The next request that succeeds hides it.
+- **Decision 22. A page that fails while it's drawn.** An error boundary, `components/PageErrorBoundary.tsx`, wraps the page area in the app shell. It catches an error thrown while a page is drawn and shows the message in "States", and React logs the error to the console itself. "Try again" draws the page again, and a change of address clears it. Failed loads and saves never reach it: pages, forms and messages show those themselves.
+
+## Layout
+
+- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black. At its foot, below the page links, a moon icon, the label "Dark mode" and a switch, which is Sea Green when on (NAV-4).
+- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint).
+- **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide.
+
+## Screens
+
+- **Record pages.**
+  - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons.
+  - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
+  - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
+  - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it.
+
+## States
+
+- **Loading:** grey shapes the size of the content, shown only if loading takes more than 300 ms.
+- **Empty:** "No deals yet." with the Add button. "No contacts match "smith"." A timeline: "Nothing logged yet." A chart with no data shows its zero line and says so.
+- **Saved:** a short message in the corner with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
+- **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same corner as an error, with an alert icon. Screen readers announce it at once, and it stays for 8 seconds.
+- **Can't reach the server:** a banner reads "Accountable has stopped running. Start it again with npm run dev, then refresh this page." (Decision 19)
+- **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The sidebar and the search keep working, and going to another page clears it (Decision 22).

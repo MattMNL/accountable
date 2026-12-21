@@ -12,7 +12,7 @@ You check how Accountable, a sales CRM, looks and works in the browser, and repo
 
 ## Before you start
 
-- Read `docs/spec.md`'s "Visual design" section, with its colour, type, shape, layout, screens, states, and words and formats, and "Accessibility design". The brand skill is loaded for you: Accountable's fonts, colours and tone.
+- Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the layout, record pages and states in `general.md`; the screens in `dashboard.md`, `pipeline.md`, `tables.md`, `activities.md` and `deleting.md`; and the accessibility design in `accessibility.md` and in the screens' files. The brand skill is loaded for you: Accountable's fonts, colours and tone.
 - The app must already be running at http://localhost:5173, started with `npm run dev`. If the page doesn't load, stop and report that, so the person can start it. Don't start it yourself.
 
 ## What to check

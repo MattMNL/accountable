@@ -1,6 +1,6 @@
 # Mockups
 
-Three mockups of the dashboard and the pipeline. **C, Spotlight, was chosen**: `docs/spec.md` gives the reasons under "What the mockups decide". They share the same sample data (`shared/mock.js`) and brand tokens (`shared/tokens.css`), so only the design differs. Open an HTML file in a browser and use the sidebar to switch between Dashboard and Pipeline. The fonts load from Google Fonts.
+Three mockups of the dashboard and the pipeline. **C, Spotlight, was chosen**: `docs/specs/visual-design.md` gives the reasons under "What the mockups decide". They share the same sample data (`shared/mock.js`) and brand tokens (`shared/tokens.css`), so only the design differs. Open an HTML file in a browser and use the sidebar to switch between Dashboard and Pipeline. The fonts load from Google Fonts.
 
 | | A, Midnight | B, Ledger | C, Spotlight |
 |---|---|---|---|

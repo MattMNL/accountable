@@ -4,9 +4,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today, and it's the one place that does.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/`, which hold the detail. Then read only the area files the current change touches. Together they're the one place that describes the product.
 
-- `docs/spec.md`: what Accountable is for, what it does and how it's built, with the requirement IDs and decisions the code cites
+- `docs/spec.md`: what Accountable is for and what it does, with an index that says which area file holds each ID the code cites, such as DEAL-4, detail 17 or Decision 16
+- `docs/specs/`: one file per area, such as `deals.md`, `dashboard.md` or `visual-design.md`, with its requirements, rules, design and decisions
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards. Follow them in all the code you write
 - `docs/STATUS.md`: what's done so far
@@ -19,7 +20,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 Each change has a folder named after its branch, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's is `docs/changes/mvp/`.
 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
-- A change updates `docs/spec.md` too, so that once it's merged the spec describes the product with the change in it.
+- A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. Once it's merged, the spec describes the product with the change in it.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks and tests
@@ -29,7 +30,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - formatting: Prettier for the frontend and ruff format for the backend
 - lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15.
 - types: tsc for the frontend and ty for the backend
-- citations: code cites `docs/spec.md`'s IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
+- citations: code cites the spec's IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
 - `npm test`: the frontend unit tests (Vitest) and the backend tests (pytest), each with at least 80% coverage, and the end-to-end tests (Playwright, in the installed Chrome)
 

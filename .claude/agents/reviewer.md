@@ -22,7 +22,7 @@ You review one branch of Accountable, a sales CRM, and report what you find. You
 ## Read first
 
 1. `docs/REVIEW.md`, the review policy. Follow it exactly: its passes, what makes a finding Important, and at most five nits.
-2. `AGENTS.md`, `docs/spec.md` and `docs/STANDARDS.md`.
+2. `AGENTS.md`, `docs/spec.md`, the area files in `docs/specs/` for every area the change touches, which `docs/spec.md`'s index names, and `docs/STANDARDS.md`.
 3. The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. Don't read the other folders in `docs/changes/`: they're past changes.
 
 ## How to review

@@ -1,0 +1,23 @@
+# Accessibility
+
+Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary of the whole product and says which file holds each ID.
+
+The pipeline's, the tables' and the charts' accessibility design are in [pipeline.md](pipeline.md), [tables.md](tables.md) and [dashboard.md](dashboard.md).
+
+## Requirements
+
+- **A11Y-1** Everything can be done with the keyboard, including moving pipeline cards. A "Skip to content" link comes first.
+- **A11Y-2** Keyboard focus is always visible.
+- **A11Y-3** Text meets WCAG AA contrast: 4.5:1, or 3:1 for large text. Field outlines, icons and chart marks that you need to see meet 3:1, or the same information is also given in text. Both hold in light and dark mode.
+- **A11Y-4** Colour is never the only way something is shown. Late, overdue, stage and status always have a word or an icon too.
+- **A11Y-5** Dialogs keep the focus inside them, close with Escape and return the focus to where it was.
+- **A11Y-6** Every chart has a short text summary and can be shown as a table.
+
+## Decisions
+
+- **Decision 12. Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running. The checks that depend on colour (axe on the pages and on the dialogs, search, chart tables and card menu, and the visible focus) run in light and dark mode.
+
+## Accessibility design
+
+- **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green. In dark mode it's a lighter Cerulean, `#5BBDE0` (7.63:1 on the page, 9.80:1 on black), stays Sea Green on the hero, and is the page's colour on Sea Mist surfaces such as a toast (11.24:1).
+- **Motion:** with "reduce motion" turned on, there are no animations except the drag itself.
