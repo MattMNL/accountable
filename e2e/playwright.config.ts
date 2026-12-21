@@ -4,7 +4,7 @@ import { WEB_URL } from './support/servers'
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.ts',
-  // One at a time, on a database the setup seeds (plan, Decision 13).
+  // One at a time, on a database the setup seeds (Decision 13).
   workers: 1,
   fullyParallel: false,
   retries: 0,

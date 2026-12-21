@@ -1,4 +1,4 @@
-// The dashboard (SC5, SC6, ACT-3, DASH-1 to DASH-8). Its figures are worked out here again from
+// The dashboard (ACT-3, DASH-1 to DASH-8). Its figures are worked out here again from
 // the records themselves, as the API lists them.
 
 import type { APIRequestContext, Page } from '@playwright/test'

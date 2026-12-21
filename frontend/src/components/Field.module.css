@@ -23,7 +23,7 @@
   align-items: flex-start;
   gap: 6px;
   font: var(--text-label);
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
 }
 .error svg {
   flex: none;
@@ -52,8 +52,8 @@ input.control:focus-within {
   outline-offset: 1px;
 }
 .control[aria-invalid='true'] {
-  border-color: var(--raspberry-strong);
-  box-shadow: inset 0 0 0 1px var(--raspberry-strong);
+  border-color: var(--danger-text);
+  box-shadow: inset 0 0 0 1px var(--danger-text);
 }
 .control:disabled {
   background-color: var(--page);

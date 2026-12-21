@@ -20,8 +20,9 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - A search in the top bar finds organizations, contacts and deals from any page.
 - Activities (notes, calls, emails and meetings) are logged on contacts and deals, and a follow-up date turns one into a task on the dashboard.
 - Realistic sample data, for a business selling B2B software and services, makes every screen look alive the first time it starts.
+- A dark mode, turned on with a switch at the foot of the sidebar and remembered in the browser.
 
-**Not included.** Sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; undo after a delete; selecting several rows at once; archiving; and any history beyond the timelines. "Later", at the end, says which of these are planned.
+**Not included.** Sign-in, user accounts or several users; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; undo after a delete; selecting several rows at once; archiving; and any history beyond the timelines. "Later", at the end, says which of these are planned.
 
 ## Rules in detail
 
@@ -67,15 +68,17 @@ Each requirement has an ID, so that the code, the tests and each change's plan c
 
 - **GEN-1** Accountable runs on the user's own computer and is used in a browser at `http://localhost:5173`. It needs no internet connection once installed.
 - **GEN-2** Every change is saved as it's made. It's still there after a browser refresh and after the app is restarted.
-- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, in light mode, at 1280 pixels wide and above. At 1280 pixels nothing scrolls sideways except the pipeline board.
+- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, in light and dark mode, at 1280 pixels wide and above. At 1280 pixels nothing scrolls sideways except the pipeline board.
 - **GEN-4** There's no sign-in. The server only accepts connections from the same computer, addressed to `localhost` or `127.0.0.1` (Decision 21).
 - **GEN-5** Money is in US dollars, in whole dollars, and always shown with its `$` sign.
+- **GEN-6** There's a dark mode as well as the light one, across every section, including the charts, dialogs, menus, tooltips and messages. Light is the default. The choice is remembered in the browser, not the database, so each browser keeps its own and `npm run seed` doesn't change it. It's applied before the page is drawn, so a dark page never shows light first (Decision 26).
 
 ### Navigation and layout
 
 - **NAV-1** A sidebar links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open. The app opens on the Dashboard.
 - **NAV-2** A top bar on every page holds the global search (SRCH-1).
 - **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the browser's Back button works (Decision 11).
+- **NAV-4** A switch labelled "Dark mode" at the foot of the sidebar, below the page links, turns dark mode on and off from any page (GEN-6). If the browser blocks site data, the switch still works until the page is reloaded, and a line under it says the choice can't be kept.
 
 ### Tables
 
@@ -222,7 +225,7 @@ These apply to the Organizations, Contacts and Deals tables.
 
 - **A11Y-1** Everything can be done with the keyboard, including moving pipeline cards. A "Skip to content" link comes first.
 - **A11Y-2** Keyboard focus is always visible.
-- **A11Y-3** Text meets WCAG AA contrast: 4.5:1, or 3:1 for large text. Field outlines, icons and chart marks that you need to see meet 3:1, or the same information is also given in text.
+- **A11Y-3** Text meets WCAG AA contrast: 4.5:1, or 3:1 for large text. Field outlines, icons and chart marks that you need to see meet 3:1, or the same information is also given in text. Both hold in light and dark mode.
 - **A11Y-4** Colour is never the only way something is shown. Late, overdue, stage and status always have a word or an icon too.
 - **A11Y-5** Dialogs keep the focus inside them, close with Escape and return the focus to where it was.
 - **A11Y-6** Every chart has a short text summary and can be shown as a table.
@@ -270,6 +273,8 @@ scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
 scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
+scripts/check-citations.mjs
+                        npm run check:citations: code cites the spec, not a change's plan (Decision 23)
 backend/accountable/
   main.py               FastAPI app, error handlers and routers
   db.py                 engine, tables, connection setup
@@ -289,11 +294,12 @@ frontend/src/
   api/                  fetch client, query keys and what each change refreshes, types
   components/           buttons, badges, dialogs, data table, money and date formats
   features/             one folder per area, with its pages, forms, query hooks and logic
-  lib/                  formatting, dates, table search and sort, delete messages
-  styles/               tokens.css (brand variables), global.css
+  lib/                  formatting, dates, table search and sort, delete messages, the colour
+                        mode (theme.ts) and contrast maths (contrast.ts)
+  styles/               tokens.css (brand variables, light and dark) and its test, global.css
 e2e/                    Playwright Test, with the installed Chrome; support/ starts the servers
 data/                   the database (ignored by git)
-docs/                   this spec, TECH_STACK.md, STANDARDS.md, STATUS.md, review.md, IMPROVE.md and mockups/
+docs/                   this spec, TECH_STACK.md, STANDARDS.md, STATUS.md, REVIEW.md, IMPROVE.md and mockups/
 docs/changes/<branch>/  each change's intent.md and plan.md
 ```
 
@@ -430,7 +436,7 @@ All the endpoints are under `/api` and use JSON.
   - React Hook Form with Zod for forms.
   - date-fns for dates and lucide-react for icons.
   - Fontsource for the fonts.
-- **Styling:** CSS Modules and the CSS variables in `styles/tokens.css`. Every colour, size and radius comes from a variable, so a later dark mode only adds a second set of values.
+- **Styling:** CSS Modules and the CSS variables in `styles/tokens.css`. Every colour, size and radius comes from a variable, and no other CSS file writes a colour. Colour tokens are named for their role, such as `--inverse` for a surface that is dark in light mode and light in dark mode, so dark mode is a second set of values in a `:root[data-theme='dark']` block (Decision 26). The charts take their colours as `var()` (Decision 27).
 - **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed, from one list in `api/keys.ts`.
 - **Pipeline:** the board renders every card. At a realistic scale that's a few hundred open deals plus 30 days of closed ones, so it doesn't need virtualizing. The large test data checks this (PERF-1).
 
@@ -467,7 +473,7 @@ These settle finer points of the design. The code cites them by number, such as 
 9. **The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group.
 10. **Charts.** The revenue line and the deals won bars use Recharts, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG. Their shapes are simple, and Recharts' own funnel draws trapezoids, not Mockup C's centred bars and bands.
 11. **Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3).
-12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running.
+12. **Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running. The checks that depend on colour (axe on the pages and on the dialogs, search, chart tables and card menu, and the visible focus) run in light and dark mode.
 13. **End-to-end tests run one at a time** (one worker), on a database the setup seeds. Files that change data reseed it first.
 14. **`dev.mjs` options.** It reads `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`, and takes `--no-open`, so a test can run it on spare ports. Users never need them.
 15. **`npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest, with coverage), `test:api` (pytest, with coverage) and `test:e2e` (Playwright) in turn, through `scripts/steps.mjs`. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed.
@@ -483,6 +489,7 @@ These settle finer points of the design. The code cites them by number, such as 
     - `check:eslint`: ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, the last two on `frontend/src`, and `complexity` at 15. Any warning fails it too. typescript-eslint can't read TypeScript 7, so the top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), which only the linting uses; the frontend's `tsc` is TypeScript 7. jsx-a11y doesn't list ESLint 10 yet, so an npm override lets it use the installed ESLint.
     - `check:ruff-format` and `check:ruff`: ruff's formatter and its default rules, with lines up to 120 characters and C901 at 15.
     - `check:ty`: ty on `backend/`.
+    - `check:citations`: `scripts/check-citations.mjs` reads every file git doesn't ignore, apart from Markdown, `docs/`, `course/` and `community_contributions/`. It fails on a citation of a change's intent or plan, such as "(plan, Decision 4)", "risk 7", "phase 3", "criterion 5", "SC8", `plan.md` or `intent.md`. Once a change is merged those are history and their numbers start again, so code cites this spec's IDs instead (STANDARDS.md 10).
     - `check:gitleaks`: gitleaks over every commit on every branch, then over the files on disk. `.gitleaks.toml` allows the git-ignored `.env`, and the git-ignored folders of installed packages, caches, build output and test reports, which the scan of the disk can't otherwise skip.
     - Coverage: `test:unit` runs Vitest with `--coverage`, and `test:api` runs pytest with `--cov`. Both fail below 80%.
     - `npm run format` runs Prettier and ruff's formatter on everything they check.
@@ -495,6 +502,12 @@ These settle finer points of the design. The code cites them by number, such as 
     - Then it installs Node 26 with npm's cache, and the latest uv with `astral-sh/setup-uv`, which has no major version tags, so the workflow names its full version. `npm ci` and `uv sync` install the packages, and `npm run check` runs everything, gitleaks included again.
     - The end-to-end tests use the Google Chrome already on the runner, as on a developer's machine (`channel: 'chrome'`), so Playwright's own browsers aren't installed.
     - If the run fails, the Playwright report is uploaded as the run's `playwright-report` artifact.
+26. **Where dark mode is kept, and drawing it dark from the start.** The choice belongs to the browser, not the data, so it's kept in `localStorage` under `accountable-theme`. Only `dark` means dark: a missing or unknown value is light.
+    - A short script in `index.html`'s `<head>` reads it before anything is drawn and, for dark, sets `data-theme="dark"` and `color-scheme: dark` on `<html>`. It holds no colours, so they all stay in the tokens.
+    - `lib/theme.ts` uses the same key. `setTheme` saves the choice and sets or removes the attribute, and `useTheme` reads it through `useSyncExternalStore`, with no context or effect.
+    - The attribute sits on `<html>`, so the dialogs, menus, tooltips and toasts that Radix draws outside the app follow the mode too, and `color-scheme` makes the browser's own date pickers, dropdown lists and scrollbars match.
+    - If the browser blocks site data, reading and saving throw. The page then starts light, the switch still changes the mode until a reload, and a line under the switch says why the choice isn't kept.
+27. **Chart colours.** Recharts draws SVG with the colours it's given. It gets them as `var(--token)` strings, such as `var(--primary)`, so the browser works them out and the charts repaint when the mode changes. Nothing reads a token's value in JavaScript.
 
 ### Visual design
 
@@ -509,6 +522,12 @@ The brand guidelines come first. The look follows Mockup C, Spotlight (see "What
 | `--ink` | Midnight `#073B4C` | All text and icons on light backgrounds (12.08:1 on white) |
 | `--ink-muted` | `#4D737F` | Secondary text, such as labels, metadata and empty states (5.15:1 on white, 4.65:1 on the page) |
 | `--ink-on-dark` | Sea Mist `#CDD8DB` | Text on Midnight, in the dashboard's hero panel (8.30:1) |
+| `--hero` | Midnight `#073B4C` | The dashboard's hero panel, in both modes |
+| `--inverse` / `--on-inverse` | Midnight / white `#FFFFFF` | Surfaces in the opposite colour, with their text: the selected filter, stage and activity type, toasts, the icon buttons' tooltips and the skip link (12.08:1) |
+| `--on-primary` | Midnight `#073B4C` | Text on Sea Green, in both modes (6.40:1) |
+| `--on-strong` | white `#FFFFFF` | Text on the strong fills, `--raspberry-strong` and `--cerulean-strong`, in both modes (5.02:1) |
+| `--link` | `--cerulean-strong` `#0F789B` | Links (5.02:1 on white) |
+| `--danger-text` | `--raspberry-strong` `#C63B5C` | Red text and outlines: form errors and the Delete buttons' text |
 | `--ink-on-dark-muted` | `#9FB4BA` | Labels and secondary text on Midnight (5.58:1) |
 | `--primary` | Sea Green `#06D6A0` | Primary buttons and the active nav item, with Midnight text (6.40:1); the New stage |
 | `--primary-text` | `#047E5E` | Sea Green as text or a thin line on light backgrounds (5.06:1) |
@@ -530,6 +549,29 @@ The brand guidelines come first. The look follows Mockup C, Spotlight (see "What
 - **Contact statuses:** these are pills with Midnight text: Lead on the Cerulean tint, Qualified on the Marigold tint and Customer on the Sea Green tint.
 - **Late and Overdue:** a pill in `--raspberry-strong` with white text and a clock icon.
 - **Not allowed:** gradients, a coloured stripe on one edge of a card or panel, and a line along the top of the page or under the top bar. These are the brand's "avoid" list, and they rule out the usual stage stripe down a card's left edge.
+
+**Dark mode** (GEN-6) follows the brand's dark surfaces: a dark teal page, black panels and cards, and Sea Mist text. Each token below has a second value in the `:root[data-theme='dark']` block of `tokens.css`. The ratios are on black, and on the page where it's lower.
+
+| Token | Dark value | Use |
+|---|---|---|
+| `--page` | `#04232E` | Page background |
+| `--panel` | black `#000000` | Panels, cards, dialogs, tables and menus |
+| `--ink` | Sea Mist `#CDD8DB` | Text and icons (14.44:1, 11.24:1 on the page) |
+| `--ink-muted` | `#8FA9B1` | Secondary text (8.48:1, 6.60:1 on the page) |
+| `--inverse` / `--on-inverse` | Sea Mist / Midnight | The selected filter, stage and activity type, toasts, the icon buttons' tooltips and the skip link (8.30:1) |
+| `--primary-text` / `--marigold-text` / `--coral-text` | `#3EDCB2` / `#FFCF6E` / `#F9A184` | The brand's colours, lightened for text and thin lines (at least 8.14:1 on the page) |
+| `--link` | `#5BBDE0` | Links (7.63:1 on the page) |
+| `--danger-text` | `#F5849E` | Red text and outlines (6.75:1 on the page) |
+| Tints | Sea Green `#0D4036`, Marigold `#40341A`, Coral `#442A23`, Cerulean `#0F3A4D`, Raspberry `#4A1D2D` | Badges and the open stages' pipeline columns, with Sea Mist text (at least 8.01:1) |
+| `--column-closed` | `#163843` | The Won and Lost pipeline columns (8.59:1) |
+| `--neutral-mark` | `#748E98` | The Lost stage, field outlines and inactive icons (4.72:1 on the page) |
+| `--divider` | `#1B3A44` | Lines between table rows and list items |
+
+- **The same in both modes:** the brand's five colours and their strong shades as fills, white on the strong fills, Midnight on Sea Green, and the hero. The hero stays Midnight with Sea Mist text, and on the darker page it reads as a raised panel. So the revenue chart looks the same in both modes.
+- **Marks:** Won's tick is in `--ink`, so Midnight in light mode and Sea Mist in dark. A ticked checkbox is Sea Green with a Midnight tick. In the open pipeline's legend, the Midnight key for expected revenue sits on a grey chip, so that it shows on black.
+- **Depth:** shadows are based on black. Floating menus and tooltips also get a faint Sea Mist ring, because a shadow doesn't show on black. The dialog backdrop is the page's colour at 75%, so a black dialog stands out from it as a panel does.
+- **The browser's own controls:** `color-scheme: dark` makes the date pickers, dropdown lists and scrollbars dark, and the dropdown carets are Sea Mist.
+- **Checked by a test:** `styles/tokens.test.ts` checks every text pair at 4.5:1 in both modes, and the field outlines, icons, chart marks and focus rings at 3:1 in dark mode. It also checks that every colour token has a dark value, unless it's on a short list of tokens that are the same in both modes.
 
 #### Type
 
@@ -553,12 +595,12 @@ Numbers are right-aligned in tables, so the digits line up.
 
 - **Spacing:** a 4 px grid. Panels have 28 px padding and 24 px gaps between them, the dashboard's hero has 32 px padding, and content has 32 px margins.
 - **Corners:** 12 px on panels, 10 px on cards and 16 px on dialogs. Pills and buttons have 8 px corners, or full corners for pills.
-- **Panels:** no outline. Panels stand out from the page by colour alone, with at most a very soft shadow. Dialogs have a clear shadow over a Midnight backdrop at 40% opacity.
+- **Panels:** no outline. Panels stand out from the page by colour alone, with at most a very soft shadow. Dialogs have a clear shadow over a Midnight backdrop at 40% opacity. Dark mode's are described under "Colour".
 - **Click targets:** at least 24 × 24 px (WCAG 2.2). Table rows are 44 px tall.
 
 #### Layout
 
-- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`.
+- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black. At its foot, below the page links, a moon icon, the label "Dark mode" and a switch, which is Sea Green when on (NAV-4).
 - **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint).
 - **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide.
 
@@ -639,7 +681,7 @@ Numbers are right-aligned in tables, so the digits line up.
 
 ### Accessibility design
 
-- **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green.
+- **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green. In dark mode it's a lighter Cerulean, `#5BBDE0` (7.63:1 on the page, 9.80:1 on black), stays Sea Green on the hero, and is the page's colour on Sea Mist surfaces such as a toast (11.24:1).
 - **Pipeline:**
   - The deal's name on each card is a link and the card's drag handle (Decision 18): Enter opens the deal, and Space picks the card up.
   - dnd-kit's keyboard sensor starts on Space only, so that Enter isn't taken. The arrow keys then move between columns and places, Space drops and Escape cancels.
@@ -698,17 +740,21 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - sorting, searching and filtering a table
   - form errors
   - the components with behaviour of their own, such as the pipeline card and the follow-ups
+  - the colour mode and its switch, including a browser that blocks site data
+  - the tokens: contrast in both modes, a dark value for every colour, and no colour written outside `tokens.css`
 - **Playwright, in the installed Chrome:**
   - every section and action, including moving a card by dragging and by keyboard
   - changes surviving a refresh and a server restart
   - the delete dialogs
   - the reset prompt
   - the speed targets with the large data set
-  - axe on every page (Decision 12), and no errors in the console: any test fails if the browser logs one
+  - axe on every page, the dialogs, the search, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
+  - dark mode: the switch on every section, the choice remembered after a reload and after `npm run seed`, a dark page dark before the app's script runs, and each browser keeping its own choice
+  - no errors in the console: any test fails if the browser logs one
 - **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).
 - **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder. The end-to-end tests run one at a time on their own ports (Decision 13).
 - **Speed** is measured on the dev server, which is what users run. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries.
-- **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.
+- **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye in light and dark mode and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.
 
 ### What the mockups decide
 
@@ -735,4 +781,3 @@ Planned but not built: sign-in, several people sharing the same data, a record o
 - organizations, contacts, deals and activities all have `created_at` and `updated_at`
 - all the data goes through `/api`
 - only `db.py` knows the database is SQLite
-- the colours are variables, ready for dark mode

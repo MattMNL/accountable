@@ -12,7 +12,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
   font-weight: 500;
 }
 .problem a {

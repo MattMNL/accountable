@@ -50,7 +50,7 @@ button:disabled {
 }
 
 a {
-  color: var(--cerulean-strong);
+  color: var(--link);
   text-decoration: none;
 }
 a:hover {
@@ -72,8 +72,8 @@ a:hover {
   z-index: 100;
   padding: 8px 12px;
   border-radius: var(--r-control);
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 .skip-link:focus {
   top: 12px;

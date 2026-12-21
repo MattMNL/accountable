@@ -24,8 +24,8 @@
   background: var(--page);
 }
 .option[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 .count {
   font: var(--text-number);
@@ -33,7 +33,7 @@
   color: var(--ink-muted);
 }
 .option[aria-pressed='true'] .count {
-  color: var(--ink-on-dark);
+  color: var(--on-inverse-muted);
 }
 .option:focus-visible {
   outline-offset: 1px;

@@ -1,6 +1,6 @@
-// `npm run check`: the formatting, lint, complexity, type and secrets checks, then npm test's
-// type check and tests with coverage, in turn (see steps.mjs). `npm run check:quick` (--quick)
-// leaves out the end-to-end tests.
+// `npm run check`: the formatting, lint, complexity, type, citation and secrets checks, then
+// npm test's type check and tests with coverage, in turn (see steps.mjs). `npm run check:quick`
+// (--quick) leaves out the end-to-end tests.
 //
 // Each check is also an npm script of its own, to run on its own, such as check:eslint.
 // npm run format fixes what the two formatting checks find.

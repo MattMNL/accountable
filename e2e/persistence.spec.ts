@@ -1,4 +1,4 @@
-// Persistence (SC2, GEN-2): a change outlives a refresh and a restart of the backend, and while
+// Persistence (GEN-2): a change outlives a refresh and a restart of the backend, and while
 // the backend is stopped a banner says how to start it again.
 
 import type { Page } from '@playwright/test'

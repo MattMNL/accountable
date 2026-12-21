@@ -4,7 +4,6 @@ import type { Month } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
 import { niceScale } from '../../lib/chartScale'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
-import { token } from '../../lib/tokens'
 import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { busiestMonths, dealsWonSummary, totalWon } from './summaries'
@@ -42,10 +41,11 @@ function WonTip({ active, payload }: TipProps) {
   )
 }
 
+// The colours are CSS variables, so the chart follows the tokens in light and dark mode (Decision 27).
+const MUTED = 'var(--ink-muted)'
+
 function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   const busiest = busiestMonths(rows)
-  const ink = token('--ink')
-  const muted = token('--ink-muted')
   // Three steps in whole numbers, as in Mockup C.
   const scale = niceScale(Math.max(1, ...rows.map((row) => row.count)), 3, { integer: true })
   return (
@@ -58,11 +58,11 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
           title="Deals won per month"
           desc={summary}
         >
-          <CartesianGrid vertical={false} stroke={token('--chart-grid')} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: muted }} tickMargin={6} height={28} interval={0} />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: muted }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
-          <Tooltip content={WonTip} cursor={{ fill: token('--page') }} isAnimationActive={false} />
-          <Bar dataKey="count" fill={token('--primary-text')} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: MUTED }} tickMargin={6} height={28} interval={0} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fill: MUTED }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
+          <Tooltip content={WonTip} cursor={{ fill: 'var(--page)' }} isAnimationActive={false} />
+          <Bar dataKey="count" fill="var(--primary-text)" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
             <LabelList
               dataKey="count"
               content={({ x, y, width, index, value }) => {
@@ -73,7 +73,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
                     x={Number(x) + Number(width) / 2}
                     y={Number(y) - 6}
                     textAnchor="middle"
-                    fill={ink}
+                    fill="var(--ink)"
                     className="mono"
                     fontSize={12}
                     fontWeight={500}

@@ -25,15 +25,15 @@
   background: var(--page);
 }
 .stage[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
   font-weight: 600;
 }
 .stage[aria-checked='true'] [aria-hidden='true'] {
-  box-shadow: 0 0 0 2px var(--ink);
+  box-shadow: 0 0 0 2px var(--inverse);
 }
 .stage[aria-checked='true'] svg {
-  color: var(--on-strong);
+  color: var(--on-inverse);
 }
 .stage:focus-visible {
   outline-offset: 1px;

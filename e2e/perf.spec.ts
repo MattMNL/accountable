@@ -1,7 +1,7 @@
-// The speed tests (SC9, PERF-1 to PERF-3), on the large data: 1,000 organizations, 3,000
+// The speed tests (PERF-1 to PERF-3), on the large data: 1,000 organizations, 3,000
 // contacts, 2,000 deals and 10,000 activities. Afterwards the normal data goes back.
 //
-// Users run the dev server, so that's what is measured (plan, risk 7): each page is visited
+// Users run the dev server, so that's what is measured: each page is visited
 // once first, times are taken inside the page from the action to the change on screen, and
 // each check takes the middle result of three tries.
 

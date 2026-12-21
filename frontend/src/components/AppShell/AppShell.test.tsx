@@ -6,11 +6,11 @@ import { serveApi } from '../../test/fetch'
 import { renderWithProviders } from '../../test/render'
 import { AppShell } from './AppShell'
 
-function renderShell(route = '/pipeline') {
+function renderShell(route = '/pipeline', shell = { AppShell, renderWithProviders }) {
   serveApi(() => ({ body: { organizations: [], contacts: [], deals: [] } }))
-  renderWithProviders(
+  shell.renderWithProviders(
     <Routes>
-      <Route element={<AppShell />}>
+      <Route element={<shell.AppShell />}>
         <Route path="/" element={<h1>Dashboard page</h1>} />
         <Route path="/pipeline" element={<h1>Pipeline page</h1>} />
       </Route>
@@ -19,9 +19,26 @@ function renderShell(route = '/pipeline') {
   )
 }
 
+/** The shell as a new page load finds it: the colour mode is read from what's saved, once. */
+async function renderShellAfterLoad() {
+  vi.resetModules()
+  const [{ AppShell: LoadedShell }, { renderWithProviders: loadedRender }] = await Promise.all([
+    import('./AppShell'),
+    import('../../test/render'),
+  ])
+  renderShell('/pipeline', { AppShell: LoadedShell, renderWithProviders: loadedRender })
+}
+
+function darkModeSwitch() {
+  return screen.getByRole('switch', { name: 'Dark mode' })
+}
+
 describe('AppShell', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+    document.documentElement.style.removeProperty('color-scheme')
   })
 
   it('shows the page in the main area, with a link to skip to it and the main links beside it', () => {
@@ -59,5 +76,58 @@ describe('AppShell', () => {
     const search = screen.getByRole('button', { name: /Search organizations, contacts and deals/ })
     expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K')
     expect(search).toHaveTextContent('⌘K')
+  })
+
+  it('has a switch labelled Dark mode below the main links, off at first', () => {
+    renderShell()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(darkModeSwitch()).not.toBeChecked()
+    expect(nav.compareDocumentPosition(darkModeSwitch()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+  })
+
+  it('turns dark mode on when the switch is clicked, and off again', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.click(darkModeSwitch())
+    expect(darkModeSwitch()).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    await user.click(darkModeSwitch())
+    expect(darkModeSwitch()).not.toBeChecked()
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+  })
+
+  it('turns dark mode on with Space on the switch, and off again', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    darkModeSwitch().focus()
+    await user.keyboard(' ')
+    expect(darkModeSwitch()).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    await user.keyboard(' ')
+    expect(darkModeSwitch()).not.toBeChecked()
+    expect(document.documentElement).not.toHaveAttribute('data-theme')
+  })
+
+  it('starts with the switch on when dark mode was saved', async () => {
+    localStorage.setItem('accountable-theme', 'dark')
+    await renderShellAfterLoad()
+    expect(darkModeSwitch()).toBeChecked()
+  })
+
+  it("still turns dark mode on when the browser blocks site data, and says it can't remember the choice", async () => {
+    const refuse = () => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+    await renderShellAfterLoad()
+    expect(darkModeSwitch()).not.toBeChecked()
+    expect(darkModeSwitch()).toHaveAccessibleDescription(
+      'Your browser blocks site data, so this lasts until you reload. Allow site data for Accountable to keep it.',
+    )
+    await userEvent.setup().click(darkModeSwitch())
+    expect(darkModeSwitch()).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 })

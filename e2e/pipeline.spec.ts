@@ -1,4 +1,4 @@
-// The pipeline board (SC4, PIPE-1 to PIPE-7, DEAL-3, DEAL-7).
+// The pipeline board (PIPE-1 to PIPE-7, DEAL-3, DEAL-7).
 import type { Page } from '@playwright/test'
 import { expectedRevenue } from '../frontend/src/features/pipeline/moves'
 import { addDaysISO, formatDate, todayISO } from '../frontend/src/lib/dates'

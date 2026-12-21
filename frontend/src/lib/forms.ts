@@ -1,4 +1,4 @@
-// The checks every form shares, in the same words as the server (plan, Decision 4).
+// The checks every form shares, in the same words as the server (Decision 4).
 // Fields hold text, as inputs do, and each schema turns them into what the API takes.
 import { z } from 'zod'
 

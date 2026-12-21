@@ -23,10 +23,10 @@
 
 .primary {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-primary);
 }
 .primary:hover:not(:disabled) {
-  background: #05c291;
+  background: var(--primary-hover);
 }
 
 /* On the page background: a white button */
@@ -56,14 +56,14 @@
 /* A Delete button on a record page: white, with Raspberry text */
 .secondaryDanger {
   background: var(--panel);
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
   box-shadow: var(--shadow-panel);
 }
 .secondaryDanger:hover:not(:disabled) {
   background: var(--tint-raspberry);
 }
 .danger:hover:not(:disabled) {
-  background: #b13452;
+  background: var(--danger-hover);
 }
 
 .quiet {
@@ -104,18 +104,18 @@
 }
 .icon.dangerIcon:hover:not(:disabled) {
   background: var(--tint-raspberry);
-  color: var(--raspberry-strong);
+  color: var(--danger-text);
 }
 
 .tooltip {
   z-index: 60;
   padding: 4px 8px;
   border-radius: 6px;
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
   font: var(--text-label);
   box-shadow: var(--shadow-menu);
 }
 .arrow {
-  fill: var(--ink);
+  fill: var(--inverse);
 }

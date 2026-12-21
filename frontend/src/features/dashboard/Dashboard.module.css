@@ -51,11 +51,11 @@
   min-width: 0;
   padding: var(--hero-padding);
   border-radius: var(--r-dialog);
-  background: var(--ink);
+  background: var(--hero);
   color: var(--ink-on-dark);
 }
 .hero :focus-visible {
-  outline-color: var(--primary);
+  outline-color: var(--focus-ring-on-dark);
 }
 .figures {
   display: grid;
@@ -286,7 +286,8 @@
   width: 14px;
   height: 5px;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--expected-mark);
+  box-shadow: 0 0 0 3px var(--expected-key-ground);
 }
 .bullets {
   position: relative;
@@ -332,7 +333,7 @@
   top: 11px;
   height: 6px;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--expected-mark);
 }
 .bulletNote {
   font-size: 12px;

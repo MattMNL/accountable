@@ -73,7 +73,7 @@
   background: var(--column-lost);
 }
 .highlighted {
-  box-shadow: inset 0 0 0 2px var(--cerulean-strong);
+  box-shadow: inset 0 0 0 2px var(--drop-highlight);
 }
 
 /* 10 px below, with the list's 2 px of room for the focus ring, makes Mockup C's 12 px. */
@@ -110,7 +110,7 @@
   cursor: pointer;
 }
 .add:hover {
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--column-add-hover);
 }
 .totals {
   margin-top: var(--space-1);
@@ -146,8 +146,8 @@
 }
 .gap {
   border-radius: var(--r-card);
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 0 0 2px rgba(7, 59, 76, 0.18);
+  background: var(--drop-gap);
+  box-shadow: inset 0 0 0 2px var(--drop-gap-outline);
 }
 
 /* A card */

@@ -85,14 +85,14 @@ th[aria-sort] .sort {
   box-shadow: none;
 }
 .table tbody tr:hover td {
-  background: #f7fafa;
+  background: var(--row-hover);
 }
 .table td a {
   font-weight: 600;
   color: var(--ink);
 }
 .table td a:hover {
-  color: var(--cerulean-strong);
+  color: var(--link);
 }
 
 .num {

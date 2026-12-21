@@ -85,7 +85,7 @@
   color: var(--ink);
 }
 .listMain a:hover {
-  color: var(--cerulean-strong);
+  color: var(--link);
 }
 .listSub {
   display: flex;

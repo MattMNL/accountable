@@ -40,8 +40,8 @@
   background: var(--divider);
 }
 .type input:checked + span {
-  background: var(--ink);
-  color: var(--on-strong);
+  background: var(--inverse);
+  color: var(--on-inverse);
 }
 .type input:focus-visible + span {
   outline: 2px solid var(--focus-ring);
@@ -159,11 +159,11 @@
   border: 1.5px solid var(--neutral-mark);
   border-radius: 5px;
   background: var(--panel);
-  color: var(--on-strong);
+  color: var(--checkbox-tick);
 }
 .box[data-state='checked'] {
-  background: var(--primary-text);
-  border-color: var(--primary-text);
+  background: var(--checkbox-checked);
+  border-color: var(--checkbox-checked);
 }
 
 .more {
