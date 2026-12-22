@@ -2,7 +2,7 @@
 
 Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary of the whole product and says which file holds each ID.
 
-What holds across the whole app: where it runs, navigation and the page layout, what dates mean, record pages, the states every page shares, and speed.
+What holds across the whole app: where it runs, navigation and the page layout, what dates mean, record pages, the states every page shares, and speed. When a window gets the phone's, the tablet's or the desktop's layout is in [screen-sizes.md](screen-sizes.md), with the browsers it works in.
 
 ## Rules in detail
 
@@ -18,19 +18,18 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 - **GEN-1** A small team shares one Accountable on the web, at its onrender.com address, and each person signs in (AUTH-2). On a computer it runs at `http://localhost:5173` with `npm run dev`, which needs an internet connection for Supabase, or with `npm run dev:local`, which doesn't (AUTH-6).
 - **GEN-2** Every change is saved as it's made. It's still there after a browser refresh and after the app is restarted.
-- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, in light and dark mode, at 1280 pixels wide and above. At 1280 pixels nothing scrolls sideways except the pipeline board.
 - **GEN-4** Everyone signs in, and every request is checked (AUTH-1). Everyone can do everything: there are no roles. On a computer the server only accepts connections addressed to `localhost` or `127.0.0.1` (Decision 21).
 - **GEN-5** Money is in US dollars, in whole dollars, and always shown with its `$` sign.
 
 ### Navigation and layout
 
-- **NAV-1** A sidebar links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open. The app opens on the Dashboard.
+- **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard.
 - **NAV-2** A top bar on every page holds the global search (SRCH-1).
-- **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the browser's Back button works (Decision 11).
+- **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the stage a phone shows, and the browser's Back button works (Decision 11).
 
 ### Speed
 
-- **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals and 10,000 activities), every page shows its data within 1 second, and sorting, searching and filtering a table update within 100 ms.
+- **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals and 10,000 activities), every page shows its data within 1 second, and sorting, searching and filtering a table or its cards update within 100 ms. This holds in every layout, measured on a computer.
 
 ## Business rules
 
@@ -45,24 +44,29 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 ## Layout
 
-- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black.
-- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4).
-- **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide.
+- **Navigation:** the same five links in the same order in every layout, each with an icon and its name, in one `nav` called "Main".
+  - **Desktop, a sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black.
+  - **Tablet, a rail:** 96 px wide, on the page background, with each name under its icon. The open page has the sidebar's pill. The wordmark isn't shown.
+  - **Phone, a tab bar:** fixed along the bottom, 56 px tall plus the room a phone needs for its home bar, in `--panel` with a very soft shadow and no line along its top. Each name sits under its icon, at 12 px. The open page has a pill in the page's colour, its icon in `--primary-text` and its name in semibold. Each tab is as wide as its name needs, so "Organizations" shows in full at 320 px. The page ends above the bar, so its last lines are never covered.
+- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4). It scrolls away with the page. On a phone and a tablet the hint isn't shown, and on a phone the field just says "Search".
+- **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide. A tablet has 24 px margins, and a phone has 16 px margins and gaps.
 
 ## Screens
 
 - **Record pages.**
   - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
-  - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, the full date on hover (WHO-2).
+  - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, which opens the full date (WHO-2, "Full dates" in [accessibility.md](accessibility.md)).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
   - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it.
+  - On a tablet, Details and the linked records sit side by side, with the timeline under them across the full width.
+  - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form, a deal's stage control, Details, the linked records and the timeline.
 
 ## States
 
 - **Loading:** grey shapes the size of the content, shown only if loading takes more than 300 ms.
 - **Empty:** "No deals yet." with the Add button. "No contacts match "smith"." A timeline: "Nothing logged yet." A chart with no data shows its zero line and says so.
-- **Saved:** a short message in the corner with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
-- **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same corner as an error, with an alert icon. Screen readers announce it at once, and it stays for 8 seconds.
+- **Saved:** a short message in the bottom right corner, or across the screen just above the tab bar on a phone, with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
+- **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same place as an error, with an alert icon. Screen readers announce it at once, and it stays until it's closed with its Dismiss button. A newer message never pushes an error out, and the same error again takes the earlier one's place.
 - **Can't reach the server:** on a computer that runs it itself, a banner reads "Accountable has stopped running. Start it again the way you started it before, then refresh this page." It names no command, because `npm run dev` and `npm run dev:local` use different data. On the web it reads "Accountable can't be reached right now. Wait a minute, then refresh this page." (Decision 19)
-- **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The sidebar and the search keep working, and going to another page clears it (Decision 22).
+- **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The navigation and the search keep working, and going to another page clears it (Decision 22).

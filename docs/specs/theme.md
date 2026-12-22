@@ -22,7 +22,7 @@ Its colours are under "Colour" in [visual-design.md](visual-design.md), and its 
 
 - **The user menu** (NAV-4).
   - Its button, at the right of the top bar and lined up with the page's right edge, is a 40 px circle in `--inverse` with your initials in `--on-inverse`, 14 px semibold. The initials are the first letters of the first and last words of your name (detail 26), split at spaces, dots, dashes and underscores, so a name taken from an email such as `dana.ortiz` gives "DO". A ring in `--nav-hover` shows on hover and while the menu is open.
-  - The menu, like the card menu, opens below the button, lined up with its right edge: your name in semibold and your email in muted ink, a line, the "Theme" group with Light, Dark and System, each with its icon (a sun, a moon, a screen) and a tick in `--primary-text` beside the current one, then a line and "Sign out" with its icon. Choosing a theme closes the menu.
+  - The menu, like the card menu, opens below the button, lined up with its right edge: your name in semibold and your email in muted ink, a line, the "Theme" group with Light, Dark and System, each with its icon (a sun, a moon, a screen) and a tick in `--primary-text` beside the current one, then a line and "Sign out" with its icon. Choosing a theme closes the menu. It's the same on a phone and a tablet, and always fits inside the window.
   - When the browser blocks site data, a muted line under the theme group says "Your browser blocks site data, so this lasts until you reload. Allow site data for Accountable to keep it."
 
 ## Accessibility design

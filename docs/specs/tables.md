@@ -8,14 +8,15 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 ## Requirements
 
-These apply to the Organizations, Contacts and Deals tables.
+These apply to the Organizations, Contacts and Deals tables. On a phone and a tablet their rows are cards (TBL-7).
 
 - **TBL-1** A search box filters the rows as you type. It matches any text column shown, ignoring capitals.
-- **TBL-2** Clicking a column heading sorts by it, and clicking again reverses the order. The heading shows which way the column is sorted.
+- **TBL-2** Clicking a column heading sorts by it, and clicking again reverses the order. The heading shows which way the column is sorted. Cards are sorted with "Sort by" (TBL-7).
 - **TBL-3** An Add button opens a form for a new record. When it's saved, the new record appears in the table.
-- **TBL-4** Each row has Edit, which opens the same form filled in, and Delete (DEL-1). Clicking a record's name opens its page.
+- **TBL-4** Each row or card has Edit, which opens the same form filled in, and Delete (DEL-1). Clicking a record's name opens its page.
 - **TBL-5** The table says how many rows it shows out of how many, such as "Showing 12 of 3,000 contacts".
 - **TBL-6** Forms check what you enter before saving and say in words what to fix, next to the field, in the words of Decision 4. The server checks again and has the final say.
+- **TBL-7** On a phone and a tablet, each row is a card. It has the record's name, every other column's value under its own label, and Edit and Delete. A "Sort by" list of the columns, with a button for the direction, takes the place of the headings. The search, the filter, the count and the address work as they do for the table.
 
 ## Decisions
 
@@ -38,7 +39,11 @@ These apply to the Organizations, Contacts and Deals tables.
   | When an activity happened | "Enter a date and time." |
   | Industry, status, stage, type | "Choose one from the list." |
 
-- **Decision 11. Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3).
+- **Decision 11. Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3). The table and the cards use the same ones, so changing layout keeps them too (GEN-7).
+- **Decision 39. The cards are a list, and only those in view are drawn.** A table restyled as cards stops being a table to some screen readers, so the cards are a list of their own: each has the name as a heading and a link, and its fields as a description list.
+  - Both come from the same column definitions and the same sorted and searched rows, so they can't disagree.
+  - The cards scroll with the page, not in a panel of their own, which is awkward by touch. TanStack Virtual draws only the cards in view and measures each one, because long text makes some taller. Each card says its place and how many there are, such as 12 of 3,000, since a screen reader can't count the ones that aren't drawn.
+  - Two columns read across, so the second card is to the right of the first.
 
 ## Screens
 
@@ -48,7 +53,14 @@ These apply to the Organizations, Contacts and Deals tables.
   - The table sits in a panel with headings that stay in view.
   - Names, organizations, job titles, emails, websites, industries and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
   - Edit and Delete are icon buttons on every row, always visible in muted ink, each with a name for screen readers and a tooltip.
-- **Forms.** New and edited records open in a dialog.
+- **Cards** (TBL-7).
+  - Each card is a white panel, black in dark mode. The name comes first, in semibold, as the link to its page. Then come the other columns in the table's order, each with its label in muted ink, in two columns when the card is wide enough. A stage has its marker, a status its pill and a late deal its Late pill, as in the table. A field with no value is left out.
+  - Text wraps for as long as it needs and is never cut off.
+  - Edit and Delete are at the foot, as buttons with those words. A screen reader hears the record's name too, such as "Edit Halcyon Bank".
+  - On a tablet the toolbar is the table's, with "Sort by" on the filter's line, or under it when they don't fit.
+  - On a phone the Add button is beside the title, or under it when they don't fit. The search box comes next, across the full width. Under it the filter is a dropdown called "Stage" or "Status", beside "Sort by", because Deals' eight buttons would fill half a small screen. Each choice shows its count, such as "Open (24)".
+  - The direction button says "Ascending" or "Descending", with an arrow.
+- **Forms.** New and edited records open in a dialog. On a phone it fills the screen, with its fields in one column and its buttons always in view at the bottom.
   - Labels are always visible, and required fields are marked "Required".
   - Errors appear under the field, and saving moves the focus to the first one.
   - The primary button names the action: "Add contact" or "Save".
@@ -57,3 +69,4 @@ These apply to the Organizations, Contacts and Deals tables.
 ## Accessibility design
 
 - **Tables:** real `<table>` markup. Sortable headings are buttons with `aria-sort`, and the search box and filter have labels.
+- **Cards:** a list named after the page, such as "Contacts" (Decision 39). "Sort by" is a native dropdown, and a screen reader hears the count line again when a search or a filter changes it.

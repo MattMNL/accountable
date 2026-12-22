@@ -18,3 +18,4 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - Body: "This also deletes its 3 deals and their 14 activities. Its 5 contacts stay, without an organization. You can't undo this."
   - Buttons: Cancel, which has the focus at first, and "Delete organization" in `--raspberry-strong`.
   - A line with a count of zero is left out.
+  - On a phone it stays a dialog in the middle of the screen, with 16 px on either side.

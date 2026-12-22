@@ -1,0 +1,48 @@
+# Phone, tablet and desktop
+
+Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary of the whole product and says which file holds each ID.
+
+Accountable has the same pages, data and actions on a phone, a tablet and a computer, laid out to suit each. This file says which layout a window gets and what the layouts share. What each part looks like in each layout is in its own area's file.
+
+## Requirements
+
+- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, on phones, tablets and computers, in light and dark mode, in windows from 320 pixels wide, upright or turned sideways. Everything it shows and does on a computer, it also shows and does on a phone and a tablet. Nothing scrolls sideways except the pipeline board, which does so on a tablet and a computer.
+- **GEN-7** Turning the device, or changing the window's size, keeps what you were doing: the page, a table's search, sort and filter, an open form and what's typed in it.
+
+## The three layouts
+
+- **Phone:** a window under 768 px wide, or one under 1280 px wide and under 500 px tall, so a phone keeps its layout when it's turned.
+- **Tablet:** a window from 768 to 1279 px wide, and at least 500 px tall.
+- **Desktop:** a window 1280 px wide or more.
+
+| | Phone | Tablet | Desktop |
+|---|---|---|---|
+| Navigation ([general.md](general.md)) | a tab bar at the bottom | a narrow rail on the left | a sidebar |
+| Deals, Contacts and Organizations ([tables.md](tables.md)) | cards in one column | cards in two columns | a table |
+| Pipeline ([pipeline.md](pipeline.md)) | one stage at a time | the board | the board |
+| Dashboard ([dashboard.md](dashboard.md)) | panels in one column | panels in one column | panels side by side |
+| Record pages ([general.md](general.md)) | one column | Details and the linked records side by side, above the timeline | two columns, with the timeline on the right |
+| Forms ([tables.md](tables.md)) | fill the screen | a dialog | a dialog |
+
+The window decides, whatever the device:
+
+- A narrow window on a computer, or a page that's zoomed in, gets the tablet's or the phone's layout. A 1280 px window zoomed to 400% is 320 px wide to the page, so it gets the phone's, which meets WCAG's rule on reflow (1.4.10).
+- An iPad mini held upright is 744 px wide, so it gets the phone's layout. The largest iPads turned sideways are wider than 1280 px, so they get the desktop's, which works by touch too (Decision 40).
+
+## What the layouts share
+
+- **Order:** the parts of a page come in the same order in every layout, for the eye, the keyboard and a screen reader. The navigation comes first on the page, wherever it's drawn.
+- **Height:** a page that fills the window follows the browser's own bars as they slide in and out.
+- **Edges:** nothing sits under a phone's notch, its rounded corners or its home bar.
+- **Zoom:** pinching to zoom is never blocked. Text in fields is 16 px on a phone and a tablet, because Safari on an iPhone zooms the page in when a field's text is smaller.
+- **Touch** (A11Y-7):
+  - A swipe only scrolls. Nothing needs a swipe, a hold or a second finger.
+  - A button acts when the finger lifts, so sliding off it first cancels the press.
+  - Whatever a hover shows can also be opened with a tap, or is written on the page.
+
+## Decisions
+
+- **Decision 38. How the layout is chosen.** CSS media queries lay out the page. `lib/screen.ts` has the same sizes in code, for the few places that draw something different: the cards or the table, one stage or the board, and the charts' labels. Its `useScreen` listens to the browser through `useSyncExternalStore`, with no context or effect.
+  - Desktop is the starting point. The smaller layouts add rules to it, and code that can't tell the size draws the desktop.
+  - A media query can't read a CSS variable, so the sizes are written out where they're used. `styles/breakpoints.test.ts` checks that every size in a media query is one of the three layouts', and the same as in `lib/screen.ts`.
+  - Forms, dialogs and search boxes sit outside the parts that are swapped, so changing the layout never clears them (GEN-7).

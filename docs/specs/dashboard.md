@@ -56,8 +56,20 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - the chart itself
   - a "Show as table" button
 
-  Charts have 2 px lines, 4 px rounded bar ends, quiet grid lines, a tooltip on hover and keyboard focus, and no legend for a single series.
+  Charts have 2 px lines, 4 px rounded bar ends, quiet grid lines, a tooltip on hover, a tap and keyboard focus, and no legend for a single series.
+
+  **On a tablet** the panels keep this order, one under another across the full width:
+  - The hero's four figures are two by two, and revenue won has its title, figure, summary and button above its chart.
+  - Follow-ups shows its whole list, and the page scrolls rather than the panel.
+  - Recent activity keeps its two columns of five.
+
+  **On a phone** it's the same, apart from this:
+  - Held upright, the four figures are one under another, because a figure in the millions is wider than half the screen. Turned, they're two by two.
+  - Held upright, the charts name every third month, and the revenue line's last value sits above its point rather than beside it. The tooltip and the table still give every month.
+  - In the funnel and in Open pipeline by stage, each stage's name and figures sit above its bar, so the bar has the full width.
+  - "Mark done" is under its follow-up's text.
+  - Recent activity is one column of ten.
 
 ## Accessibility design
 
-- **Charts:** Recharts' accessibility layer lets the keyboard step through the points. Each chart has a one-line summary, such as "Revenue won rose from $62,000 in January to $118,000 in December", and a table view.
+- **Charts:** Recharts' accessibility layer lets the keyboard step through the points, and a tap shows the nearest one. Each chart has a one-line summary, such as "Revenue won rose from $62,000 in January to $118,000 in December", and a table view.

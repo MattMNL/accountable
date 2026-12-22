@@ -4,7 +4,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 ## Rules in detail
 
-- **Detail 1. One rule for every stage change.** Dragging a card, moving it with the keyboard and changing the stage on the deal's page or in its edit form all do the same things: set the new stage's probability, set today's close date for Won or Lost, add the timeline entry and make the main contact a customer when the deal is won.
+- **Detail 1. One rule for every stage change.** Dragging a card, moving it with the keyboard or its menu, and changing the stage on the deal's page or in its edit form all do the same things: set the new stage's probability, set today's close date for Won or Lost, add the timeline entry and make the main contact a customer when the deal is won.
 - **Detail 2. Reopening a deal.** A Won or Lost deal moved back to an open stage keeps its close date, which becomes its expected close date again. If that date has passed, the deal shows as late until you change it. Its main contact stays a customer.
 - **Detail 3. Fixed probabilities when closed.** Won is always 100% and Lost always 0%. You can set a probability by hand only on the four open stages.
 - **Detail 4. Required fields for a deal.** A deal needs a name, an organization, a stage, a close date and a value in whole dollars ($0 or more); the main contact is optional. A new deal starts at New, or at the stage of the column it was added in. Its close date is 30 days from today, or today if it starts at Won or Lost.
@@ -64,4 +64,4 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Decisions
 
 - **Decision 5. The main contact check (BR-4)** runs only when a save changes the main contact or the organization. So a deal keeps a main contact who has since moved to another organization (detail 5). A save that changes the organization without sending a main contact clears the main contact if they aren't at the new organization.
-- **Decision 9. The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group.
+- **Decision 9. The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group. Where six don't fit side by side, as on an upright phone or tablet, they're in two rows of three, with each marker above its name.

@@ -23,7 +23,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 - **WHO-2** Who did what is shown:
   - on a record's page, in Details: "Added by" and "Last changed by", each with the name and the time
   - on every timeline entry, stage and status changes included: "by" and the name
-  - in the Organizations, Contacts and Deals tables: an "Added by" column, which sorts and which the search box searches (TBL-1)
+  - in the Organizations, Contacts and Deals tables: an "Added by" column, or a line on each card (TBL-7), which sorts and which the search box searches (TBL-1)
 
 ## Decisions
 
@@ -39,7 +39,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 
 ## Screens
 
-- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable".
+- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable". On a phone the panel takes the screen's width, with 16 px on either side.
 - **Messages.**
 
   | When | What it says |

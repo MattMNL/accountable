@@ -78,12 +78,13 @@ backend/accountable/
 backend/tests/          pytest
 frontend/src/
   api/                  fetch client, query keys and what each change refreshes, types
-  components/           buttons, badges, dialogs, data table, money and date formats
+  components/           buttons, badges, dialogs, data table and its cards, money and date formats
   features/             one folder per area, with its pages, forms, query hooks and logic;
                         features/auth/ holds the session and the sign-in screen
   lib/                  formatting, dates, table search and sort, delete messages, the colour
-                        mode (theme.ts) and contrast maths (contrast.ts)
-  styles/               tokens.css (brand variables, light and dark) and its test, global.css
+                        mode (theme.ts), the layout (screen.ts) and contrast maths (contrast.ts)
+  styles/               tokens.css (brand variables, light and dark) and its test, global.css, and
+                        the test of the layouts' sizes (Decision 38)
 e2e/                    Playwright Test, with the installed Chrome; support/ starts the servers
 data/                   the database (ignored by git)
 docs/                   spec.md (the spec's summary and index), TECH_STACK.md, STANDARDS.md, STATUS.md,
@@ -128,8 +129,8 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 - **Libraries:** these are popular and maintained, as the tech stack asks.
   - React Router for pages.
   - TanStack Query to fetch, cache and update optimistically.
-  - TanStack Table with TanStack Virtual for tables of thousands of rows.
-  - dnd-kit, core and sortable, for the board, with its keyboard sensor and screen reader announcements.
+  - TanStack Table with TanStack Virtual for tables, and lists of cards, of thousands of rows.
+  - dnd-kit, core and sortable, for the board, with its mouse, touch and keyboard sensors and screen reader announcements (Decision 40).
   - Recharts for the revenue line and the deals won bars, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG (Decision 10).
   - Radix UI primitives for dialogs, alert dialogs, menus, selects, tooltips, toasts and checkboxes.
   - cmdk for the Ctrl+K search.

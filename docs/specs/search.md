@@ -14,8 +14,15 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - Results are grouped by kind, with up to 5 of each.
   - The arrow keys and Enter open a result.
   - Ctrl+K, or ⌘K on a Mac, opens it from anywhere.
+  - On a phone and a tablet, a tap opens it and a tap on a result opens that. A Close button closes it.
 - **PERF-2** The top bar's search shows results within 300 ms of the last keystroke.
 
 ## Decisions
 
 - **Decision 35. Ignoring capitals on both databases.** SQLite's own `lower()` changes only A to Z, so "élan" wouldn't find "ÉLAN Studio", while Postgres's changes every letter. `db.fold()` lowers text the same way on both: on SQLite it calls a function the app registers on each connection, Python's `str.lower`, and on Postgres it's `lower()`. The top bar's search compares `fold()` of each name with `fold()` of what was typed. The duplicate checks keep `lower()`, which the unique indexes are built on (detail 18).
+
+## Screens
+
+- **The search** opens over the page: the field, the results in their groups, each with its kind's icon, name and detail, and a line of key hints at the foot.
+  - On a tablet, a "Close" button beside the field takes the place of the hints.
+  - On a phone it's the same, but fills the screen, with the field at the top so that the on-screen keyboard doesn't cover the results. Long names wrap rather than being cut off.

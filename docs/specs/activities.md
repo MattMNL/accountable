@@ -68,8 +68,9 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **Timeline entries.** Each entry shows:
   - an icon for its type: note, call, email, meeting, stage change or status change
   - the description
-  - when it happened
+  - when it happened, which opens the full date ("Full dates" in [accessibility.md](accessibility.md))
   - who logged it or made the change, as "by Dana Ortiz" (WHO-2)
   - the record it's about, where that's needed (TL-3)
   - a follow-up chip with a Done checkbox
   - Edit and Delete for logged activities
+- **Logging an activity on a phone.** The form is at the top of the timeline, as on a computer, and the "Log activity" link near the top of the page goes to it. The four types are two by two when they don't fit in one row.

@@ -62,7 +62,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
 
 - **The same in both modes:** the brand's five colours and their strong shades as fills, white on the strong fills, Midnight on Sea Green, and the hero. The hero stays Midnight with Sea Mist text, and on the darker page it reads as a raised panel. So the revenue chart looks the same in both modes.
 - **Marks:** Won's tick is in `--ink`, so Midnight in light mode and Sea Mist in dark. A ticked checkbox is Sea Green with a Midnight tick. In the open pipeline's legend, the Midnight key for expected revenue sits on a grey chip, so that it shows on black.
-- **Depth:** shadows are based on black. Floating menus and tooltips also get a faint Sea Mist ring, because a shadow doesn't show on black. The dialog backdrop is the page's colour at 75%, so a black dialog stands out from it as a panel does.
+- **Depth:** shadows are based on black. The phone's tab bar is a black panel on the dark page. Floating menus and tooltips also get a faint Sea Mist ring, because a shadow doesn't show on black. The dialog backdrop is the page's colour at 75%, so a black dialog stands out from it as a panel does.
 - **The browser's own controls:** `color-scheme: dark` makes the date pickers, dropdown lists and scrollbars dark, and the dropdown carets are Sea Mist.
 - **Checked by a test:** `styles/tokens.test.ts` checks every text pair at 4.5:1 in both modes, and the field outlines, icons, chart marks and focus rings at 3:1 in dark mode. It also checks that every colour token has a dark value, unless it's on a short list of tokens that are the same in both modes.
 
@@ -82,14 +82,24 @@ All three fonts are bundled through the Fontsource packages, so they work withou
 | Money, counts, percentages and dates in tables and cards | JetBrains Mono, tabular | 13 / 20 | 400–500 |
 | Accent: the dashboard's date line ("Tuesday, December 15"), the pipeline's line above its title and empty states | Instrument Serif | 20 / 26 | 400 |
 
-Numbers are right-aligned in tables, so the digits line up.
+Numbers are right-aligned in tables, so the digits line up. On cards they're under their label, aligned left like the other fields.
+
+The sizes are the same in every layout, with one exception: text in fields is 16 / 24 on a phone and a tablet ("Zoom" in [screen-sizes.md](screen-sizes.md)).
 
 ## Shape, spacing and depth
 
-- **Spacing:** a 4 px grid. Panels have 28 px padding and 24 px gaps between them, the dashboard's hero has 32 px padding, and content has 32 px margins.
+- **Spacing:** a 4 px grid. The three layouts share the grid and differ in the room they give:
+
+  | | Phone | Tablet | Desktop |
+  |---|---|---|---|
+  | Content margins | 16 px | 24 px | 32 px |
+  | Gaps between panels | 16 px | 24 px | 24 px |
+  | Panel padding | 20 px | 24 px | 28 px |
+  | The dashboard's hero padding | 20 px | 28 px | 32 px |
+
 - **Corners:** 12 px on panels, 10 px on cards and 16 px on dialogs. Pills and buttons have 8 px corners, or full corners for pills.
 - **Panels:** no outline. Panels stand out from the page by colour alone, with at most a very soft shadow. Dialogs have a clear shadow over a Midnight backdrop at 40% opacity. Dark mode's are described under "Colour".
-- **Click targets:** at least 24 × 24 px (WCAG 2.2). Table rows are 44 px tall.
+- **Click and touch targets:** at least 24 × 24 px (WCAG 2.2). Table rows are 44 px tall. On a phone and a tablet, the navigation's links, the pipeline's stage buttons, menu items and a card's buttons are at least 44 px tall, which suits a thumb.
 
 ## Words and formats
 
@@ -111,9 +121,9 @@ Numbers are right-aligned in tables, so the digits line up.
 
 ## What the mockups decide
 
-The look follows **Mockup C, Spotlight** (`docs/mockups/c-spotlight.html`, with its screenshots beside it), chosen from three mockups of the dashboard and the pipeline that `docs/mockups/README.md` compares. The colour and type sections above match it, and so do the layout in [general.md](general.md) and each area's screens. It settles these:
+The look follows **Mockup C, Spotlight** (`docs/mockups/c-spotlight.html`, with its screenshots beside it), chosen from three mockups of the dashboard and the pipeline that `docs/mockups/README.md` compares. The colour and type sections above match it, and so do the layout in [general.md](general.md) and each area's screens. The mockups show a computer's screen, so on a phone and a tablet each area's file decides the layout, with the same colours, type and cards. It settles these:
 
-- **Sidebar:** light, on the page background with no panel.
+- **Sidebar:** light, on the page background with no panel. The tablet's rail follows it.
 - **Density:** roomy, with a Midnight hero at the top of the dashboard.
 - **Charts and the pipeline visual:** a Sea Green revenue line on Midnight, deals won as green bars, the open pipeline as bullet bars with expected revenue inside the value, and a centred funnel.
 - **Cards:** white, with the value first.

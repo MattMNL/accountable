@@ -32,7 +32,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **Decision 28. Subagents.** Two project subagents in `.claude/agents/` run on Sonnet, report what they find and change nothing.
   - **reviewer** reviews a branch against `main` with `docs/REVIEW.md`. It reads AGENTS.md, this spec, `docs/STANDARDS.md` and the change's own folder, makes each of the policy's passes, and reports its findings by severity: Important, then other findings, then at most five nits. It has Read, Grep, Glob and Bash.
   - Claude Code can't limit a subagent's Bash to some commands through its tool list, so a PreToolUse hook in the reviewer's file, `.claude/hooks/reviewer-read-only.mjs`, lets through only commands that read: git's reading commands, and grep, rg, find, ls, cat and the like, alone or in pipes and lists. It refuses any other command, and anything that could run another command or write a file, such as `$( )`, `>` into a file, `find -exec` or `git branch -D`, and tells the reviewer why. If the hook itself fails, it refuses. Claude Code runs a project subagent's hooks only once the folder is trusted.
-  - **ui-check** checks the running app at `http://localhost:5173`, started with `npm run dev:local` and signed in as the test user, with the Playwright MCP server (`.mcp.json`), with the brand skill loaded. At 1280 × 800 it opens each page, a record page of each kind, the Add deal dialog, the search and a card menu, first in light mode and then in dark mode. It takes a screenshot of each in `.playwright-mcp/ui-check/`, which git ignores, checks it against the brand skill and this spec's visual design, and reports what's broken, then what's off-brand. It changes no data and leaves the browser in light mode.
+  - **ui-check** checks the running app at `http://localhost:5173`, started with `npm run dev:local` and signed in as the test user, with the Playwright MCP server (`.mcp.json`), with the brand skill loaded. It opens each page, a record page of each kind, the Add deal dialog, the search and a card menu, first in light mode and then in dark mode, at a computer's 1280 × 800, a tablet's 820 × 1180 and a phone's 390 × 844. It takes a screenshot of each in `.playwright-mcp/ui-check/`, which git ignores, checks it against the brand skill and this spec's visual design, and reports what's broken, then what's off-brand. It changes no data and leaves the browser in light mode.
   - ui-check has Read, Grep, Glob and the Playwright tools, apart from `browser_run_code_unsafe`, which runs any code. It has no Bash, so it can't start the app or change the code: if the app isn't running, it says so.
 
 ## Commands
@@ -68,6 +68,9 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the theme, Light, Dark or System following the device, and the user menu with its initials, including a browser that blocks site data
   - the session in both modes, the sign-in screen and its messages, every route signed out, and the client sending the token and signing out on a 401
   - "Added by" in the tables, Details and the timeline
+  - which layout each window size gets, a turned phone's included, and that every size in a media query is one of the layouts' (Decision 38)
+  - the cards and "Sort by", the moves in a card's menu, a phone's one stage at a time, and the full dates by hover, tap and keyboard
+  - an error message staying until it's closed, when newer messages come too
   - the tokens: contrast in both modes, a dark value for every colour, and no colour written outside `tokens.css`
 - **Playwright, in the installed Chrome:**
   - every section and action, including moving a card by dragging and by keyboard
@@ -79,10 +82,16 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the speed targets with the large data set, whose size the setup checks first
   - axe on every page, the sign-in screen, the dialogs, the search, the user menu, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
   - the theme: Dark on every section, Light, Dark and System each remembered after a reload and after `npm run seed`, System following an emulated change on the device, a dark page dark before the app's script runs, and each browser keeping its own choice
-  - at 1280 px, nothing scrolling sideways except the board, and no text cut off in the tables, the follow-ups and recent activity
+  - the layouts, with touch on for the phones and tablets: phones at 320 × 568 and 390 × 844, one turned at 844 × 390, tablets at 768 × 1024, 820 × 1180 and 1180 × 820, and a computer at 1280 × 800. On every page nothing scrolls sideways except the board on a tablet and a computer, no text is cut off, and the tab bar covers nothing
+  - every kind of action on a phone, by tapping only, including moving a card to another stage and within its own, and turning the phone halfway through a form
+  - on a tablet, and on a large iPad's 1366 × 1024, dragging a card by holding it, and a swipe that scrolls without moving one
+  - screenshots of the dashboard and the pipeline on a phone, a tablet and a computer, which go with the report, in light and dark mode for the phone and the tablet
   - the user menu by mouse and by keyboard, where it sits at 1280 px, and signing out, after which Back brings no data back
   - no errors in the console: any test fails if the browser logs one
 - **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).
 - **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder, and they run in local mode, so they never touch the team's data on Supabase (Decision 37). The end-to-end tests run one at a time on their own ports (Decision 13).
-- **Speed** is measured on the dev server, which is what users run. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries.
+- **Speed** is measured on the dev server, which is what users run, at a computer's and a phone's window size. Both run on a computer, so they don't show how fast a real phone is. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries.
 - **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye in light and dark mode and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.
+  - **On an iPhone and an iPad,** in Safari, upright and turned, because Chrome's phone sizes don't show Safari's sliding address bar, its on-screen keyboard or its zooming into fields. VoiceOver is tried on the iPhone. They can't open the local app themselves (Decision 21), so for the check a temporary forwarder on the computer passes them on to `npm run dev:local`, with sample data only.
+  - **What axe can't judge** (A11Y-8): the order of the focus, what a screen reader says, text at 200%, wider text spacing, and the page at 400% zoom.
+  - No Android device is checked by hand. Android gets the same layouts, tested in Chrome at phone sizes.
