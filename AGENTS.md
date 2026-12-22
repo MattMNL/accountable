@@ -27,6 +27,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. Once it's merged, the spec describes the product with the change in it.
+- Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Checks and tests
@@ -43,9 +44,10 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 How to use them:
 
 - Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
+- Run the checks and tests one run at a time, because two at once make each other fail. `npm run check`, `npm run check:quick` and `npm test` refuse to start beside each other. Nothing stops a single step or set, such as `npm run test:unit`, so don't start one beside another run, or end your turn while one runs in the background.
 - `npm run format` fixes the formatting.
 - `git commit` runs a pre-commit hook (lefthook, `lefthook.yml`): it formats the staged files and adds the fixes, then runs ESLint, ruff check, tsc, ty and gitleaks. Don't skip it with `--no-verify`; fix what it finds.
-- In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs if a file other than Markdown has changed since it last passed, or `npm run check:gitleaks` alone if only Markdown or the git history has, and if it fails your stop is blocked once with the failing steps' output: fix them. Any edit to a `.env` file, and any shell command that names one, is refused.
+- In Claude Code, two hooks run (`.claude/settings.json`). When you finish a turn, `npm run check:quick` runs if a file other than Markdown has changed since it last passed, or `npm run check:gitleaks` alone if only Markdown or the git history has, and if it fails your stop is blocked once with the failing steps' output: fix them. If `npm run check` is still running in the background, `check:quick` waits for your next stop. Any edit to a `.env` file, and any shell command that names one, is refused, even one that only searches for the name or writes it in a document. To write about `.env` in another file, use Edit or Write.
 - CI (`.github/workflows/ci.yml`) runs gitleaks, then `npm run check:quick`, on every push to any branch. It leaves out the end-to-end tests, so they run only in your `npm run check`. A failure that only shows on GitHub's runner is still real: find the root cause and fix it, without skipping or weakening a test.
 - Never turn off or loosen a rule, a threshold or an allowlist to make a check pass, and add no suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`). If a rule doesn't suit, ask first.
 - To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty`, `check:citations` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
@@ -53,3 +55,4 @@ How to use them:
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
 - The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.
+- If any other test fails only by running out of time, such as "Test timed out in 5000ms", look at the machine's load (`uptime`), then rerun that test's file once, with nothing else running. If it times out again, it's a real failure. Say in your report that it needed a rerun, and never raise the time limit to get past it.

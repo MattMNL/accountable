@@ -3,6 +3,7 @@
 // failed, and the command exits with 1 if anything failed.
 
 import { spawnSync } from 'node:child_process'
+import { currentRun, startRun } from './current-run.mjs'
 import { IS_WINDOWS, ROOT } from './servers.mjs'
 
 /** The checks that read the code without running it: npm run check runs them before the tests. */
@@ -29,8 +30,17 @@ function duration(ms) {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
 }
 
-/** Runs each [script, name] in `steps`, then prints the summary under `command`'s name. */
+/** Runs each [script, name] in `steps`, then prints the summary under `command`'s name. It refuses to
+ * start beside another run, since the two would make each other fail. */
 export function runSteps(command, steps) {
+  const other = currentRun()
+  if (other) {
+    console.error(`${other.command} is already running (process ${other.pid}), and two runs at once make each other fail.`)
+    console.error(`Wait for it to finish, then run ${command} again.`)
+    process.exit(1)
+  }
+  startRun(command)
+
   const results = []
   for (const [script, name] of steps) {
     console.log(`\n=== ${name}: npm run ${script}\n`)

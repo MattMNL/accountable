@@ -49,6 +49,7 @@ scripts/start.mjs       npm start: the built app, as Render runs it
 scripts/servers.mjs     starts and stops both servers, and checks the settings, for dev.mjs, start.mjs
                         and the tests
 scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
+scripts/current-run.mjs keeps two runs of the checks from overlapping (Decision 23)
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
 scripts/check-citations.mjs

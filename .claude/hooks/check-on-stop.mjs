@@ -6,11 +6,16 @@
 //
 // It blocks only once in a row. The stop that follows a block (stop_hook_active) runs the checks
 // again but always lets the agent stop, so it can't loop. If they still fail, it tells the user.
+//
+// While another run of the checks is under way, such as one the agent left in the background, it
+// doesn't start check:quick beside it, since the two would make each other fail. Nothing is
+// recorded as passed, so the next stop checks.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { currentRun } from '../../scripts/current-run.mjs'
 
 /** The most lines of a failing step's output to send back, from its end. */
 const MAX_LINES = 150
@@ -20,8 +25,16 @@ const root = process.env.CLAUDE_PROJECT_DIR ?? input.cwd
 
 const state = treeState()
 const passed = state ? lastPass(state.passFile) : {}
-if (!state || passed.code !== state.code) check('npm run check:quick')
-else if (passed.docs !== state.docs || passed.history !== state.history) check('npm run check:gitleaks')
+if (!state || passed.code !== state.code) {
+  const running = currentRun()
+  if (running) say(`${running.command} is still running, so this stop's checks didn't start. The next stop runs them.`)
+  else check('npm run check:quick')
+} else if (passed.docs !== state.docs || passed.history !== state.history) check('npm run check:gitleaks')
+
+/** Tells the user, without holding the agent back. */
+function say(message) {
+  console.log(JSON.stringify({ systemMessage: message }))
+}
 
 function check(command) {
   // 2>&1 keeps each step's errors in order with the rest of its output.
@@ -37,8 +50,7 @@ function check(command) {
     .join('\n')
   const { failed, report } = failures(output)
   if (input.stop_hook_active) {
-    const message = `${command} still fails${failed.length ? `: ${failed.join(', ')}` : ''}.`
-    console.log(JSON.stringify({ systemMessage: message }))
+    say(`${command} still fails${failed.length ? `: ${failed.join(', ')}` : ''}.`)
   } else {
     console.log(JSON.stringify({ decision: 'block', reason: `${command} failed. Fix what it found.\n\n${report}` }))
   }
