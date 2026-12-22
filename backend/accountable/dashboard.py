@@ -1,6 +1,6 @@
 """Every dashboard figure and the funnel (BR-7, DASH-1 to DASH-7), one small function each."""
 
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Connection, and_, func, select
@@ -108,9 +108,8 @@ def stages(open_deals: list[Any]) -> list[dict[str, Any]]:
 
 
 def _window_start_utc(today: date) -> datetime:
-    """The start of this month 11 months ago, at local midnight, in UTC like created_at."""
-    local_midnight = datetime.combine(month_start(today, 11), time())
-    return local_midnight.astimezone(UTC).replace(tzinfo=None)
+    """The start of this month 11 months ago, at the team's midnight, in UTC like created_at."""
+    return clock.day_start(month_start(today, 11))
 
 
 def funnel(conn: Connection, today: date) -> list[dict[str, Any]]:

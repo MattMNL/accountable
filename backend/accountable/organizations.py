@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import Connection, func, insert, select, update
 
 from accountable import clock, meta, users
+from accountable.changes import differing
 from accountable.db import contacts, deals, organizations
 from accountable.errors import Duplicate, NotFound
 
@@ -92,12 +93,13 @@ def create_organization(conn: Connection, data: dict[str, Any], *, by: str, at: 
 
 
 def update_organization(conn: Connection, organization_id: int, changes: dict[str, Any], *, by: str) -> None:
-    get_organization(conn, organization_id)
+    organization = get_organization(conn, organization_id)
     if "name" in changes:
         _check_unique_name(conn, changes["name"], organization_id)
-    if changes:
+    fields = differing(organization, changes)
+    if fields:
         conn.execute(
             update(organizations)
             .where(organizations.c.id == organization_id)
-            .values(**changes, updated_at=clock.now(), updated_by=by)
+            .values(**fields, updated_at=clock.now(), updated_by=by)
         )

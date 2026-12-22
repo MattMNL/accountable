@@ -8,7 +8,7 @@ import { restartTestBackend, startTestBackend, stopTestBackend, TEST_USER } from
 
 test.beforeAll(() => reseed())
 
-const BANNER = 'Accountable has stopped running. Start it again with npm run dev, then refresh this page.'
+const BANNER = 'Accountable has stopped running. Start it again the way you started it before, then refresh this page.'
 
 async function findOrganization(page: Page, name: string) {
   await page.getByRole('searchbox', { name: 'Search organizations' }).fill(name)

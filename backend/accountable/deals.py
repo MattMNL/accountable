@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import Connection, insert, select, update
 
 from accountable import clock, meta, rules, users
+from accountable.changes import differing
 from accountable.contacts import full_name
 from accountable.db import contacts, deals, organizations
 from accountable.errors import FieldErrors, NotFound
@@ -181,7 +182,10 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any], *, by: 
     close_date_changed = close_date is not None and close_date != deal.close_date
     if close_date_changed:
         values["close_date"] = close_date
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now(), updated_by=by))
+    values = differing(deal._mapping, values)
+    stamp = {"updated_at": clock.now(), "updated_by": by}
+    if values:
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, **stamp))
 
     if stage != deal.stage:
         rules.change_stage(conn, deal_id, stage, by=by)
@@ -193,7 +197,9 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any], *, by: 
         probability = changes["probability"]
         if probability is None:
             probability = meta.USUAL_PROBABILITY[stage]
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(probability=probability))
+        current = deal.probability if stage == deal.stage else meta.USUAL_PROBABILITY[stage]
+        if probability != current:
+            conn.execute(update(deals).where(deals.c.id == deal_id).values(probability=probability, **stamp))
 
 
 def move_deal(

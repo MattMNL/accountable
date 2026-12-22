@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isMac } from './platform'
+import { isMac, isOnThisComputer } from './platform'
 
 describe('isMac', () => {
   afterEach(() => {
@@ -25,5 +25,12 @@ describe('isMac', () => {
   it('is false where there is no browser', () => {
     vi.stubGlobal('navigator', undefined)
     expect(isMac()).toBe(false)
+  })
+})
+
+describe('isOnThisComputer', () => {
+  it('tells an app started on this computer from one on the web', () => {
+    for (const hostname of ['localhost', '127.0.0.1', '[::1]']) expect(isOnThisComputer(hostname)).toBe(true)
+    expect(isOnThisComputer('accountable.onrender.com')).toBe(false)
   })
 })

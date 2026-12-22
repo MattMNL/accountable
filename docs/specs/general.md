@@ -7,7 +7,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 ## Rules in detail
 
 - **Detail 6. What dates mean.**
-  - "Today" is the computer's own date.
+  - "Today" is the date in Amsterdam, where the team works, wherever the server runs. The time zone is set in `clock.py`.
   - A deal is late from the day after its close date.
   - A follow-up due today counts as due, and it's overdue from the next day.
   - "The last 12 months" means this month and the 11 before it.
@@ -34,7 +34,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 ## Business rules
 
-- **BR-3, late and overdue.** The server works these out against the computer's own date, from `clock.py` (Decision 2), and returns them as `is_late` and `is_overdue`, so every screen agrees.
+- **BR-3, late and overdue.** The server works these out against today's date in Amsterdam (detail 6), from `clock.py` (Decision 2), and returns them as `is_late` and `is_overdue`, so every screen agrees.
 
 ## Decisions
 
@@ -64,5 +64,5 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Empty:** "No deals yet." with the Add button. "No contacts match "smith"." A timeline: "Nothing logged yet." A chart with no data shows its zero line and says so.
 - **Saved:** a short message in the corner with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
 - **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same corner as an error, with an alert icon. Screen readers announce it at once, and it stays for 8 seconds.
-- **Can't reach the server:** a banner reads "Accountable has stopped running. Start it again with npm run dev, then refresh this page." (Decision 19)
+- **Can't reach the server:** on a computer that runs it itself, a banner reads "Accountable has stopped running. Start it again the way you started it before, then refresh this page." It names no command, because `npm run dev` and `npm run dev:local` use different data. On the web it reads "Accountable can't be reached right now. Wait a minute, then refresh this page." (Decision 19)
 - **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The sidebar and the search keep working, and going to another page clears it (Decision 22).

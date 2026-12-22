@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import Connection, insert, select, update
 
 from accountable import clock, rules, users
+from accountable.changes import differing
 from accountable.db import activities, contacts, deals
 from accountable.errors import FieldErrors, NotFound
 from accountable.schemas import ONE_RECORD_MESSAGE
@@ -58,10 +59,11 @@ def create_activity(conn: Connection, data: dict[str, Any], *, by: str, at: date
 
 
 def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any], *, by: str) -> None:
-    get_activity(conn, activity_id)
+    activity = get_activity(conn, activity_id)
     fields = {key: value for key, value in changes.items() if key not in ("contact_id", "deal_id")}
     if "done" in fields and fields["done"] is None:
         del fields["done"]
+    fields = differing(activity, fields)
     if fields:
         conn.execute(
             update(activities)

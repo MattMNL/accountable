@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import Connection, func, insert, select, update
 
 from accountable import clock, rules, users
+from accountable.changes import differing
 from accountable.db import contacts, organizations
 from accountable.errors import Duplicate, FieldErrors, NotFound
 
@@ -103,12 +104,12 @@ def create_contact(conn: Connection, data: dict[str, Any], *, by: str, at: datet
 
 
 def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any], *, by: str) -> None:
-    get_contact(conn, contact_id)
+    contact = get_contact(conn, contact_id)
     if "email" in changes:
         _check_unique_email(conn, changes["email"], contact_id)
     if "organization_id" in changes:
         _check_organization(conn, changes["organization_id"])
-    fields = {key: value for key, value in changes.items() if key != "status"}
+    fields = differing(contact, {key: value for key, value in changes.items() if key != "status"})
     if fields:
         conn.execute(
             update(contacts).where(contacts.c.id == contact_id).values(**fields, updated_at=clock.now(), updated_by=by)

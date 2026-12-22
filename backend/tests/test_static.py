@@ -52,6 +52,17 @@ def test_nothing_hides_the_api(built: TestClient) -> None:
         assert built.get("/api/deals/999").json() == {"detail": "Deal not found."}
 
 
+@pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])
+def test_the_api_s_description_is_not_served(
+    built: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    # With a built frontend they're like any other unknown address: the app's own page.
+    assert built.get(path).text == PAGE
+    monkeypatch.setattr(static, "DIST", tmp_path / "not-built")
+    unbuilt = TestClient(create_app(), base_url="http://localhost", client=THIS_COMPUTER)
+    assert unbuilt.get(path).status_code == 404
+
+
 def test_without_a_build_there_are_no_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(static, "DIST", tmp_path / "not-built")
     client = TestClient(create_app(), base_url="http://localhost", client=THIS_COMPUTER)

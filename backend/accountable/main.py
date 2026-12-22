@@ -155,7 +155,9 @@ def api_routers() -> list[APIRouter]:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Accountable", lifespan=lifespan)
+    # Without its address, FastAPI doesn't serve the API's description, nor /docs and /redoc,
+    # which are drawn from it: only the config is open while signed out (Decision 31).
+    app = FastAPI(title="Accountable", lifespan=lifespan, openapi_url=None)
     app.add_middleware(ThisComputerOnly)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
     app.add_exception_handler(NotFound, not_found)

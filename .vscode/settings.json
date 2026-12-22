@@ -1,6 +1,5 @@
 {
   "python.testing.pytestArgs": ["backend/tests"],
   "python.testing.pytestEnabled": true,
-  "python.testing.unittestEnabled": false,
-  "python.terminal.useEnvFile": true
+  "python.testing.unittestEnabled": false
 }

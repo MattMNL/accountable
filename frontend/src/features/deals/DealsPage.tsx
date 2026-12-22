@@ -60,7 +60,7 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     cell: (d) => <StageLabel stage={d.stage} />,
     width: '11.6%',
   },
-  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '8.7%' },
+  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '11.1%' },
   {
     id: 'probability',
     header: 'Probability',
@@ -80,7 +80,7 @@ const COLUMNS: ColumnSpec<Deal>[] = [
         <DateText value={d.close_date} />
       </span>
     ),
-    width: '13.8%',
+    width: '11.8%',
   },
   { id: 'added_by', header: 'Added by', kind: 'text', value: (d) => d.created_by_name, wraps: true, width: '8.7%' },
 ]

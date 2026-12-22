@@ -132,9 +132,10 @@ th[aria-sort] .sort {
 }
 
 .actionsHead {
-  width: 88px;
+  width: 84px;
 }
 .actions {
+  padding-left: var(--space-2) !important;
   text-align: right;
   padding-right: var(--space-4) !important;
   overflow: visible !important;

@@ -99,6 +99,25 @@ test.describe('at 1280 px wide', () => {
     expect(await cutOffText(page), 'text cut off on the dashboard').toEqual([])
   })
 
+  test("a deal of millions, late since last year, still fits the Deals table's row", async ({ page, request }) => {
+    const { id: organization } = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
+    const data = { name: 'Fleet renewal', organization_id: organization, value: 25_000_000, close_date: '2024-12-20' }
+    const made = await request.post('/api/deals', { data })
+    expect(made.ok()).toBe(true)
+    const { id } = (await made.json()) as Deal
+    try {
+      await page.goto('/deals')
+      await page.getByRole('searchbox', { name: 'Search deals' }).fill('Fleet renewal')
+      const row = page.getByRole('row', { name: /Fleet renewal/ })
+      await expect(row).toContainText('$25,000,000')
+      await expect(row).toContainText('Late')
+      expect(await cutOffText(page)).toEqual([])
+      expect((await row.boundingBox())!.height).toBe(44)
+    } finally {
+      await request.delete(`/api/deals/${id}`)
+    }
+  })
+
   test('a name too long for two lines shows in full in a tooltip when its link has the focus', async ({ page, request }) => {
     const name = 'Northern European Industrial Refrigeration and Cold Storage Holdings, Rotterdam Regional Procurement Office'
     const made = await request.post('/api/organizations', { data: { name } })

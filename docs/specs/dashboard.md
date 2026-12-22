@@ -28,7 +28,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **BR-7, the dashboard.**
   - **Open:** stages New to Negotiation.
   - **Expected revenue:** the sum of value × probability ÷ 100, rounded half up to whole dollars, worked out the same way by the server and the board (Decision 16).
-  - **Months:** calendar months in local time. A month with nothing won shows as zero, not as a gap.
+  - **Months:** calendar months in Amsterdam's time (detail 6). A month with nothing won shows as zero, not as a gap.
   - **Funnel:** the deals whose `created_at` falls in the last 12 months. Each stage's value is the sum of the values of the deals whose `furthest_stage` is at that stage or beyond it.
 
 ## Decisions

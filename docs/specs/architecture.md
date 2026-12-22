@@ -63,6 +63,7 @@ backend/accountable/
   users.py              people, their names and "Sample data" (AUTH-5, Decision 32)
   static.py             serves the built frontend (Decision 36)
   clock.py, meta.py     today and now; stages, statuses, activity types, industries
+  changes.py            what a save changes, so one that changes nothing changes no one (detail 27)
   errors.py, schemas.py errors, and Pydantic request and response models
   routes/               one router per area, HTTP only
   organizations.py, contacts.py, deals.py, activities.py
