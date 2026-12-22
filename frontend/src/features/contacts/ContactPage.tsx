@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { ContactDetail } from '../../api/types'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
@@ -108,6 +109,7 @@ function ContactRecord({ contact }: { contact: ContactDetail }) {
               <dd>
                 <StatusPill status={contact.status} />
               </dd>
+              <AddedBy record={contact} />
             </dl>
           </Panel>
           <Panel

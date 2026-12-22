@@ -1,4 +1,5 @@
-// Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, and
+// Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, the user
+// menu sits at the top bar's right (NAV-4), and
 // screenshots of the dashboard and the pipeline go with the report, to compare with Mockup C's.
 
 import type { Page } from '@playwright/test'
@@ -52,6 +53,22 @@ test.describe('at 1280 px wide', () => {
     const board = page.locator(':has(> section[data-stage])')
     await expect(board.locator(':scope > section[data-stage]')).toHaveCount(6)
     expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  })
+
+  test("the user menu sits at the top bar's right, lined up with the page, and opens inside the window", async ({ page }) => {
+    await page.goto('/contacts')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
+    const button = page.getByRole('banner').getByRole('button', { name: 'TU, signed in as Test User' })
+    const buttonBox = (await button.boundingBox())!
+    const mainBox = (await page.getByRole('main').boundingBox())!
+    expect(Math.abs(buttonBox.x + buttonBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(1)
+
+    await button.click()
+    const menuBox = (await page.getByRole('menu', { name: 'TU, signed in as Test User' }).boundingBox())!
+    expect(menuBox.x).toBeGreaterThanOrEqual(0)
+    expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(1280)
+    expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(800)
+    expect(await sidewaysScrollers(page)).toEqual([])
   })
 })
 

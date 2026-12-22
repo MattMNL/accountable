@@ -11,6 +11,7 @@ import { DealPage } from './DealPage'
 afterEach(() => vi.unstubAllGlobals())
 
 const DEAL = makeDeal({
+  updated_by_name: 'Dana Ortiz',
   id: 5,
   name: 'Annual platform subscription',
   organization_id: 1,
@@ -63,6 +64,9 @@ describe('DealPage', () => {
     expect(screen.getByRole('radio', { name: 'Proposal' })).toBeChecked()
     expect(screen.queryByText('Late')).not.toBeInTheDocument()
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    // Who added it and who last changed it (WHO-2).
+    expect(detail('Added by')).toHaveTextContent(/^Sample data/)
+    expect(detail('Last changed by')).toHaveTextContent(/^Dana Ortiz/)
   })
 
   it('says when the probability was set by hand, when the deal is late and when it has no main contact', async () => {

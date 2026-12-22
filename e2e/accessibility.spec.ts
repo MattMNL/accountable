@@ -2,43 +2,12 @@
 // focus visible on every control, in light and dark mode; the main tasks done with the keyboard
 // alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning.
 
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import { expectNoAxeProblems } from './support/axe'
 import { expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
 
 test.beforeAll(() => reseed())
-
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-
-/**
- * Waits for the animations that end, such as a dialog fading in, so that axe measures the page
- * as people read it: partway through the fade the text is still see-through, and its contrast
- * lower. Endless ones, such as a skeleton's pulse, are left running.
- */
-async function animationsDone(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  )
-}
-
-async function expectNoAxeProblems(page: Page, where: string) {
-  await animationsDone(page)
-  const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
-  const problems = results.violations.map(
-    (v) =>
-      `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes
-        .slice(0, 3)
-        .map((n) => n.target.join(' '))
-        .join('\n    ')}`,
-  )
-  expect(problems, `axe found problems on ${where}`).toEqual([])
-}
 
 async function records(request: Parameters<typeof getJson>[0]) {
   const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
@@ -107,13 +76,18 @@ for (const mode of ['light', 'dark'] as const) {
       }
     })
 
-    test('axe finds no problems in the dialogs, the search, the tables of the charts, or the board with a card menu open', async ({
+    test('axe finds no problems in the dialogs, the search, the user menu, the tables of the charts, or the board with a card menu open', async ({
       page,
       request,
     }) => {
       const { deal } = await records(request)
 
       await page.goto('/pipeline')
+      await page.getByRole('button', { name: 'TU, signed in as Test User' }).click()
+      await expect(page.getByRole('menu', { name: 'TU, signed in as Test User' })).toBeVisible()
+      await expectNoAxeProblems(page, 'the user menu')
+      await page.keyboard.press('Escape')
+
       const card = page.locator(`li:has(a[data-deal="${deal.id}"])`)
       await card.getByRole('button', { name: `Actions for ${deal.name}` }).click()
       await expect(page.getByRole('menu')).toBeVisible()

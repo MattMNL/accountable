@@ -80,6 +80,7 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
         <p className={styles.meta}>
           <span>{name}</span>
           <MomentText value={entry.occurred_at} />
+          <span>by {entry.by_name}</span>
           {entry.is_upcoming ? <UpcomingPill /> : null}
           {showRecord ? (
             <span>

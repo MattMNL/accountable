@@ -29,6 +29,14 @@
 .item svg {
   flex: none;
 }
+.itemText {
+  flex: 1;
+}
+/* The tick beside the chosen item */
+.indicator {
+  display: flex;
+  color: var(--primary-text);
+}
 .danger {
   color: var(--danger-text);
   font-weight: 600;

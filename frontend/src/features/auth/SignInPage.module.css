@@ -1,0 +1,43 @@
+/* The sign-in screen (AUTH-2): one panel in the middle of the page. */
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: min(400px, 100%);
+  padding: var(--panel-padding);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.wordmark {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title {
+  font: var(--text-title);
+}
+.text {
+  color: var(--ink-muted);
+}
+.submit {
+  width: 100%;
+}
+.local {
+  padding: var(--space-3);
+  border-radius: var(--r-control);
+  background: var(--tint-cerulean);
+  font: var(--text-label);
+  font-weight: 400;
+}
+.local strong {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}

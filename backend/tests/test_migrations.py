@@ -1,0 +1,172 @@
+import io
+import warnings
+from datetime import date, datetime
+
+import pytest
+import sqlalchemy as sa
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy.exc import IntegrityError, OperationalError, SAWarning
+
+from accountable import db, migrations, users
+
+SAMPLE = users.SAMPLE_USER_ID
+EXPRESSION_INDEXES = {"ix_organizations_name_lower", "ix_contacts_email_lower"}
+
+
+def sqlite_objects() -> dict[str, str]:
+    master = sa.table("sqlite_master", sa.column("name", sa.String), sa.column("sql", sa.String))
+    with db.read() as conn:
+        return {row.name: row.sql for row in conn.execute(sa.select(master.c.name, master.c.sql))}
+
+
+@pytest.mark.filterwarnings("ignore:.*expression-based index")
+def test_on_an_empty_database_the_migrations_build_the_tables_of_db_py() -> None:
+    # Each test's database is a copy of one the migrations built on an empty file.
+    with db.get_engine().connect() as conn:
+        assert migrations.current_revision(conn) == migrations.head() == "0002"
+        assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
+    # SQLite can't read back indexes on lower(), so alembic can't compare them: they're
+    # checked by name here.
+    objects = sqlite_objects()
+    assert "lower(name)" in objects["ix_organizations_name_lower"]
+    assert "lower(email)" in objects["ix_contacts_email_lower"]
+
+
+def make_old_database() -> None:
+    """A SQLite file as the app made it before there were migrations: 0001's tables, with rows."""
+    with db.get_engine().connect() as conn:
+        command.upgrade(migrations.config(conn), "0001")
+        conn.commit()
+    moment = datetime(2026, 11, 2, 9, 30)
+    metadata = sa.MetaData()
+    # SQLite can't read back the indexes on lower(), and these rows don't need them.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", "Skipped unsupported reflection of expression-based index", SAWarning)
+        old = {
+            name: sa.Table(name, metadata, autoload_with=db.get_engine())
+            for name in sa.inspect(db.get_engine()).get_table_names()
+        }
+    with db.transaction() as conn:
+        conn.execute(old["alembic_version"].delete())
+        conn.execute(old["organizations"].insert().values(id=1, name="Northwind", created_at=moment, updated_at=moment))
+        conn.execute(
+            old["contacts"]
+            .insert()
+            .values(
+                id=1,
+                first_name="Dana",
+                email="Dana@Northwind.example",
+                organization_id=1,
+                created_at=moment,
+                updated_at=moment,
+            )
+        )
+        deal = {"name": "Renewal", "organization_id": 1, "main_contact_id": 1, "stage": "qualified", "value": 9000}
+        conn.execute(
+            old["deals"]
+            .insert()
+            .values(
+                id=1,
+                **deal,
+                probability=25,
+                close_date=date(2026, 12, 1),
+                furthest_stage="qualified",
+                created_at=moment,
+                updated_at=moment,
+            )
+        )
+        conn.execute(
+            old["activities"]
+            .insert()
+            .values(
+                id=1,
+                type="call",
+                deal_id=1,
+                description="Called Dana",
+                occurred_at=moment,
+                created_at=moment,
+                updated_at=moment,
+            )
+        )
+        conn.execute(
+            old["events"]
+            .insert()
+            .values(id=1, kind="stage_changed", deal_id=1, from_value="new", to_value="qualified", occurred_at=moment)
+        )
+
+
+def test_an_old_database_is_upgraded_and_keeps_its_rows_with_sample_data_as_their_author() -> None:
+    db.reset_engine()
+    db.db_path().unlink()
+    make_old_database()
+    assert migrations.upgrade() is False
+    with db.read() as conn:
+        assert migrations.current_revision(conn) == "0002"
+        for table in [db.organizations, db.contacts, db.deals, db.activities]:
+            row = conn.execute(sa.select(table)).one()
+            assert (row.created_by, row.updated_by) == (SAMPLE, SAMPLE), table.name
+        event = conn.execute(sa.select(db.events)).one()
+        assert (event.to_value, event.created_by) == ("qualified", SAMPLE)
+        contact = conn.execute(sa.select(db.contacts)).one()
+        assert (contact.first_name, contact.email, contact.organization_id) == ("Dana", "Dana@Northwind.example", 1)
+        assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+    assert EXPRESSION_INDEXES <= set(sqlite_objects())
+
+
+@pytest.mark.parametrize(
+    ("table", "values"),
+    [("organizations", {"name": "NORTHWIND"}), ("contacts", {"first_name": "Dee", "email": "dana@northwind.EXAMPLE"})],
+)
+def test_an_upgraded_database_still_refuses_duplicates(table: str, values: dict[str, str]) -> None:
+    db.reset_engine()
+    db.db_path().unlink()
+    make_old_database()
+    migrations.upgrade()
+    moment = datetime(2026, 12, 1)
+    who = {"created_at": moment, "updated_at": moment, "created_by": SAMPLE, "updated_by": SAMPLE}
+    with pytest.raises(IntegrityError, match="UNIQUE"), db.transaction() as conn:
+        conn.execute(db.metadata.tables[table].insert().values(**values, **who))
+
+
+def test_an_upgrade_that_fails_part_way_leaves_the_database_as_it_was() -> None:
+    db.reset_engine()
+    db.db_path().unlink()
+    make_old_database()
+    # An index with the name migration 0002 gives the third of its new indexes, so it fails
+    # after changing two tables.
+    with db.transaction() as conn:
+        conn.execute(sa.text("CREATE INDEX ix_deals_created_by ON organizations (website)"))
+    with pytest.raises(OperationalError, match="ix_deals_created_by already exists"):
+        migrations.upgrade()
+    inspector = sa.inspect(db.get_engine())
+    assert "users" not in inspector.get_table_names()
+    assert "created_by" not in {column["name"] for column in inspector.get_columns("organizations")}
+    with db.get_engine().connect() as conn:
+        assert migrations.current_revision(conn) is None
+    with db.read() as conn:
+        assert conn.execute(sa.select(sa.func.count()).select_from(sa.table("organizations"))).scalar() == 1
+
+
+def postgres_sql() -> str:
+    output = io.StringIO()
+    alembic_config = migrations.config()
+    alembic_config.output_buffer = output
+    alembic_config.attributes["dialect"] = "postgresql"
+    command.upgrade(alembic_config, "head", sql=True)
+    return output.getvalue()
+
+
+def test_both_migrations_compile_for_postgres_with_row_level_security_on_every_table() -> None:
+    sql = postgres_sql()
+    tables = [table.name for table in db.ALL_TABLES]
+    for table in tables:
+        assert f"CREATE TABLE {table} (" in sql, table
+    for table in [*tables, "alembic_version"]:
+        assert f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;' in sql, table
+    # Postgres has a real boolean, and changes the tables in place.
+    assert "done BOOLEAN DEFAULT false NOT NULL" in sql
+    assert "ALTER TABLE organizations ALTER COLUMN created_by SET NOT NULL;" in sql
+    assert "_alembic_tmp" not in sql
+    assert sql.rstrip().endswith("COMMIT;")

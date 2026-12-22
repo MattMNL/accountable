@@ -1,12 +1,11 @@
-from datetime import datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import FromClause, func, insert, select
+from sqlalchemy import FromClause, func, select, update
 
-from accountable import db
-from accountable.main import app, prepare_database
+from accountable import db, main, users
+from accountable.main import app, create_app, prepare_database
 
 
 def use_path(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
@@ -19,32 +18,31 @@ def count(table: FromClause) -> int:
         return int(conn.execute(select(func.count()).select_from(table)).scalar_one())
 
 
-def test_first_start_creates_and_seeds_a_new_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_first_start_migrates_a_new_database_and_loads_the_sample_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     path = tmp_path / "fresh" / "accountable.db"
     use_path(monkeypatch, path)
     assert prepare_database() is True
     assert path.exists()
     assert count(db.organizations) == 25
     assert count(db.deals) == 60
+    with db.read() as conn:
+        authors = set(conn.execute(select(db.deals.c.created_by)).scalars())
+    assert authors == {users.SAMPLE_USER_ID}
 
 
-def test_an_existing_database_is_left_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = tmp_path / "kept.db"
-    use_path(monkeypatch, path)
-    db.create_all()
+def test_a_second_start_does_not_load_the_sample_data_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_path(monkeypatch, tmp_path / "twice.db")
+    assert prepare_database() is True
     with db.transaction() as conn:
-        conn.execute(insert(db.organizations).values(name="Kept Ltd", created_at=db_now(), updated_at=db_now()))
+        conn.execute(update(db.organizations).where(db.organizations.c.id == 1).values(name="Kept Ltd"))
+        conn.execute(db.activities.delete())
     db.reset_engine()
     assert prepare_database() is False
+    assert count(db.activities) == 0
     with db.read() as conn:
-        names = conn.execute(select(db.organizations.c.name)).scalars().all()
-    assert names == ["Kept Ltd"]
-
-
-def db_now() -> datetime:
-    from accountable import clock
-
-    return clock.now()
+        assert conn.execute(select(db.organizations.c.name).where(db.organizations.c.id == 1)).scalar() == "Kept Ltd"
 
 
 def test_foreign_keys_and_wal_are_on(client: TestClient) -> None:
@@ -65,6 +63,29 @@ def test_a_request_for_another_name_is_refused(client: TestClient, host: str) ->
     reply = client.get("/api/contacts", headers={"Host": host})
     assert reply.status_code == 400
     assert reply.text == "Invalid host header"
+
+
+def test_on_render_the_service_s_own_address_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "accountable.onrender.com")
+    assert main.allowed_hosts() == ["localhost", "127.0.0.1", "accountable.onrender.com"]
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME")
+    assert main.allowed_hosts() == ["localhost", "127.0.0.1"]
+
+
+def test_the_render_host_reaches_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in {
+        "ACCOUNTABLE_MODE": "supabase",
+        "DATABASE_URL": "postgresql://postgres@db.example.invalid/postgres",
+        "SUPABASE_URL": "https://project.supabase.example",
+        "SUPABASE_PUBLISHABLE_KEY": "publishable-for-tests",
+        "RENDER_EXTERNAL_HOSTNAME": "accountable.onrender.com",
+    }.items():
+        monkeypatch.setenv(name, value)
+    render_app = create_app()
+    # Not started, so it reaches no database: a request without a token is refused before that.
+    client = TestClient(render_app, base_url="https://accountable.onrender.com", client=("203.0.113.9", 443))
+    assert client.get("/api/contacts").status_code == 401
+    assert client.get("/api/contacts", headers={"Host": "attacker.example"}).status_code == 400
 
 
 def test_a_test_database_outside_a_temp_folder_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

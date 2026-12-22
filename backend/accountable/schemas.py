@@ -7,7 +7,7 @@ with those words, and validation_errors() turns Pydantic's errors into {field: m
 import re
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, BeforeValidator, PlainSerializer, ValidationInfo
@@ -363,6 +363,14 @@ def _utc_text(value: datetime) -> str:
 UtcDatetime = Annotated[datetime, PlainSerializer(_utc_text, return_type=str)]
 
 
+class ConfigOut(BaseModel):
+    """What the sign-in screen needs to find Supabase (Decision 31)."""
+
+    mode: Literal["supabase", "local"]
+    supabase_url: str | None
+    publishable_key: str | None
+
+
 class Ref(BaseModel):
     kind: str
     id: int
@@ -380,6 +388,8 @@ class OrganizationOut(BaseModel):
     open_value: int
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    created_by_name: str
+    updated_by_name: str
 
 
 class ContactOut(BaseModel):
@@ -395,6 +405,8 @@ class ContactOut(BaseModel):
     status: str
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    created_by_name: str
+    updated_by_name: str
 
 
 class DealOut(BaseModel):
@@ -414,6 +426,8 @@ class DealOut(BaseModel):
     is_late: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    created_by_name: str
+    updated_by_name: str
 
 
 class OrganizationDetail(OrganizationOut):
@@ -437,6 +451,8 @@ class ActivityOut(BaseModel):
     is_overdue: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime
+    created_by_name: str
+    updated_by_name: str
 
 
 class TimelineEntry(BaseModel):
@@ -454,6 +470,8 @@ class TimelineEntry(BaseModel):
     is_overdue: bool
     is_upcoming: bool
     editable: bool
+    # Who logged the activity, or made the stage or status change (WHO-2).
+    by_name: str
     record: Ref
     organization: Ref | None
 

@@ -5,6 +5,7 @@
   true whenever it's loaded.
 - Each deal's history is replayed through rules.change_stage at back-dated times, so stage
   events, furthest stages and customers agree with it. Positions are set once at the end.
+- All of it is added by the "Sample data" user (WHO-2).
 """
 
 import random
@@ -14,7 +15,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import Connection, delete, select, update
 
-from accountable import clock, meta, rules
+from accountable import clock, meta, rules, users
 from accountable.activities import create_many
 from accountable.contacts import create_contact
 from accountable.db import activities, contacts, deals, events, organizations
@@ -23,6 +24,7 @@ from accountable.organizations import create_organization
 from accountable.seed import words
 
 SEED = 2026
+BY = users.SAMPLE_USER_ID
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,7 @@ def empty_tables(conn: Connection) -> None:
 
 
 def load_sample_data(conn: Connection, size: str = "normal") -> None:
+    users.ensure_sample_user(conn)
     Generator(conn, SIZES[size]).run()
 
 
@@ -194,7 +197,7 @@ class Generator:
             notes = self.rng.choice(words.ORGANIZATION_NOTES) if self.rng.random() < 0.3 else None
             domain = f"{slug(name)}.example"
             data = {"name": name, "website": f"https://www.{domain}", "industry": industry, "notes": notes}
-            org_id = create_organization(self.conn, data, at=created)
+            org_id = create_organization(self.conn, data, by=BY, at=created)
             self.orgs.append(Org(org_id, name, domain, created))
 
     def add_contacts(self) -> None:
@@ -220,7 +223,7 @@ class Generator:
                 "job_title": self.rng.choice(words.JOB_TITLES) if org or self.rng.random() < 0.5 else None,
                 "organization_id": org.id if org else None,
             }
-            person = Person(create_contact(self.conn, data, at=created), first, org, created)
+            person = Person(create_contact(self.conn, data, by=BY, at=created), first, org, created)
             self.people.append(person)
             if org:
                 org.people.append(person)
@@ -243,7 +246,7 @@ class Generator:
         chosen = self.rng.sample(with_org, count)
         for person in chosen:
             moment = person.created + timedelta(days=self.rng.uniform(5, 20))
-            rules.change_status(self.conn, person.id, "qualified", at=moment)
+            rules.change_status(self.conn, person.id, "qualified", by=BY, at=moment)
         return chosen
 
     def add_customers(self, qualified: list[Person]) -> None:
@@ -255,7 +258,7 @@ class Generator:
         candidates = [p for p in qualified if status[p.id] != "customer"]
         candidates += [p for p in self.people if p.org and status[p.id] == "lead"]
         for person in candidates[: max(0, missing)]:
-            rules.change_status(self.conn, person.id, "customer", at=self.days_ago(self.rng.uniform(15, 300)))
+            rules.change_status(self.conn, person.id, "customer", by=BY, at=self.days_ago(self.rng.uniform(15, 300)))
 
     # --- Deals --------------------------------------------------------------------------
 
@@ -275,7 +278,7 @@ class Generator:
             "value": self.money(),
             "close_date": close_date,
         }
-        return create_deal(self.conn, data, at=created, place=False), name, person
+        return create_deal(self.conn, data, by=BY, at=created, place=False), name, person
 
     def replay(self, deal_id: int, path: list[str], start: datetime, end: datetime) -> None:
         """Moves the deal along its path, the last move at `end`."""
@@ -284,7 +287,7 @@ class Generator:
             moment = start + step * index
             if index < len(path):
                 moment -= step * self.rng.uniform(0, 0.4)
-            rules.change_stage(self.conn, deal_id, stage, at=moment, place=False)
+            rules.change_stage(self.conn, deal_id, stage, by=BY, at=moment, place=False)
 
     def spread(self, total: int, recent: int) -> list[int]:
         """Days ago for closed deals: `recent` of them in the last 30 days, the rest spread
@@ -356,7 +359,7 @@ class Generator:
         candidates = [d for d in self.deals if d.stage in ("qualified", "proposal", "negotiation")]
         for deal in self.rng.sample(candidates, min(len(candidates), self.size.hand_probabilities)):
             usual = meta.USUAL_PROBABILITY[deal.stage]
-            update_deal(self.conn, deal.id, {"probability": usual + self.rng.choice([-15, -10, 10, 15])})
+            update_deal(self.conn, deal.id, {"probability": usual + self.rng.choice([-15, -10, 10, 15])}, by=BY)
 
     def set_positions(self) -> None:
         """Each column ordered by close date, set once at the end."""
@@ -389,7 +392,7 @@ class Generator:
             recent = index < 8
             kind = meta.ACTIVITY_TYPE_IDS[index] if index < 4 else None
             self.past_activity(kind, recent)
-        create_many(self.conn, self.logged)
+        create_many(self.conn, self.logged, by=BY)
 
     def pick_type(self) -> str:
         return self.rng.choices(meta.ACTIVITY_TYPE_IDS, weights=[25, 30, 30, 15])[0]

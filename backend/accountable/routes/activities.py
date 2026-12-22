@@ -3,15 +3,16 @@ from typing import Any
 from fastapi import APIRouter, Response
 
 from accountable import activities, db, deletes
+from accountable.auth import CurrentUser
 from accountable.schemas import ActivityCreate, ActivityOut, ActivityUpdate, changes
 
 router = APIRouter(prefix="/api/activities", tags=["activities"])
 
 
 @router.post("", status_code=201, response_model=ActivityOut)
-def create(body: ActivityCreate) -> Any:
+def create(body: ActivityCreate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        activity_id = activities.create_activity(conn, body.model_dump())
+        activity_id = activities.create_activity(conn, body.model_dump(), by=user.id)
         return activities.get_activity(conn, activity_id)
 
 
@@ -22,9 +23,9 @@ def detail(activity_id: int) -> Any:
 
 
 @router.patch("/{activity_id}", response_model=ActivityOut)
-def edit(activity_id: int, body: ActivityUpdate) -> Any:
+def edit(activity_id: int, body: ActivityUpdate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        activities.update_activity(conn, activity_id, changes(body))
+        activities.update_activity(conn, activity_id, changes(body), by=user.id)
         return activities.get_activity(conn, activity_id)
 
 

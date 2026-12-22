@@ -14,6 +14,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: `http://127.0.0.1:${apiPort}` },
+      // Local mode's sign-in, which the backend answers in place of Supabase (AUTH-6).
+      '/auth': { target: `http://127.0.0.1:${apiPort}` },
     },
   },
   // Prepared on the first visit, so the first page load isn't held up library by library.
@@ -37,6 +39,7 @@ export default defineConfig({
       '@hookform/resolvers/zod',
       'date-fns',
       'lucide-react',
+      '@supabase/supabase-js',
     ],
   },
   test: {

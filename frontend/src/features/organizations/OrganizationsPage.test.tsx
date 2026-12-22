@@ -11,7 +11,13 @@ import { OrganizationsPage } from './OrganizationsPage'
 afterEach(() => vi.unstubAllGlobals())
 
 const ORGANIZATIONS: Organization[] = [
-  makeOrganization({ id: 1, name: 'Halcyon Bank', website: 'https://www.halcyonbank.example/', open_value: 48_500 }),
+  makeOrganization({
+    id: 1,
+    name: 'Halcyon Bank',
+    website: 'https://www.halcyonbank.example/',
+    open_value: 48_500,
+    created_by_name: 'Dana Ortiz',
+  }),
   makeOrganization({
     id: 2,
     name: 'Atlas Freight',
@@ -96,5 +102,16 @@ describe('OrganizationsPage', () => {
     serveApi(() => ({ status: 500, body: { detail: 'The database is busy.' } }))
     renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
     expect(await screen.findByText("Couldn't load the organizations. The database is busy.")).toBeInTheDocument()
+  })
+
+  it('shows who added each one, and searches by it (WHO-2)', async () => {
+    serveOrganizations()
+    const user = userEvent.setup()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    const table = await screen.findByRole('table', { name: 'Organizations' })
+    expect(within(table).getByRole('columnheader', { name: /Added by/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /Halcyon Bank/ })).getByText('Dana Ortiz')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'dana ortiz')
+    expect(names()).toEqual(['Halcyon Bank'])
   })
 })

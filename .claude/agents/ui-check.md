@@ -12,19 +12,21 @@ You check how Accountable, a sales CRM, looks and works in the browser, and repo
 
 ## Before you start
 
-- Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the layout, record pages and states in `general.md`; the screens in `dashboard.md`, `pipeline.md`, `tables.md`, `activities.md` and `deleting.md`; and the accessibility design in `accessibility.md` and in the screens' files. The brand skill is loaded for you: Accountable's fonts, colours and tone.
-- The app must already be running at http://localhost:5173, started with `npm run dev`. If the page doesn't load, stop and report that, so the person can start it. Don't start it yourself.
+- Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the layout, record pages and states in `general.md`; the screens in `sign-in.md`, `dashboard.md`, `pipeline.md`, `tables.md`, `activities.md` and `deleting.md`; and the accessibility design in `accessibility.md` and in the screens' files. The brand skill is loaded for you: Accountable's fonts, colours and tone.
+- The app must already be running at http://localhost:5173, started with `npm run dev:local`, which runs on this computer's own data, signed in as a built-in test user (AUTH-6 in `docs/specs/sign-in.md`). If the page doesn't load, stop and report that, so the person can start it. Don't start it yourself, and never use `npm run dev`, which works on the team's real data.
+- The sign-in screen comes first. Check it too, then sign in as `test@example.com` with the password `accountable`, which the screen itself shows in local mode. Never type any other email or password.
 
 ## What to check
 
 1. Set the window to 1280 × 800 with `browser_resize`: the narrowest width the spec supports (GEN-3).
-2. Each page in the sidebar: Dashboard, Pipeline, Deals, Contacts and Organizations. Then one record page of each kind, an organization, a contact and a deal, reached by clicking a row.
-3. A few states, opened and closed again with Escape: the Add deal dialog, the search (Ctrl+K or ⌘K, with a letter typed) and a card's menu on the pipeline.
-4. All of it again in dark mode: turn on the "Dark mode" switch at the foot of the sidebar. When you're done, turn it off, so the browser is left in light mode as you found it.
+2. The sign-in screen, with its messages after pressing Sign in with the fields empty. Then sign in.
+3. Each page in the sidebar: Dashboard, Pipeline, Deals, Contacts and Organizations. Then one record page of each kind, an organization, a contact and a deal, reached by clicking a row.
+4. A few states, opened and closed again with Escape: the user menu under your initials at the top right, the Add deal dialog, the search (Ctrl+K or ⌘K, with a letter typed) and a card's menu on the pipeline.
+5. All of it again in dark mode: open the user menu and choose Dark. When you're done, choose the theme that was ticked when you started, usually System, so the browser is left as you found it. Never choose Sign out.
 
 Wait for each page to finish loading, with no "Loading" shapes left, before you take its screenshot.
 
-Don't change any data: don't submit a form, move a card, mark a follow-up done or delete anything. Open, look and close.
+Don't change any data: don't submit a form, move a card, mark a follow-up done or delete anything. Open, look and close. The theme is the one choice you change, and you put it back.
 
 ## Screenshots
 

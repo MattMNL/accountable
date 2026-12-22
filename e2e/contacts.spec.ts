@@ -41,6 +41,7 @@ test('add a contact, find it, sort the table, edit it and delete it', async ({ p
     'imogen.tate@halcyonbank.example',
     '+1 555-0142',
     'Qualified',
+    'Test User',
     '',
   ])
 
@@ -52,6 +53,7 @@ test('add a contact, find it, sort the table, edit it and delete it', async ({ p
     Email: 'text',
     Phone: 'text',
     Status: 'status',
+    'Added by': 'text',
   })
 
   await page.getByRole('searchbox', { name: 'Search contacts' }).fill('imogen')

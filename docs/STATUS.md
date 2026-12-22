@@ -1,6 +1,6 @@
 # Status
 
-Accountable is a sales CRM that runs on your own computer. This page says how to install it once, how to run it, and what's built so far.
+Accountable is a sales CRM that a small team shares on the web, signed in through Supabase. This page says how to install it once, how to connect it to Supabase, how to run it, and what's built so far.
 
 ## Install once
 
@@ -31,13 +31,25 @@ Accountable needs two free tools: **Node** (version 24 or later), which runs the
 
 The first `npm run dev` downloads Python 3.12 and the packages Accountable uses, so it needs the internet once and takes a few minutes. Later starts take seconds.
 
+## Connect to Supabase once
+
+`npm run dev` keeps the team's data in Supabase and signs people in there. `npm run dev:local`, below, needs none of this.
+
+1. In a Supabase project, open **Project Settings → JWT Keys** and check that the project signs its tokens with asymmetric keys (ECC or RSA). New projects do. If it still uses the legacy JWT secret, rotate to the new keys there first: Accountable never uses the secret.
+2. Add each person in **Authentication → Users → Add user**, with their email and a password, and tick to confirm the email. To set the name Accountable shows, add `{"display_name": "Dana Ortiz"}` to their user metadata; without one it uses the part of their email before the @.
+3. Copy `.env.example` to `.env` in the project folder, and fill in its three settings. It says where in Supabase each one is: the **session pooler** connection string (Connect → Session pooler), the project URL, and the **publishable** key, never the secret one. git ignores `.env`.
+
+The app makes its tables when it first starts, fills them with the sample data, and turns on row-level security on every table, so the publishable key can't read them through Supabase's own API.
+
 ## Run, reset and test
 
 Run these in the project folder.
 
-- **`npm run dev`** starts Accountable and opens it in your browser at http://localhost:5173. Press Ctrl+C in the terminal to stop it. Your data is kept in `data/accountable.db`. A new database starts with the sample data.
-- **`npm run seed`** replaces all your data with the sample data. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
+- **`npm run dev`** starts Accountable and opens it in your browser at http://localhost:5173, where you sign in with the email and password Supabase has for you. Press Ctrl+C in the terminal to stop it. If `.env` lacks a setting, it says which. It needs an internet connection.
+- **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
+- **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
+- **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
 
@@ -161,3 +173,19 @@ Run these in the project folder.
   - AGENTS.md says to read the summary first, then only the area files a change touches, and to keep them up to date in the same change. REVIEW.md checks the area files, with a new pass for keeping them up to date. The reviewer and ui-check now read the area files, and the mockups' README points to `visual-design.md`. No code changed.
   - Checked with a script: every line of the old spec is in exactly one file, apart from its headings and the intros the summary now carries, and each file holds the IDs the index gives it.
 - **Plan: written.** `docs/changes/multi-user/plan.md` splits the work into three phases: sign-in and the database, then search, then the user menu. Its parts never share a file, so each can go to its own agent. It also lists the files that change, the risks, and the tests and checks that prove the work. It adds four dependencies, each with the reason for it: psycopg, alembic, PyJWT and supabase-js. Nothing is built yet.
+- **Build: phases 1 to 3 written, and tried against Supabase.** The code, the tests and the spec are in place for all three phases, and step 5 of the plan ran against your Supabase project.
+  - Phase 1, sign-in and the database: Supabase Auth in the browser, every `/api` route checking the token against Supabase's published keys, a `users` table, who added and last changed each record and who made each timeline entry, Postgres through the session pooler, Alembic migrations run at start with row-level security on every table, local mode with the test user (`npm run dev:local`), `npm run build` and `npm start`, and `render.yaml`. The tests all run in local mode, sign in once per run with a key made at run time, and fail if the browser sends a request off this computer.
+  - Tried `npm run dev:local` on a copy of the existing `data/accountable.db`, from before migrations: it was upgraded with every row kept (25 organizations, 80 contacts, 60 deals, 200 activities, 202 events), all by "Sample data", the case-insensitive indexes rebuilt and no broken links. The original file wasn't touched.
+  - Phase 2, search: the top bar's search lowers text the same way on SQLite and Postgres (`db.fold()`, Decision 35), so "élan" finds "ÉLAN Studio". Before, SQLite changed only A to Z.
+  - Phase 3, the user menu: your initials at the right of the top bar open your name and email, the theme (Light, Dark or System) and Sign out. The "Dark mode" switch in the sidebar is gone. **System is now the default with nothing saved**, where it used to be Light (the plan's risk 17): to keep Light, change the default in `lib/theme.ts` and `index.html`.
+  - axe found two problems in the first version of the menu, both fixed: the button's name didn't contain the initials it shows, and a modal menu hid the page from screen readers while leaving it focusable. The menu is now non-modal, like the card menu.
+  - **`npm run check` passes:** formatting, lint, complexity, types, citations and secrets; 448 Vitest tests at 97.7%, 93.3%, 98.6% and 98.9% coverage (statements, branches, functions, lines); 194 pytest tests at 94.5%; and 92 Playwright tests, the speed tests included. That run had a settings file in the project folder; the tests never read it.
+  - Unit test times: with the machine otherwise quiet, the slowest pytest test took 0.86 s, and `main.test.tsx` 0.2 s, now that it mocks the app, the session and the providers. In the full Vitest run with coverage, on a machine with a load average of 12 to 21 from other programs, `main.test.tsx` once took 1.2 s and a contact form test 1.04 s; alone they take 0.2 s and 0.3 s.
+  - **ui-check, light and dark:** the sign-in screen, the user menu, "Added by" and "by <name>", and every page, record page, dialog and menu it covers. No console errors and nothing off-brand. It found the tables cut off at 1280 px: an amount ("$109,0…"), the status pills and "Sample data". Each table's columns added up to 100% beside the 96 px actions column, so the browser shrank them all. The widths now add up to about 91%, set by measuring each column at 1280 px: amounts, probabilities, stages, close dates with their "Late" badge, statuses, phone numbers, counts, "Added by" and every header with its sort icon now fit. Names, organizations, job titles, emails and websites are cut off with an ellipsis, deal names at about 100 px.
+  - Seen, not changed: on record pages a long website or email breaks mid-word, and Recent activity on the dashboard doesn't say who did each thing, which the spec doesn't ask for there.
+  - **Step 5, on Supabase:** the project signs with one ECC P-256 key (ES256). It has one confirmed user, with no display name yet. `npm run build && npm start` made the tables in a few seconds: migrations at 0002, with 25 organizations, 80 contacts, 60 deals and 200 activities. `/api/config` names the same project, and every API route answers 401 without a sign-in or with a forged token. You then signed in as yourself and tried the app, and everything worked as expected.
+  - **Criterion 8, met:** row-level security is on for all seven tables, `alembic_version` included, with no policies. With the publishable key, Supabase's own API reads each table as empty and refuses an insert ("new row violates row-level security policy"). An update or delete matches no rows. The API roles keep Supabase's default rights on the tables, so row-level security is what stops them. Supabase's advisors list no table without it.
+  - **Advisors, not the app's:** the security advisor warns that `public.rls_auto_enable()` can be called through the API. Supabase made it with the project, for the "automatic RLS" setting. It's an event trigger function that turns on row-level security for new tables, and it can only run as a trigger. The advisor also says leaked-password protection is off. Both are project settings, left to you.
+  - **The build:** Vite warns that the one JavaScript file is 1.5 MB (446 kB compressed), over its 500 kB hint. Not looked into yet.
+  - Seen, not changed: in the menus, the arrow keys move between the items, as the WAI-ARIA menu button pattern has it, and you decided that's fine. Tab does nothing inside a menu, because Radix ignores it there; the pattern has Tab close the menu and move on.
+  - Not done yet: `npm run check` with the settings file moved aside, and the Render service.

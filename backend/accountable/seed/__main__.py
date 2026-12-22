@@ -3,12 +3,15 @@
 npm run seed                  asks, then loads the normal sample data
 npm run seed -- --yes         skips the question, for scripts
 npm run seed -- --size large  loads the large data the speed tests use
+
+It works on the local SQLite file only, whatever the settings say, so it can never replace the
+team's data on Supabase (DATA-3).
 """
 
 import argparse
 import sys
 
-from accountable import db
+from accountable import db, migrations
 from accountable.seed.generator import empty_tables, load_sample_data
 
 QUESTION = "This replaces all your data with the sample data. Type yes to continue: "
@@ -29,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", choices=["normal", "large"], default="normal")
     args = parser.parse_args(argv)
 
+    db.keep_to_local_file()
     try:
         path = db.db_path()
     except db.UnsafeTestDatabase as error:
@@ -39,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Cancelled. Nothing was changed.")
         return 0
 
-    db.create_all()
+    migrations.upgrade()
     with db.transaction() as conn:
         empty_tables(conn)
         load_sample_data(conn, size=args.size)

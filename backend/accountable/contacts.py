@@ -1,11 +1,13 @@
-"""Reading, listing, adding and editing contacts (CON-1, CON-2)."""
+"""Reading, listing, adding and editing contacts (CON-1, CON-2), with who added and last changed
+each one (WHO-1).
+"""
 
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Connection, func, insert, select, update
 
-from accountable import clock, rules
+from accountable import clock, rules, users
 from accountable.db import contacts, organizations
 from accountable.errors import Duplicate, FieldErrors, NotFound
 
@@ -18,9 +20,10 @@ def full_name(first_name: str, last_name: str | None) -> str:
 
 
 def _query() -> Any:
-    return select(contacts, organizations.c.name.label("organization_name")).outerjoin(
+    query = select(contacts, organizations.c.name.label("organization_name")).outerjoin(
         organizations, organizations.c.id == contacts.c.organization_id
     )
+    return users.with_names(query, contacts)
 
 
 def _shape(row: Any) -> dict[str, Any]:
@@ -74,7 +77,8 @@ def _check_organization(conn: Connection, organization_id: int | None) -> None:
         raise FieldErrors({"organization_id": ORGANIZATION_MISSING})
 
 
-def create_contact(conn: Connection, data: dict[str, Any], *, at: datetime | None = None) -> int:
+def create_contact(conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None) -> int:
+    """Adds the contact, as added and last changed by the user `by`."""
     _check_unique_email(conn, data.get("email"))
     _check_organization(conn, data.get("organization_id"))
     moment = at or clock.now()
@@ -90,13 +94,15 @@ def create_contact(conn: Connection, data: dict[str, Any], *, at: datetime | Non
             status=data.get("status") or "lead",
             created_at=moment,
             updated_at=moment,
+            created_by=by,
+            updated_by=by,
         )
         .returning(contacts.c.id)
     ).scalar_one()
     return int(new_id)
 
 
-def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -> None:
+def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any], *, by: str) -> None:
     get_contact(conn, contact_id)
     if "email" in changes:
         _check_unique_email(conn, changes["email"], contact_id)
@@ -104,6 +110,8 @@ def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -
         _check_organization(conn, changes["organization_id"])
     fields = {key: value for key, value in changes.items() if key != "status"}
     if fields:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**fields, updated_at=clock.now()))
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**fields, updated_at=clock.now(), updated_by=by)
+        )
     if changes.get("status"):
-        rules.change_status(conn, contact_id, changes["status"])
+        rules.change_status(conn, contact_id, changes["status"], by=by)

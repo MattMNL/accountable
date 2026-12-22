@@ -1,0 +1,5 @@
+.when {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-muted);
+}

@@ -15,6 +15,12 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Running the app
+
+- `npm run dev` uses Supabase: the team's real data and real sign-in, with the settings in `.env`. Don't run it, or `npm start`, unless the person asks.
+- To try the app, run `npm run dev:local`: the local SQLite file, signed in as the test user, `test@example.com` with the password `accountable` (AUTH-6). ui-check uses it too.
+- `npm run seed` only ever replaces the local SQLite file.
+
 ## Changes
 
 Each change has a folder named after its branch, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's is `docs/changes/mvp/`.

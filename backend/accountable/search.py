@@ -1,5 +1,6 @@
 """The top bar's search (SRCH-1): names containing the text, ignoring capitals, up to five
-of each kind. For contacts it also matches the full name and the email.
+of each kind. For contacts it also matches the full name and the email. fold() ignores
+capitals the same way on SQLite and Postgres, accents included (Decision 35).
 """
 
 from typing import Any
@@ -7,13 +8,13 @@ from typing import Any
 from sqlalchemy import Connection, func, or_, select
 
 from accountable.contacts import full_name
-from accountable.db import contacts, deals, organizations
+from accountable.db import contacts, deals, fold, organizations
 
 LIMIT = 5
 
 
 def like_pattern(text: str) -> str:
-    """`%` and `_` match only themselves."""
+    """`%` and `_` match only themselves. Lowered as fold() lowers the column."""
     escaped = text.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
 
@@ -25,12 +26,12 @@ def search(conn: Connection, text: str) -> dict[str, list[dict[str, Any]]]:
     pattern = like_pattern(query)
 
     def matches(column: Any) -> Any:
-        return func.lower(column).like(pattern, escape="\\")
+        return fold(column).like(pattern, escape="\\")
 
     org_rows = conn.execute(
         select(organizations.c.id, organizations.c.name, organizations.c.industry)
         .where(matches(organizations.c.name))
-        .order_by(func.lower(organizations.c.name))
+        .order_by(fold(organizations.c.name))
         .limit(LIMIT)
     )
     whole_name = contacts.c.first_name + " " + func.coalesce(contacts.c.last_name, "")
@@ -51,14 +52,14 @@ def search(conn: Connection, text: str) -> dict[str, list[dict[str, Any]]]:
                 matches(contacts.c.email),
             )
         )
-        .order_by(func.lower(contacts.c.first_name), func.lower(contacts.c.last_name))
+        .order_by(fold(contacts.c.first_name), fold(contacts.c.last_name))
         .limit(LIMIT)
     )
     deal_rows = conn.execute(
         select(deals.c.id, deals.c.name, organizations.c.name.label("org"))
         .join(organizations, organizations.c.id == deals.c.organization_id)
         .where(matches(deals.c.name))
-        .order_by(func.lower(deals.c.name), deals.c.id)
+        .order_by(fold(deals.c.name), deals.c.id)
         .limit(LIMIT)
     )
     return {

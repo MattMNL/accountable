@@ -3,7 +3,7 @@ from datetime import date
 from fastapi.testclient import TestClient
 
 from tests.conftest import Clock
-from tests.helpers import get_deal, make_contact, make_deal, make_org, ok
+from tests.helpers import as_person, get_deal, make_contact, make_deal, make_org, ok, who
 
 VALUE_MESSAGE = "Enter a whole number of dollars from $0 to $100,000,000."
 
@@ -145,3 +145,15 @@ def test_the_list_names_organization_and_main_contact(client: TestClient) -> Non
     make_deal(client, org["id"], "Annual platform subscription", main_contact_id=marcus["id"])
     row = ok(client.get("/api/deals"))[0]
     assert (row["organization_name"], row["main_contact_name"]) == ("Lumen Dental", "Marcus Webb")
+
+
+def test_who_added_and_last_changed_a_deal(client: TestClient) -> None:
+    org = make_org(client)
+    deal = make_deal(client, org["id"], "Renewal")
+    assert who(deal) == ("Test User", "Test User")
+    edited = ok(client.patch(f"/api/deals/{deal['id']}", json={"value": 12_000}, headers=as_person("Sam Reyes")))
+    assert who(edited) == ("Test User", "Sam Reyes")
+    assert who(ok(client.get("/api/deals"))[0]) == ("Test User", "Sam Reyes")
+    assert who(ok(client.get(f"/api/organizations/{org['id']}"))["deals"][0]) == ("Test User", "Sam Reyes")
+    pipeline = ok(client.get("/api/pipeline"))
+    assert who(pipeline["columns"][0]["deals"][0]) == ("Test User", "Sam Reyes")

@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from accountable import db, meta
 from tests.conftest import Clock
-from tests.helpers import get_contact, get_deal, make_contact, make_deal, make_org, move, ok
+from tests.helpers import as_person, get_contact, get_deal, make_contact, make_deal, make_org, move, ok, who
 
 FIXED = "Won and Lost have a fixed probability."
 
@@ -216,3 +216,27 @@ def test_a_full_form_save_that_changes_the_stage_follows_the_rule(client: TestCl
 )
 def test_expected_revenue_rounds_half_up(pairs: list[tuple[int, int]], expected: int) -> None:
     assert meta.expected_revenue(pairs) == expected
+
+
+def test_a_stage_change_and_the_status_change_it_causes_name_who_moved_the_deal(client: TestClient) -> None:
+    org = make_org(client)
+    contact = make_contact(client, organization_id=org["id"])
+    deal = make_deal(client, org["id"], main_contact_id=contact["id"])
+    moved = ok(client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won"}, headers=as_person("Sam Reyes")))
+    assert who(moved["deal"]) == ("Test User", "Sam Reyes")
+    assert who(get_contact(client, contact["id"])) == ("Test User", "Sam Reyes")
+    deal_entries = ok(client.get(f"/api/deals/{deal['id']}/timeline"))["entries"]
+    assert [(e["kind"], e["by_name"]) for e in deal_entries] == [("stage_changed", "Sam Reyes")]
+    contact_entries = ok(client.get(f"/api/contacts/{contact['id']}/timeline"))["entries"]
+    assert [(e["kind"], e["to_value"], e["by_name"]) for e in contact_entries] == [
+        ("status_changed", "customer", "Sam Reyes")
+    ]
+
+
+def test_reordering_a_column_changes_no_one(client: TestClient) -> None:
+    org = make_org(client)
+    first, second = make_deal(client, org["id"]), make_deal(client, org["id"])
+    move(client, first["id"], "new", after_id=second["id"])
+    assert who(get_deal(client, first["id"])) == ("Test User", "Test User")
+    ok(client.post(f"/api/deals/{first['id']}/move", json={"stage": "new"}, headers=as_person("Sam Reyes")))
+    assert who(get_deal(client, first["id"])) == ("Test User", "Test User")

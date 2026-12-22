@@ -1,12 +1,16 @@
 // The tests' own servers: the backend on port 8100 and Vite on 5180, with a database in a
 // temporary folder. Their process IDs are kept in a file, so a test can restart the backend
 // and the teardown can stop both.
+//
+// They run in local mode with none of Supabase's settings, so the tests never reach Supabase
+// (AUTH-6). The backend signs its tokens with a key made from a seed the global setup makes for
+// the run and never saves, so a session lasts through a restart of the backend.
 
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { IS_WINDOWS, ROOT, isPortFree, startBackend, startFrontend, stopPid, waitForUrl } from '../../scripts/servers.mjs'
+import { IS_WINDOWS, LOCAL_MODE_ENV, ROOT, isPortFree, startBackend, startFrontend, stopPid, waitForUrl } from '../../scripts/servers.mjs'
 
 export const API_PORT = 8100
 export const WEB_PORT = 5180
@@ -15,9 +19,28 @@ export const API_URL = `http://127.0.0.1:${API_PORT}`
 export const DIR = path.join(os.tmpdir(), 'accountable-e2e')
 export const DB_PATH = path.join(DIR, 'accountable.db')
 const STATE = path.join(DIR, 'servers.json')
+/** The test user's saved session, which every test starts with (AUTH-6). */
+export const SIGNED_IN = path.join(DIR, 'signed-in.json')
+/** The local test user (AUTH-6). */
+export const TEST_USER = { email: 'test@example.com', password: 'accountable' } as const
+export const KEY_SEED_SETTING = 'ACCOUNTABLE_LOCAL_KEY_SEED'
+
+/** Chrome finds no address but this computer's, so a request that would leave it fails at
+ * once. The fixtures also fail any test whose page tries (AUTH-6). */
+export const CHROME_ARGS = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']
+
+/** The run's seed for the backend's key. The global setup makes it, and each worker gets it
+ * through the environment. */
+export function keySeed(): string {
+  const seed = process.env[KEY_SEED_SETTING]
+  if (!seed) throw new Error(`${KEY_SEED_SETTING} isn't set. The global setup makes it.`)
+  return seed
+}
 
 /** The environment every test server and seed run gets. */
-export const TEST_ENV = { ACCOUNTABLE_DB_PATH: DB_PATH, ACCOUNTABLE_TESTING: '1' }
+export function testEnv(seed = keySeed()) {
+  return { ...LOCAL_MODE_ENV, ACCOUNTABLE_DB_PATH: DB_PATH, ACCOUNTABLE_TESTING: '1', [KEY_SEED_SETTING]: seed }
+}
 
 type State = { backend?: number; frontend?: number }
 
@@ -49,13 +72,16 @@ function logTo(name: string) {
 }
 
 async function waitForBackend() {
-  if (!(await waitForUrl(`${API_URL}/api/meta`, { timeoutMs: 60_000 }))) {
+  // The one route that answers before sign-in (Decision 31).
+  if (!(await waitForUrl(`${API_URL}/api/config`, { timeoutMs: 60_000 }))) {
     throw new Error(`The test backend didn't start. See ${path.join(DIR, 'backend.log')}.`)
   }
 }
 
-export async function startTestBackend() {
-  const child = startBackend({ port: API_PORT, env: TEST_ENV, stdio: logTo('backend') })
+/** Starts the backend. With another seed it signs with another key, as after a restart of
+ * `npm run dev:local`, and everyone must sign in again. */
+export async function startTestBackend({ seed = keySeed() }: { seed?: string } = {}) {
+  const child = startBackend({ port: API_PORT, env: testEnv(seed), stdio: logTo('backend') })
   child.unref()
   writeState({ ...readState(), backend: child.pid })
   await waitForBackend()
@@ -67,9 +93,9 @@ export async function stopTestBackend() {
   writeState({ ...state, backend: undefined })
 }
 
-export async function restartTestBackend() {
+export async function restartTestBackend(options: { seed?: string } = {}) {
   await stopTestBackend()
-  await startTestBackend()
+  await startTestBackend(options)
 }
 
 export async function startTestServers() {
@@ -81,10 +107,10 @@ export async function startTestServers() {
     }
   }
   await startTestBackend()
-  const web = startFrontend({ port: WEB_PORT, apiPort: API_PORT, env: TEST_ENV, stdio: logTo('web') })
+  const web = startFrontend({ port: WEB_PORT, apiPort: API_PORT, env: testEnv(), stdio: logTo('web') })
   web.unref()
   writeState({ ...readState(), frontend: web.pid })
-  if (!(await waitForUrl(`${WEB_URL}/api/meta`, { timeoutMs: 60_000 }))) {
+  if (!(await waitForUrl(`${WEB_URL}/api/config`, { timeoutMs: 60_000 }))) {
     throw new Error(`The test web server didn't start. See ${path.join(DIR, 'web.log')}.`)
   }
 }
@@ -100,9 +126,41 @@ export function seed(size: 'normal' | 'large' = 'normal') {
   checkSafePath()
   const result = spawnSync('uv', ['run', '--quiet', 'python', '-m', 'accountable.seed', '--yes', '--size', size], {
     cwd: ROOT,
-    env: { ...process.env, ...TEST_ENV },
+    env: { ...process.env, ...testEnv() },
     encoding: 'utf8',
     shell: IS_WINDOWS,
   })
   if (result.status !== 0) throw new Error(`The seed command failed:\n${result.stdout}\n${result.stderr}`)
+}
+
+// Counted by the app's own code, straight from the tests' database.
+const COUNT = `
+import json
+from sqlalchemy import distinct, func, select
+from accountable import db, meta
+with db.read() as conn:
+    def count(query):
+        return conn.execute(query).scalar_one()
+    print(json.dumps({
+        "organizations": count(select(func.count()).select_from(db.organizations)),
+        "names": count(select(func.count(distinct(func.lower(db.organizations.c.name))))),
+        "contacts": count(select(func.count()).select_from(db.contacts)),
+        "deals": count(select(func.count()).select_from(db.deals)),
+        "open_deals": count(select(func.count()).select_from(db.deals).where(db.deals.c.stage.in_(meta.OPEN_STAGES))),
+        "activities": count(select(func.count()).select_from(db.activities)),
+    }))
+`
+
+/** How many of each record the tests' database holds. */
+export function countRecords(): Record<string, number> {
+  checkSafePath()
+  const result = spawnSync('uv', ['run', '--quiet', 'python', '-'], {
+    input: COUNT,
+    cwd: ROOT,
+    env: { ...process.env, ...testEnv() },
+    encoding: 'utf8',
+    shell: IS_WINDOWS,
+  })
+  if (result.status !== 0) throw new Error(`Counting the records failed:\n${result.stderr}`)
+  return JSON.parse(result.stdout) as Record<string, number>
 }

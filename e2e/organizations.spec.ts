@@ -30,6 +30,7 @@ test('add an organization, find it, sort the table, edit it and delete it', asyn
   await expect(rows(grid)).toHaveCount(1)
   await expect(rows(grid).first()).toContainText('Tidewater Analytics')
   await expect(rows(grid).first()).toContainText('Software & IT')
+  await expect(rows(grid).first()).toContainText('Test User')
   await page.getByRole('searchbox', { name: 'Search organizations' }).fill('software')
   await expect(rows(grid).filter({ hasText: 'Tidewater Analytics' })).toHaveCount(1)
   await expect(rows(grid).filter({ hasNotText: 'Software & IT' })).toHaveCount(0)
@@ -46,6 +47,7 @@ test('add an organization, find it, sort the table, edit it and delete it', asyn
     Contacts: 'number',
     'Open deals': 'number',
     'Open value': 'number',
+    'Added by': 'text',
   })
 
   await page.getByRole('searchbox', { name: 'Search organizations' }).fill('tidewater')

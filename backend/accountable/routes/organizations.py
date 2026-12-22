@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Response
 
 from accountable import db, deletes, organizations, timeline
+from accountable.auth import CurrentUser
 from accountable.contacts import list_contacts
 from accountable.deals import list_deals
 from accountable.schemas import (
@@ -25,9 +26,9 @@ def list_all() -> Any:
 
 
 @router.post("", status_code=201, response_model=OrganizationOut)
-def create(body: OrganizationCreate) -> Any:
+def create(body: OrganizationCreate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        organization_id = organizations.create_organization(conn, body.model_dump())
+        organization_id = organizations.create_organization(conn, body.model_dump(), by=user.id)
         return organizations.get_organization(conn, organization_id)
 
 
@@ -41,9 +42,9 @@ def detail(organization_id: int) -> Any:
 
 
 @router.patch("/{organization_id}", response_model=OrganizationOut)
-def edit(organization_id: int, body: OrganizationUpdate) -> Any:
+def edit(organization_id: int, body: OrganizationUpdate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        organizations.update_organization(conn, organization_id, changes(body))
+        organizations.update_organization(conn, organization_id, changes(body), by=user.id)
         return organizations.get_organization(conn, organization_id)
 
 

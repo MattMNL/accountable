@@ -30,7 +30,7 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.name,
     cell: (d) => <TableLink to={`/deals/${d.id}`}>{d.name}</TableLink>,
-    width: '20%',
+    width: '10%',
   },
   {
     id: 'organization',
@@ -38,7 +38,7 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.organization_name,
     cell: (d) => <TableLink to={`/organizations/${d.organization_id}`}>{d.organization_name}</TableLink>,
-    width: '17%',
+    width: '11%',
   },
   {
     id: 'main_contact',
@@ -46,7 +46,7 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.main_contact_name,
     cell: (d) => (d.main_contact_id ? <TableLink to={`/contacts/${d.main_contact_id}`}>{d.main_contact_name}</TableLink> : null),
-    width: '14%',
+    width: '11%',
   },
   {
     id: 'stage',
@@ -55,9 +55,9 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     value: (d) => stageName(d.stage),
     sortBy: (d) => STAGE_IDS.indexOf(d.stage),
     cell: (d) => <StageLabel stage={d.stage} />,
-    width: '12%',
+    width: '13%',
   },
-  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '11%' },
+  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '10%' },
   {
     id: 'probability',
     header: 'Probability',
@@ -77,8 +77,9 @@ const COLUMNS: ColumnSpec<Deal>[] = [
         <DateText value={d.close_date} />
       </span>
     ),
-    width: '14%',
+    width: '15%',
   },
+  { id: 'added_by', header: 'Added by', kind: 'text', value: (d) => d.created_by_name, width: '12%' },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'close_date', desc: false }

@@ -10,17 +10,24 @@
     />
     <title>Accountable</title>
     <script>
-      // Dark mode, applied before anything is drawn, so a dark page never flashes light (GEN-6,
-      // Decision 26). The colours are all in tokens.css; color-scheme makes the browser's own
-      // background dark until they load. src/lib/theme.ts keeps the same key.
-      try {
-        if (localStorage.getItem('accountable-theme') === 'dark') {
+      // The theme, applied before anything is drawn, so a dark page never flashes light (GEN-6,
+      // Decision 26). Light or dark if chosen; otherwise System, which follows the device. The
+      // colours are all in tokens.css; color-scheme makes the browser's own background dark until
+      // they load. src/lib/theme.ts keeps the same key.
+      ;(function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('accountable-theme')
+        } catch {
+          // The browser blocks site data: the page follows the device, and the menu says why.
+        }
+        var system = saved !== 'light' && saved !== 'dark'
+        var dark = saved === 'dark' || (system && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) {
           document.documentElement.dataset.theme = 'dark'
           document.documentElement.style.colorScheme = 'dark'
         }
-      } catch {
-        // The browser blocks site data: the page starts light, and the switch says why.
-      }
+      })()
     </script>
   </head>
   <body>

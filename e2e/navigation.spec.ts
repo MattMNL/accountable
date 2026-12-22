@@ -18,6 +18,8 @@ test.describe('the app shell', () => {
 
   test('"Skip to content" comes first and moves the focus to the page', async ({ page }) => {
     await page.goto('/contacts')
+    // The shell is drawn once the session has loaded (AUTH-1).
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
     await page.keyboard.press('Tab')
     const skip = page.getByRole('link', { name: 'Skip to content' })
     await expect(skip).toBeFocused()

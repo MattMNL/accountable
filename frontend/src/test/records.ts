@@ -15,6 +15,8 @@ export function makeOrganization(overrides: Partial<Organization> = {}): Organiz
     open_value: 48_500,
     created_at: stamp,
     updated_at: stamp,
+    created_by_name: 'Sample data',
+    updated_by_name: 'Sample data',
     ...overrides,
   }
 }
@@ -35,6 +37,8 @@ export function makeContact(overrides: Partial<Contact> = {}): Contact {
     status: 'lead',
     created_at: stamp,
     updated_at: stamp,
+    created_by_name: 'Sample data',
+    updated_by_name: 'Sample data',
     ...overrides,
   }
 }
@@ -57,6 +61,8 @@ export function makeDeal(overrides: Partial<Deal> = {}): Deal {
     is_late: false,
     created_at: stamp,
     updated_at: stamp,
+    created_by_name: 'Sample data',
+    updated_by_name: 'Sample data',
     ...overrides,
   }
 }

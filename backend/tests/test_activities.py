@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from accountable import db
 from tests.conftest import Clock
-from tests.helpers import make_activity, make_contact, make_deal, make_org, ok
+from tests.helpers import as_person, make_activity, make_contact, make_deal, make_org, ok, who
 
 ONE_RECORD = "Log the activity on a contact or a deal."
 
@@ -99,3 +99,14 @@ def test_overdue_from_the_day_after_the_follow_up_date(client: TestClient, fixed
     assert no_follow_up["is_overdue"] is False
     fixed_clock.set(date(2026, 12, 16))
     assert ok(client.get(f"/api/activities/{due_today['id']}"))["is_overdue"] is True
+
+
+def test_who_logged_and_last_changed_an_activity(client: TestClient) -> None:
+    contact = make_contact(client)
+    activity = make_activity(client, contact_id=contact["id"], follow_up_on="2026-12-18")
+    assert who(activity) == ("Test User", "Test User")
+    done = ok(client.patch(f"/api/activities/{activity['id']}", json={"done": True}, headers=as_person("Sam Reyes")))
+    assert who(done) == ("Test User", "Sam Reyes")
+    # The timeline names who logged it, not who last changed it.
+    entry = ok(client.get(f"/api/contacts/{contact['id']}/timeline"))["entries"][0]
+    assert entry["by_name"] == "Test User"

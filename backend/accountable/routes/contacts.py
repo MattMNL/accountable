@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Response
 
 from accountable import contacts, db, deletes, timeline
+from accountable.auth import CurrentUser
 from accountable.deals import list_deals
 from accountable.schemas import (
     ContactCreate,
@@ -24,9 +25,9 @@ def list_all() -> Any:
 
 
 @router.post("", status_code=201, response_model=ContactOut)
-def create(body: ContactCreate) -> Any:
+def create(body: ContactCreate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        contact_id = contacts.create_contact(conn, body.model_dump())
+        contact_id = contacts.create_contact(conn, body.model_dump(), by=user.id)
         return contacts.get_contact(conn, contact_id)
 
 
@@ -39,9 +40,9 @@ def detail(contact_id: int) -> Any:
 
 
 @router.patch("/{contact_id}", response_model=ContactOut)
-def edit(contact_id: int, body: ContactUpdate) -> Any:
+def edit(contact_id: int, body: ContactUpdate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        contacts.update_contact(conn, contact_id, changes(body))
+        contacts.update_contact(conn, contact_id, changes(body), by=user.id)
         return contacts.get_contact(conn, contact_id)
 
 

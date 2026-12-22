@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, errorMessage, serverStatus } from './client'
+import { api, ApiError, connectAuth, errorMessage, serverStatus } from './client'
 
 function reply(status: number, body: unknown, type = 'application/json'): Response {
   const text = typeof body === 'string' ? body : JSON.stringify(body)
@@ -20,6 +20,7 @@ function serve(...replies: (Response | Error)[]) {
 afterEach(() => {
   vi.unstubAllGlobals()
   serverStatus.set(false)
+  connectAuth({ token: () => Promise.resolve(null), refused: () => {} })
 })
 
 describe('the API client', () => {
@@ -29,6 +30,35 @@ describe('the API client', () => {
     const [path, init] = fetch.mock.calls[0]!
     expect(path).toBe('/api/organizations')
     expect(init).toMatchObject({ method: 'POST', body: '{"name":"Halcyon Bank"}' })
+  })
+
+  it("sends the signed-in person's token, and nothing when no one is", async () => {
+    const fetch = serve(reply(200, []), reply(200, []))
+    await api.get('/api/deals')
+    expect(fetch.mock.calls[0]![1].headers).not.toHaveProperty('Authorization')
+    connectAuth({ token: () => Promise.resolve('the-token'), refused: () => {} })
+    await api.get('/api/deals')
+    expect(fetch.mock.calls[1]![1].headers).toEqual({ Accept: 'application/json', Authorization: 'Bearer the-token' })
+  })
+
+  it('signs out when the API refuses the token', async () => {
+    const refused = vi.fn()
+    connectAuth({ token: () => Promise.resolve('an-old-token'), refused })
+    serve(reply(401, { detail: 'Sign in to continue.' }), reply(404, { detail: 'Deal not found.' }))
+    await expect(api.get('/api/deals')).rejects.toMatchObject({ status: 401, message: 'Sign in to continue.' })
+    expect(refused).toHaveBeenCalledTimes(1)
+    await expect(api.get('/api/deals/9')).rejects.toMatchObject({ status: 404 })
+    expect(refused).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't count the app's own 503, when it can't reach Supabase, as the server being down", async () => {
+    serve(
+      reply(503, { detail: "Accountable can't reach Supabase to check your sign-in. Try again in a minute." }),
+      reply(503, 'Unavailable', 'text/html'),
+    )
+    await expect(api.get('/api/deals')).rejects.toMatchObject({ status: 503, serverDown: false })
+    expect(serverStatus.isDown()).toBe(false)
+    await expect(api.get('/api/deals')).rejects.toMatchObject({ status: 503, serverDown: true })
   })
 
   it('reads nothing from a 204', async () => {

@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from accountable import db
-from tests.helpers import get_contact, make_contact, make_org, ok
+from tests.helpers import as_person, get_contact, make_contact, make_org, ok, who
 
 
 def status_events(contact_id: int) -> list[tuple[str | None, str]]:
@@ -83,3 +83,15 @@ def test_the_list_names_each_contacts_organization(client: TestClient) -> None:
     rows = ok(client.get("/api/contacts"))
     assert rows[0]["organization_name"] == "Harbor & Finch"
     assert rows[0]["job_title"] == "Head of data"
+
+
+def test_who_added_and_last_changed_a_contact_and_who_changed_their_status(client: TestClient) -> None:
+    contact = make_contact(client, "Dana", last_name="Ortiz")
+    assert who(contact) == ("Test User", "Test User")
+    edited = ok(
+        client.patch(f"/api/contacts/{contact['id']}", json={"status": "qualified"}, headers=as_person("Sam Reyes"))
+    )
+    assert who(edited) == ("Test User", "Sam Reyes")
+    assert who(ok(client.get("/api/contacts"))[0]) == ("Test User", "Sam Reyes")
+    entries = ok(client.get(f"/api/contacts/{contact['id']}/timeline"))["entries"]
+    assert [(e["kind"], e["by_name"]) for e in entries] == [("status_changed", "Sam Reyes")]

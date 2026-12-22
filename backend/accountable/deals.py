@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import Connection, insert, select, update
 
-from accountable import clock, meta, rules
+from accountable import clock, meta, rules, users
 from accountable.contacts import full_name
 from accountable.db import contacts, deals, organizations
 from accountable.errors import FieldErrors, NotFound
@@ -20,8 +20,10 @@ main_contact = contacts.alias("main_contact")
 
 
 def deal_query() -> Any:
-    """Deals with their organization's and main contact's names."""
-    return (
+    """Deals with their organization's and main contact's names, and who added and last changed
+    each one (WHO-1).
+    """
+    query = (
         select(
             deals,
             organizations.c.name.label("organization_name"),
@@ -31,6 +33,7 @@ def deal_query() -> Any:
         .join(organizations, organizations.c.id == deals.c.organization_id)
         .outerjoin(main_contact, main_contact.c.id == deals.c.main_contact_id)
     )
+    return users.with_names(query, deals)
 
 
 def shape_deal(row: Any, today: date) -> dict[str, Any]:
@@ -96,9 +99,12 @@ def _check_probability(stage: str, probability: int | None) -> None:
         raise FieldErrors({"probability": FIXED_PROBABILITY_MESSAGE})
 
 
-def create_deal(conn: Connection, data: dict[str, Any], *, at: datetime | None = None, place: bool = True) -> int:
+def create_deal(
+    conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None, place: bool = True
+) -> int:
     """A new deal starts at New, or the stage it's added in, closing in 30 days, at the top
-    of its column (PIPE-5, detail 7). One added as Won or Lost closes today.
+    of its column (PIPE-5, detail 7). One added as Won or Lost closes today. `by` is the user
+    who adds it.
     """
     organization_id = data["organization_id"]
     organization = _organization_name(conn, organization_id)
@@ -125,12 +131,14 @@ def create_deal(conn: Connection, data: dict[str, Any], *, at: datetime | None =
             furthest_stage=stage if stage in meta.FUNNEL_STAGES else "new",
             created_at=moment,
             updated_at=moment,
+            created_by=by,
+            updated_by=by,
         )
         .returning(deals.c.id)
     ).scalar_one()
     deal_id = int(new_id)
     if stage == "won" and contact_id is not None:
-        rules.change_status(conn, contact_id, "customer", at=moment)
+        rules.change_status(conn, contact_id, "customer", by=by, at=moment)
     if place:
         rules.place_card(conn, deal_id, stage)
     return deal_id
@@ -157,7 +165,7 @@ def _main_contact_change(
     return {}
 
 
-def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any]) -> None:
+def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any], *, by: str) -> None:
     deal = conn.execute(select(deals).where(deals.c.id == deal_id)).first()
     if deal is None:
         raise NotFound("Deal")
@@ -173,10 +181,10 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any]) -> None
     close_date_changed = close_date is not None and close_date != deal.close_date
     if close_date_changed:
         values["close_date"] = close_date
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now()))
+    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=clock.now(), updated_by=by))
 
     if stage != deal.stage:
-        rules.change_stage(conn, deal_id, stage)
+        rules.change_stage(conn, deal_id, stage, by=by)
         # A close date changed in the same save is kept over the one the stage change set.
         if close_date_changed:
             conn.execute(update(deals).where(deals.c.id == deal_id).values(close_date=close_date))
@@ -188,5 +196,7 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any]) -> None
         conn.execute(update(deals).where(deals.c.id == deal_id).values(probability=probability))
 
 
-def move_deal(conn: Connection, deal_id: int, stage: str, *, before_id: int | None, after_id: int | None) -> None:
-    rules.change_stage(conn, deal_id, stage, before_id=before_id, after_id=after_id)
+def move_deal(
+    conn: Connection, deal_id: int, stage: str, *, before_id: int | None, after_id: int | None, by: str
+) -> None:
+    rules.change_stage(conn, deal_id, stage, before_id=before_id, after_id=after_id, by=by)

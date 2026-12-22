@@ -1,7 +1,6 @@
 import { Building2, CircleDollarSign, LayoutDashboard, SquareKanban, Users } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import styles from './AppShell.module.css'
-import { ThemeSwitch } from './ThemeSwitch'
 
 const LINKS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -11,7 +10,7 @@ const LINKS = [
   { to: '/organizations', label: 'Organizations', icon: Building2, end: false },
 ]
 
-/** The wordmark and the main links (NAV-1), with the dark mode switch at the foot (NAV-4). */
+/** The wordmark and the main links (NAV-1). */
 export function Sidebar() {
   return (
     <aside className={styles.sidebar}>
@@ -26,7 +25,6 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <ThemeSwitch />
     </aside>
   )
 }

@@ -11,7 +11,15 @@ import { DealsPage } from './DealsPage'
 afterEach(() => vi.unstubAllGlobals())
 
 const DEALS: Deal[] = [
-  makeDeal({ id: 1, name: 'Pilot project', organization_name: 'Atlas Freight', stage: 'new', value: 9_000, close_date: '2027-02-01' }),
+  makeDeal({
+    id: 1,
+    name: 'Pilot project',
+    organization_name: 'Atlas Freight',
+    stage: 'new',
+    value: 9_000,
+    close_date: '2027-02-01',
+    created_by_name: 'Dana Ortiz',
+  }),
   makeDeal({
     id: 2,
     name: 'Annual platform subscription',
@@ -121,5 +129,16 @@ describe('DealsPage', () => {
     serveApi(() => ({ status: 500, body: { detail: 'The database is busy.' } }))
     renderWithProviders(<DealsPage />, { route: '/deals' })
     expect(await screen.findByText("Couldn't load the deals. The database is busy.")).toBeInTheDocument()
+  })
+
+  it('shows who added each one, and searches by it (WHO-2)', async () => {
+    serveDeals()
+    const user = userEvent.setup()
+    renderWithProviders(<DealsPage />, { route: '/deals' })
+    const table = await screen.findByRole('table', { name: 'Deals' })
+    expect(within(table).getByRole('columnheader', { name: /Added by/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /Pilot project/ })).getByText('Dana Ortiz')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Search deals' }), 'dana ortiz')
+    expect(names()).toEqual(['Pilot project'])
   })
 })

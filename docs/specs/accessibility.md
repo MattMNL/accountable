@@ -15,7 +15,7 @@ The pipeline's, the tables' and the charts' accessibility design are in [pipelin
 
 ## Decisions
 
-- **Decision 12. Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running. The checks that depend on colour (axe on the pages and on the dialogs, search, chart tables and card menu, and the visible focus) run in light and dark mode.
+- **Decision 12. Accessibility checks** use `@axe-core/playwright` in the end-to-end tests, as well as the checks by hand. Each axe check first waits for the animations that end, such as a dialog fading in, so that it measures the page as people read it; endless ones, such as a skeleton's pulse, keep running. The checks that depend on colour (axe on the pages, the sign-in screen, and the dialogs, search, user menu, chart tables and card menu, and the visible focus) run in light and dark mode.
 
 ## Accessibility design
 

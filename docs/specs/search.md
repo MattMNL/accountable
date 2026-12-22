@@ -15,3 +15,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - The arrow keys and Enter open a result.
   - Ctrl+K, or ⌘K on a Mac, opens it from anywhere.
 - **PERF-2** The top bar's search shows results within 300 ms of the last keystroke.
+
+## Decisions
+
+- **Decision 35. Ignoring capitals on both databases.** SQLite's own `lower()` changes only A to Z, so "élan" wouldn't find "ÉLAN Studio", while Postgres's changes every letter. `db.fold()` lowers text the same way on both: on SQLite it calls a function the app registers on each connection, Python's `str.lower`, and on Postgres it's `lower()`. The top bar's search compares `fold()` of each name with `fold()` of what was typed. The duplicate checks keep `lower()`, which the unique indexes are built on (detail 18).

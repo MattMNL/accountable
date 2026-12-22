@@ -1,0 +1,23 @@
+# Accountable on Render's free plan: one web service that serves the API and the built
+# frontend, and runs the migrations when it starts (Decision 36). The data and sign-in are on
+# Supabase. Its three settings are entered in Render's dashboard when the service is created,
+# never written here.
+#
+# Render adds uv because uv.lock is here, reads the Python version from .python-version, and
+# has Node for the frontend's build.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: uv sync --frozen --no-dev && npm ci --no-audit --no-fund && npm run build
+    startCommand: uv run --frozen --no-dev uvicorn accountable.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ACCOUNTABLE_MODE
+        value: supabase
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -1,5 +1,11 @@
-from fastapi.testclient import TestClient
+from unittest.mock import create_autospec
 
+from fastapi.testclient import TestClient
+from sqlalchemy import Connection
+from sqlalchemy.dialects import postgresql
+
+from accountable.db import SQLITE_FOLD
+from accountable.search import search
 from tests.helpers import make_contact, make_deal, make_org, ok
 
 
@@ -48,3 +54,33 @@ def test_percent_and_underscore_match_only_themselves(client: TestClient) -> Non
 def test_an_empty_search_finds_nothing(client: TestClient) -> None:
     make_org(client, "Anything")
     assert ok(client.get("/api/search", params={"q": "  "})) == {"organizations": [], "contacts": [], "deals": []}
+
+
+def test_accents_and_capitals_beyond_a_to_z_are_ignored(client: TestClient) -> None:
+    org = make_org(client, "ÉLAN Studio")
+    make_contact(client, "Zoë", last_name="ÅSTRÖM")
+    make_deal(client, org["id"], "Über renewal")
+    assert names(client, "élan", "organizations") == ["ÉLAN Studio"]
+    assert names(client, "ÉLAN", "organizations") == ["ÉLAN Studio"]
+    assert names(client, "zoë åström", "contacts") == ["Zoë ÅSTRÖM"]
+    assert names(client, "über", "deals") == ["Über renewal"]
+
+
+def test_part_of_a_name_in_any_case_finds_each_kind(client: TestClient) -> None:
+    org = make_org(client, "Brightwater Analytics")
+    make_contact(client, "Priya", last_name="Raman", organization_id=org["id"])
+    make_deal(client, org["id"], "Data platform rollout")
+    assert names(client, "tWaTeR", "organizations") == ["Brightwater Analytics"]
+    assert names(client, "IYA RA", "contacts") == ["Priya Raman"]
+    assert names(client, "Platform ROLL", "deals") == ["Data platform rollout"]
+
+
+def test_the_query_compiles_for_postgres_with_its_own_lower() -> None:
+    conn = create_autospec(Connection, instance=True)
+    search(conn, "élan")
+    statements = [str(call.args[0].compile(dialect=postgresql.dialect())) for call in conn.execute.call_args_list]
+    assert len(statements) == 3
+    for sql in statements:
+        assert "lower(" in sql
+        assert SQLITE_FOLD not in sql
+        assert "ESCAPE" in sql

@@ -12,17 +12,24 @@ import { BrowserRouter } from 'react-router'
 import { App } from './App'
 import { createQueryClient } from './api/queryClient'
 import { Providers } from './components/Providers'
+import { SessionProvider } from './features/auth/SessionProvider'
+import { followTheDevice } from './lib/theme'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('The page has no #root element.')
 
 const client = createQueryClient()
 
+// While System is chosen, the theme follows the device (GEN-6).
+followTheDevice()
+
 createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <Providers client={client}>
-        <App />
+        <SessionProvider>
+          <App />
+        </SessionProvider>
       </Providers>
     </BrowserRouter>
   </StrictMode>,

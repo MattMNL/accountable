@@ -8,7 +8,7 @@
 import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Pipeline } from './support/api'
 import { cardLink, expect, pickUpAndMove, test } from './support/fixtures'
-import { seed } from './support/servers'
+import { countRecords, seed } from './support/servers'
 import { timeIt, type Done } from './support/timing'
 
 test.describe.configure({ mode: 'serial' })
@@ -16,6 +16,9 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(() => {
   test.setTimeout(180_000)
   seed('large')
+  // The large data is what PERF-1 says: 1,000 organizations with different names, 3,000
+  // contacts, 2,000 deals with 400 of them open, and 10,000 activities.
+  expect(countRecords()).toEqual({ organizations: 1000, names: 1000, contacts: 3000, deals: 2000, open_deals: 400, activities: 10_000 })
 })
 
 test.afterAll(() => {

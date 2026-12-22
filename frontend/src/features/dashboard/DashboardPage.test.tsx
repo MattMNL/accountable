@@ -54,17 +54,27 @@ function hero() {
   return screen.findByRole('region', { name: 'Key figures and revenue won' })
 }
 
-/** A fetch that answers when the test says so. */
+/** A fetch that answers when the test says so. An answer given before the request is made
+ * waits for it, as the client first fetches the session's token. */
 function heldFetch() {
-  let answer: (body: Dashboard) => void = () => {}
+  const requests: ((response: Response) => void)[] = []
+  const answers: Response[] = []
   const fetch = vi.fn(
     () =>
       new Promise<Response>((resolve) => {
-        answer = (body) => resolve(new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } }))
+        const ready = answers.shift()
+        if (ready) resolve(ready)
+        else requests.push(resolve)
       }),
   )
   vi.stubGlobal('fetch', fetch)
-  return { fetch, answer: (body: Dashboard) => answer(body) }
+  function answer(body: Dashboard) {
+    const response = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+    const waiting = requests.shift()
+    if (waiting) waiting(response)
+    else answers.push(response)
+  }
+  return { fetch, answer }
 }
 
 describe('DashboardPage', () => {

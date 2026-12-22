@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** theme.ts reads the saved choice once, as the page loads, so each test loads it afresh. */
 async function loadTheme() {
@@ -16,83 +16,143 @@ function blockSiteData() {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
 }
 
+/** The device's light or dark setting, which a test can change as a person would. jsdom has no
+ * matchMedia of its own. */
+function fakeDevice(dark: boolean) {
+  const listeners = new Set<() => void>()
+  const media = {
+    get matches() {
+      return dark
+    },
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  }
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => media),
+  )
+  return {
+    turn(next: 'dark' | 'light') {
+      dark = next === 'dark'
+      for (const listener of listeners) listener()
+    },
+    listeners,
+  }
+}
+
+function Shown({ useTheme }: { useTheme: () => { choice: string; theme: string; canRemember: boolean } }) {
+  const { choice, theme, canRemember } = useTheme()
+  return <p>{`${choice}: ${theme}, ${canRemember ? 'remembered' : 'forgotten'}`}</p>
+}
+
 const root = document.documentElement
 
-describe('the colour mode', () => {
+describe('the theme', () => {
+  beforeEach(() => {
+    fakeDevice(false)
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     localStorage.clear()
     delete root.dataset.theme
     root.style.removeProperty('color-scheme')
   })
 
-  it('starts in light mode when nothing is saved', async () => {
+  it('follows the device when nothing is saved', async () => {
+    fakeDevice(true)
     const { useTheme } = await loadTheme()
-    function Shown() {
-      return <p>{useTheme().theme}</p>
-    }
-    render(<Shown />)
-    expect(screen.getByText('light')).toBeInTheDocument()
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText('system: dark, remembered')).toBeInTheDocument()
   })
 
-  it("starts in light mode when the saved value isn't light or dark", async () => {
+  it('follows the device when the saved value is none of the three', async () => {
     localStorage.setItem('accountable-theme', 'blue')
     const { useTheme } = await loadTheme()
-    function Shown() {
-      return <p>{useTheme().theme}</p>
-    }
-    render(<Shown />)
-    expect(screen.getByText('light')).toBeInTheDocument()
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText('system: light, remembered')).toBeInTheDocument()
   })
 
-  it('starts in dark mode when dark is saved', async () => {
-    localStorage.setItem('accountable-theme', 'dark')
+  it.each([
+    ['light', true, 'light: light, remembered'],
+    ['dark', false, 'dark: dark, remembered'],
+    ['system', true, 'system: dark, remembered'],
+  ])('starts with %s when it was saved, whatever the device says', async (saved, deviceDark, expected) => {
+    fakeDevice(deviceDark)
+    localStorage.setItem('accountable-theme', saved)
     const { useTheme } = await loadTheme()
-    function Shown() {
-      const { theme, canRemember } = useTheme()
-      return <p>{`${theme}, ${canRemember ? 'remembered' : 'forgotten'}`}</p>
-    }
-    render(<Shown />)
-    expect(screen.getByText('dark, remembered')).toBeInTheDocument()
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText(expected)).toBeInTheDocument()
   })
 
-  it('saves dark mode and sets data-theme="dark" on the page when it is turned on, and saves light and removes it when turned off', async () => {
+  it('saves each choice and shows it on the page', async () => {
+    const device = fakeDevice(true)
     const { setTheme } = await loadTheme()
+    setTheme('light')
+    expect(localStorage.getItem('accountable-theme')).toBe('light')
+    expect(root).not.toHaveAttribute('data-theme')
+    expect(root.style.colorScheme).toBe('')
+
     setTheme('dark')
     expect(localStorage.getItem('accountable-theme')).toBe('dark')
     expect(root).toHaveAttribute('data-theme', 'dark')
     expect(root.style.colorScheme).toBe('dark')
 
-    setTheme('light')
-    expect(localStorage.getItem('accountable-theme')).toBe('light')
+    device.turn('light')
+    setTheme('system')
+    expect(localStorage.getItem('accountable-theme')).toBe('system')
     expect(root).not.toHaveAttribute('data-theme')
-    expect(root.style.colorScheme).toBe('')
   })
 
-  it('updates a component that uses it when the mode changes', async () => {
+  it('updates a component that uses it when the theme changes', async () => {
     const { setTheme, useTheme } = await loadTheme()
-    function Shown() {
-      return <p>{useTheme().theme}</p>
-    }
-    render(<Shown />)
-    expect(screen.getByText('light')).toBeInTheDocument()
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText('system: light, remembered')).toBeInTheDocument()
     act(() => setTheme('dark'))
-    expect(screen.getByText('dark')).toBeInTheDocument()
+    expect(screen.getByText('dark: dark, remembered')).toBeInTheDocument()
     act(() => setTheme('light'))
-    expect(screen.getByText('light')).toBeInTheDocument()
+    expect(screen.getByText('light: light, remembered')).toBeInTheDocument()
   })
 
-  it("starts in light mode when the browser blocks site data, still changes the mode, and says it can't be remembered", async () => {
+  it('follows the device as it changes while System is chosen, and not otherwise', async () => {
+    const device = fakeDevice(false)
+    const { followTheDevice, setTheme, useTheme } = await loadTheme()
+    const stop = followTheDevice()
+    render(<Shown useTheme={useTheme} />)
+
+    act(() => device.turn('dark'))
+    expect(screen.getByText('system: dark, remembered')).toBeInTheDocument()
+    expect(root).toHaveAttribute('data-theme', 'dark')
+    act(() => device.turn('light'))
+    expect(screen.getByText('system: light, remembered')).toBeInTheDocument()
+    expect(root).not.toHaveAttribute('data-theme')
+
+    act(() => setTheme('light'))
+    act(() => device.turn('dark'))
+    expect(screen.getByText('light: light, remembered')).toBeInTheDocument()
+    expect(root).not.toHaveAttribute('data-theme')
+
+    stop()
+    expect(device.listeners.size).toBe(0)
+  })
+
+  it('does nothing to follow in a browser without matchMedia', async () => {
+    vi.stubGlobal('matchMedia', undefined)
+    const { followTheDevice, useTheme } = await loadTheme()
+    expect(() => followTheDevice()()).not.toThrow()
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText('system: light, remembered')).toBeInTheDocument()
+  })
+
+  it("follows the device when the browser blocks site data, still changes the theme, and says it can't be remembered", async () => {
+    fakeDevice(true)
     blockSiteData()
     const { setTheme, useTheme } = await loadTheme()
-    function Shown() {
-      const { theme, canRemember } = useTheme()
-      return <p>{`${theme}, ${canRemember ? 'remembered' : 'forgotten'}`}</p>
-    }
-    render(<Shown />)
-    expect(screen.getByText('light, forgotten')).toBeInTheDocument()
-    act(() => setTheme('dark'))
-    expect(screen.getByText('dark, forgotten')).toBeInTheDocument()
-    expect(root).toHaveAttribute('data-theme', 'dark')
+    render(<Shown useTheme={useTheme} />)
+    expect(screen.getByText('system: dark, forgotten')).toBeInTheDocument()
+    act(() => setTheme('light'))
+    expect(screen.getByText('light: light, forgotten')).toBeInTheDocument()
+    expect(root).not.toHaveAttribute('data-theme')
   })
 })

@@ -2,16 +2,47 @@
 // purpose names the errors it expects with `test.use({ allowedConsoleErrors: /status of 409/ })`.
 // It's one pattern rather than a list: Playwright reads a list given to test.use as a value
 // followed by the fixture's options.
+//
+// Every test also fails if its page sends a request that would leave this computer (AUTH-6),
+// and the API's `request` is signed in as the test user.
 
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { seed } from './servers'
+import { seed, TEST_USER } from './servers'
 
 type Fixtures = {
   allowedConsoleErrors: RegExp | null
   consoleErrors: string[]
+  outsideRequests: string[]
 }
 
+/** For `test.use({ storageState: SIGNED_OUT })`: a browser where no one has signed in. */
+export const SIGNED_OUT = { cookies: [], origins: [] }
+
+const THIS_COMPUTER = new Set(['127.0.0.1', 'localhost', '[::1]'])
+
 export const test = base.extend<Fixtures>({
+  request: async ({ playwright, baseURL }, use) => {
+    const signIn = await playwright.request.newContext({ baseURL })
+    const reply = await signIn.post('/auth/v1/token?grant_type=password', { data: TEST_USER })
+    expect(reply.ok(), `The test user's sign-in answered ${reply.status()}`).toBe(true)
+    const { access_token: token } = (await reply.json()) as { access_token: string }
+    await signIn.dispose()
+    const request = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } })
+    await use(request)
+    await request.dispose()
+  },
+  outsideRequests: [
+    async ({ page }, use) => {
+      const outside: string[] = []
+      page.on('request', (request) => {
+        const url = new URL(request.url())
+        if (/^(https?|wss?):$/.test(url.protocol) && !THIS_COMPUTER.has(url.hostname)) outside.push(request.url())
+      })
+      await use(outside)
+      expect(outside, 'The page sent requests that would leave this computer').toEqual([])
+    },
+    { auto: true },
+  ],
   allowedConsoleErrors: [null, { option: true }],
   consoleErrors: [
     async ({ page, allowedConsoleErrors }, use) => {

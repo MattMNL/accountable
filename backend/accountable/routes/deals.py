@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Response
 
 from accountable import db, deals, deletes, timeline
+from accountable.auth import CurrentUser
 from accountable.schemas import DealCreate, DealImpact, DealMove, DealOut, DealUpdate, MoveResult, TimelinePage, changes
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
@@ -15,9 +16,9 @@ def list_all() -> Any:
 
 
 @router.post("", status_code=201, response_model=DealOut)
-def create(body: DealCreate) -> Any:
+def create(body: DealCreate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        deal_id = deals.create_deal(conn, body.model_dump())
+        deal_id = deals.create_deal(conn, body.model_dump(), by=user.id)
         return deals.get_deal(conn, deal_id)
 
 
@@ -28,16 +29,16 @@ def detail(deal_id: int) -> Any:
 
 
 @router.patch("/{deal_id}", response_model=DealOut)
-def edit(deal_id: int, body: DealUpdate) -> Any:
+def edit(deal_id: int, body: DealUpdate, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        deals.update_deal(conn, deal_id, changes(body))
+        deals.update_deal(conn, deal_id, changes(body), by=user.id)
         return deals.get_deal(conn, deal_id)
 
 
 @router.post("/{deal_id}/move", response_model=MoveResult)
-def move(deal_id: int, body: DealMove) -> Any:
+def move(deal_id: int, body: DealMove, user: CurrentUser) -> Any:
     with db.transaction() as conn:
-        deals.move_deal(conn, deal_id, body.stage, before_id=body.before_id, after_id=body.after_id)
+        deals.move_deal(conn, deal_id, body.stage, before_id=body.before_id, after_id=body.after_id, by=user.id)
         return {"deal": deals.get_deal(conn, deal_id), "column": deals.column(conn, body.stage)}
 
 

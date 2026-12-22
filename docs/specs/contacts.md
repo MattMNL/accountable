@@ -17,7 +17,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - a job title: optional
   - an organization: optional
   - a status: Lead, Qualified or Customer, Lead for a new contact
-- **CON-2** The table shows Name, Organization, Job title, Email, Phone and Status. A filter above it shows All, Lead, Qualified or Customer, each with its count. It's sorted by name at first.
+- **CON-2** The table shows Name, Organization, Job title, Email, Phone, Status and Added by (WHO-2). A filter above it shows All, Lead, Qualified or Customer, each with its count. It's sorted by name at first.
 - **CON-3** A contact's page shows their details, a link to their organization, the deals they're the main contact of, a way to log an activity, and their timeline. The timeline holds the activities logged on them, the activities logged on their deals and their status changes.
 
 ## Data model

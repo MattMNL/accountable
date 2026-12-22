@@ -5,25 +5,34 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Architecture
 
 ```
-Browser: React app (Vite dev server, port 5173)
-   │  /api/* is passed on to the backend by Vite
-   ▼
-FastAPI backend (Uvicorn, 127.0.0.1:8000)
+Browser: React app (Vite dev server on port 5173, or the built pages)
+   │  /api/* with the person's token          │  sign-in, with the publishable key
+   ▼                                           ▼
+FastAPI backend (Uvicorn)                  Supabase Auth (local mode: the backend's /auth/v1)
+   │  checks the token against Supabase's published keys, once fetched
    │  SQLAlchemy Core
    ▼
-SQLite file: data/accountable.db
+Postgres on Supabase (local mode and the tests: SQLite file data/accountable.db)
 ```
 
+- **Where it runs** (AUTH-6):
+  - `npm run dev`: Vite on `localhost:5173` passes `/api` on to the backend on `127.0.0.1:8000`, which uses Supabase.
+  - `npm run dev:local`: the same, but on the SQLite file, and Vite also passes `/auth` on, where the backend signs in the test user.
+  - `npm start` and Render: one server, FastAPI, serves the API and the built pages from `frontend/dist`, using Supabase (Decision 36).
 - The backend owns every rule: stage changes, probabilities, close dates, status changes, delete cascades, the dashboard's figures and the funnel. The frontend shows what the API returns. The one exception is the pipeline totals, which the frontend works out itself to update them at once (PIPE-6) and which use the same formula (Decision 16).
-- In the backend, `routes/` handles HTTP only. The modules below it hold the queries and know nothing about HTTP. Queries use SQLAlchemy Core expressions with no SQLite-only functions, and date maths happens in Python, so only `db.py` knows the database is SQLite.
+- In the backend, `routes/` handles HTTP only. The modules below it hold the queries and know nothing about HTTP. Queries use SQLAlchemy Core expressions that work on both databases, and date maths happens in Python, so only `db.py` and the migrations know which database it is. Where the two differ, `db.py` hides it, such as `fold()` for case (Decision 35).
+- Every router but `/api/config` and local mode's `/auth/v1` needs `auth.current_user`, which checks the token and gives the person to the routes that record who did something (AUTH-1, WHO-1).
 - In the frontend, components show data and call hooks. Logic worth testing, such as moves and totals, chart summaries, table filtering and form rules, lives in plain `.ts` files with tests beside them.
-- Both servers listen on `127.0.0.1` only, and answer only requests addressed to `localhost` or `127.0.0.1`, so a web page can't reach the data by pointing its own name at this computer (DNS rebinding, Decision 21).
-- The tests use ports 8100 and 5180 with their own database, so they can run while the app is open.
+- On a computer, both servers listen on `127.0.0.1` only, and answer only requests addressed to `localhost` or `127.0.0.1`, so a web page can't reach the data by pointing its own name at this computer (DNS rebinding, Decision 21). On Render the backend also answers its own onrender.com address.
+- The tests use ports 8100 and 5180 with their own database, in local mode, so they can run while the app is open and never reach Supabase.
 
 ## Repository layout
 
 ```
-package.json            scripts: dev, seed, test, check, format; frontend/ is a workspace
+package.json            scripts: dev, dev:local, build, start, seed, test, check, format; frontend/ is
+                        a workspace
+.env.example            the names of Supabase's three settings, which go in the git-ignored .env
+render.yaml             the Render service (Decision 36)
 eslint.config.js, .prettierrc.json, .prettierignore, .gitleaks.toml
                         the checks' settings (Decision 23)
 lefthook.yml            the git pre-commit hook (Decision 24)
@@ -35,16 +44,24 @@ lefthook.yml            the git pre-commit hook (Decision 24)
 .claude/skills/brand/   the brand skill: Accountable's fonts, colours and tone, for any UI work
 .mcp.json               the Playwright MCP server, which ui-check drives (Decision 28)
 pyproject.toml, uv.lock, .python-version
-scripts/dev.mjs         the one command (Node built-ins only)
-scripts/servers.mjs     starts and stops both servers, for dev.mjs and the tests
+scripts/dev.mjs         the one command, npm run dev and dev:local (Node built-ins only)
+scripts/start.mjs       npm start: the built app, as Render runs it
+scripts/servers.mjs     starts and stops both servers, and checks the settings, for dev.mjs, start.mjs
+                        and the tests
 scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
 scripts/check-citations.mjs
                         npm run check:citations: code cites the spec, not a change's plan (Decision 23)
 backend/accountable/
-  main.py               FastAPI app, error handlers and routers
-  db.py                 engine, tables, connection setup
+  main.py               FastAPI app, error handlers, the names it answers to, and routers
+  settings.py           the mode and Supabase's settings (AUTH-6)
+  db.py                 engine, tables, connection setup, fold()
+  migrations/           Alembic's env.py and the migrations in versions/ (Decision 33)
+  auth.py               checks a request's token and gives its person (AUTH-1, Decision 29)
+  local_auth.py         local mode's sign-in, for the test user (Decision 30)
+  users.py              people, their names and "Sample data" (AUTH-5, Decision 32)
+  static.py             serves the built frontend (Decision 36)
   clock.py, meta.py     today and now; stages, statuses, activity types, industries
   errors.py, schemas.py errors, and Pydantic request and response models
   routes/               one router per area, HTTP only
@@ -60,7 +77,8 @@ backend/tests/          pytest
 frontend/src/
   api/                  fetch client, query keys and what each change refreshes, types
   components/           buttons, badges, dialogs, data table, money and date formats
-  features/             one folder per area, with its pages, forms, query hooks and logic
+  features/             one folder per area, with its pages, forms, query hooks and logic;
+                        features/auth/ holds the session and the sign-in screen
   lib/                  formatting, dates, table search and sort, delete messages, the colour
                         mode (theme.ts) and contrast maths (contrast.ts)
   styles/               tokens.css (brand variables, light and dark) and its test, global.css
@@ -74,10 +92,11 @@ docs/changes/<branch>/  each change's intent.md and plan.md
 
 ## API
 
-All the endpoints are under `/api` and use JSON.
+All the endpoints are under `/api` and use JSON. Every one but `/api/config` needs `Authorization: Bearer` and the signed-in person's token (AUTH-1).
 
 | Endpoint | What it does |
 |---|---|
+| `GET /api/config` | Open while signed out: the mode, and in Supabase mode Supabase's address and publishable key (Decision 31) |
 | `GET /api/meta` | Stages with their usual probabilities, statuses, activity types and industries: one source for both ends |
 | `GET /api/organizations` | Every organization, with its contact count, open deal count and open value |
 | `POST /api/organizations`, `PATCH /api/organizations/{id}` | Create or edit one |
@@ -91,11 +110,15 @@ All the endpoints are under `/api` and use JSON.
 | `POST /api/activities`, `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}` | Log, edit (including `done`) and delete activities |
 | `GET /api/dashboard` | Every dashboard figure in one reply |
 | `GET /api/search?q=` | Up to 5 organizations, contacts and deals |
+| `/auth/v1/token`, `/auth/v1/user`, `/auth/v1/logout` | Local mode only: the test user's sign-in, as Supabase Auth answers it (Decision 30) |
 
+- Records carry `created_by_name` and `updated_by_name`, and timeline entries `by_name` (WHO-2).
+- A request without a valid token returns `401` with "Sign in to continue.". If Supabase's keys can't be fetched, `503` (Decision 29).
 - A form error returns `422` with `{"errors": {"field": "message"}}`, in the words shown to the user (Decision 4).
 - A duplicate returns `409` with the message and the existing record (`{"kind", "id", "name"}`), so the form can link to it.
 - A missing record returns `404`.
-- A request addressed to any name other than `localhost` or `127.0.0.1` returns `400` (Decision 21).
+- A request addressed to any name other than `localhost`, `127.0.0.1` or, on Render, the service's own address returns `400` (Decision 21).
+- On `npm start` and Render, any other address that isn't found, apart from `/api`, `/auth` and `/assets`, gets the page, so React Router draws it (Decision 36).
 - `PATCH /api/deals/{id}` with a new stage goes through BR-1.
 
 ## Frontend
@@ -111,8 +134,10 @@ All the endpoints are under `/api` and use JSON.
   - React Hook Form with Zod for forms.
   - date-fns for dates and lucide-react for icons.
   - Fontsource for the fonts.
+  - supabase-js to sign in, keep and refresh the session, and sign out, in both modes (AUTH-4).
 - **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed, from one list in `api/keys.ts`.
 
 ## Decisions
 
-- **Decision 21. Which names the backend answers to.** Listening on `127.0.0.1` doesn't stop a web page from pointing its own name at this computer and then reading the API as its own site (DNS rebinding). The backend uses Starlette's `TrustedHostMiddleware` to answer only requests addressed to `localhost` or `127.0.0.1`, and refuses the rest with a 400. Vite refuses other names by default. Vite's proxy passes on the `localhost:5173` it was asked for, and the pytest client uses `http://localhost`.
+- **Decision 21. Which names the backend answers to.** Listening on `127.0.0.1` doesn't stop a web page from pointing its own name at this computer and then reading the API as its own site (DNS rebinding). The backend uses Starlette's `TrustedHostMiddleware` to answer only requests addressed to `localhost` or `127.0.0.1`, and refuses the rest with a 400. On Render it also answers the address Render gives it in `RENDER_EXTERNAL_HOSTNAME`. Vite refuses other names by default. Vite's proxy passes on the `localhost:5173` it was asked for, and the pytest client uses `http://localhost`.
+- **Decision 36. Render.** `render.yaml` describes one web service on Render's free plan, with the Python runtime: its build runs `uv sync`, `npm ci` and `npm run build`, and it starts uvicorn on `0.0.0.0` and Render's `PORT`. FastAPI serves the API and the built frontend (`static.py`): the files in `/assets`, and `index.html`, never cached, for any other page address. Migrations run as it starts (Decision 33). Its three Supabase settings are entered in Render's dashboard and never written in the file. The free plan sleeps after 15 minutes without a visit and takes about a minute to wake, and Supabase's free plan pauses a project after a week without use.

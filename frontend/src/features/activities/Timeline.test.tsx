@@ -28,6 +28,7 @@ function entry(overrides: Partial<TimelineEntry> = {}): TimelineEntry {
     is_overdue: false,
     is_upcoming: false,
     editable: true,
+    by_name: 'Sample data',
     record: GRACE,
     organization: null,
     ...overrides,
@@ -91,6 +92,7 @@ describe('a timeline', () => {
         from_value: 'proposal',
         to_value: 'negotiation',
         editable: false,
+        by_name: 'Dana Ortiz',
         record: { kind: 'deal', id: 40, name: 'Annual platform subscription' },
       }),
       entry({ id: 3, key: 'status-3', kind: 'status_changed', type: null, from_value: 'lead', to_value: 'qualified', editable: false }),
@@ -103,6 +105,9 @@ describe('a timeline', () => {
     expect(items[0]).toHaveTextContent('Call')
     expect(items[1]).toHaveTextContent('Moved from Proposal to Negotiation')
     expect(items[1]).toHaveTextContent('Stage change')
+    // Who made each entry (WHO-2).
+    expect(items[0]).toHaveTextContent('by Sample data')
+    expect(items[1]).toHaveTextContent('by Dana Ortiz')
     expect(within(items[1]!).getByRole('link', { name: 'Annual platform subscription' })).toHaveAttribute('href', '/deals/40')
     expect(items[2]).toHaveTextContent('Status changed from Lead to Qualified')
     expect(items[2]).toHaveTextContent('Status change')

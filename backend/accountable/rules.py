@@ -2,7 +2,8 @@
 and where a card sits in its column.
 
 change_stage is the only code that changes a deal's stage. Drag, the keyboard, the deal
-form, the deal page and the "Move to" menu all reach it through the API.
+form, the deal page and the "Move to" menu all reach it through the API. Each change records
+who made it (WHO-1).
 """
 
 from datetime import date, datetime
@@ -37,31 +38,33 @@ def change_stage(
     deal_id: int,
     stage: str,
     *,
+    by: str,
     before_id: int | None = None,
     after_id: int | None = None,
     at: datetime | None = None,
     place: bool = True,
 ) -> None:
-    """BR-1. `at` back-dates the change for the sample data, and `place=False` leaves the
-    card's position for the caller to set. A move within the same stage only changes the place.
+    """BR-1, made by the user `by`. `at` back-dates the change for the sample data, and
+    `place=False` leaves the card's position for the caller to set. A move within the same stage
+    only changes the place, which doesn't count as changing the deal.
     """
     deal = _load_deal(conn, deal_id)
     moment = at or clock.now()
     if stage != deal.stage:
-        _set_stage_and_probability(conn, deal, stage, moment)
+        _set_stage_and_probability(conn, deal, stage, moment, by)
         _set_close_date(conn, deal, stage, at)
         _raise_furthest_stage(conn, deal, stage)
-        _make_main_contact_customer(conn, deal, stage, moment)
+        _make_main_contact_customer(conn, deal, stage, moment, by)
     if place:
         place_card(conn, deal_id, stage, before_id=before_id, after_id=after_id)
 
 
-def _set_stage_and_probability(conn: Connection, deal: Any, stage: str, moment: datetime) -> None:
+def _set_stage_and_probability(conn: Connection, deal: Any, stage: str, moment: datetime, by: str) -> None:
     """Step 1: the new stage takes its usual probability, and the timeline gets an entry."""
     conn.execute(
         update(deals)
         .where(deals.c.id == deal.id)
-        .values(stage=stage, probability=meta.USUAL_PROBABILITY[stage], updated_at=moment)
+        .values(stage=stage, probability=meta.USUAL_PROBABILITY[stage], updated_at=moment, updated_by=by)
     )
     conn.execute(
         insert(events).values(
@@ -70,6 +73,7 @@ def _set_stage_and_probability(conn: Connection, deal: Any, stage: str, moment: 
             from_value=deal.stage,
             to_value=stage,
             occurred_at=moment,
+            created_by=by,
         )
     )
 
@@ -87,21 +91,23 @@ def _raise_furthest_stage(conn: Connection, deal: Any, stage: str) -> None:
         conn.execute(update(deals).where(deals.c.id == deal.id).values(furthest_stage=stage))
 
 
-def _make_main_contact_customer(conn: Connection, deal: Any, stage: str, moment: datetime) -> None:
-    """Step 4: winning a deal makes its main contact a customer (DEAL-8)."""
+def _make_main_contact_customer(conn: Connection, deal: Any, stage: str, moment: datetime, by: str) -> None:
+    """Step 4: winning a deal makes its main contact a customer (DEAL-8), made by whoever won it."""
     if stage == "won" and deal.main_contact_id is not None:
-        change_status(conn, deal.main_contact_id, "customer", at=moment)
+        change_status(conn, deal.main_contact_id, "customer", by=by, at=moment)
 
 
-def change_status(conn: Connection, contact_id: int, status: str, *, at: datetime | None = None) -> None:
-    """BR-5: every change of a contact's status adds a timeline entry."""
+def change_status(conn: Connection, contact_id: int, status: str, *, by: str, at: datetime | None = None) -> None:
+    """BR-5: every change of a contact's status adds a timeline entry, made by the user `by`."""
     current = conn.execute(select(contacts.c.status).where(contacts.c.id == contact_id)).scalar()
     if current is None:
         raise NotFound("Contact")
     if current == status:
         return
     moment = at or clock.now()
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status=status, updated_at=moment))
+    conn.execute(
+        update(contacts).where(contacts.c.id == contact_id).values(status=status, updated_at=moment, updated_by=by)
+    )
     conn.execute(
         insert(events).values(
             kind="status_changed",
@@ -109,6 +115,7 @@ def change_status(conn: Connection, contact_id: int, status: str, *, at: datetim
             from_value=current,
             to_value=status,
             occurred_at=moment,
+            created_by=by,
         )
     )
 
@@ -123,12 +130,17 @@ def place_card(
 ) -> None:
     """Step 5: put the card just before `before_id`, or just after `after_id` when only that
     is given, or at the top, then number the column's cards from 0.
+
+    On Postgres, two people moving cards in one column at once would each renumber the column
+    from what they read, so the column's rows are locked until the move is saved. SQLite takes
+    the whole database's write lock at the start of the transaction instead (Decision 3).
     """
     column = list(
         conn.execute(
             select(deals.c.id)
             .where(deals.c.stage == stage, deals.c.id != deal_id)
             .order_by(deals.c.position, deals.c.id)
+            .with_for_update()
         ).scalars()
     )
     column.insert(_insert_index(column, before_id, after_id), deal_id)

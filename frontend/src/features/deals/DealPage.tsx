@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { Deal } from '../../api/types'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { DateText } from '../../components/DateText'
 import layout from '../../components/Layout.module.css'
@@ -109,6 +110,7 @@ function DealRecord({ deal }: { deal: Deal }) {
                   <span className={layout.none}>None</span>
                 )}
               </dd>
+              <AddedBy record={deal} />
             </dl>
           </Panel>
         </div>

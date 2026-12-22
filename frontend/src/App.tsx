@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell/AppShell'
 import { NotFound } from './components/NotFound'
+import { RequireSignIn } from './features/auth/RequireSignIn'
 import { ContactPage } from './features/contacts/ContactPage'
 import { ContactsPage } from './features/contacts/ContactsPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -10,20 +11,23 @@ import { OrganizationPage } from './features/organizations/OrganizationPage'
 import { OrganizationsPage } from './features/organizations/OrganizationsPage'
 import { PipelinePage } from './features/pipeline/PipelinePage'
 
+/** Every page needs a signed-in person (AUTH-2). */
 export function App() {
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="pipeline" element={<PipelinePage />} />
-        <Route path="deals" element={<DealsPage />} />
-        <Route path="deals/:id" element={<DealPage />} />
-        <Route path="contacts" element={<ContactsPage />} />
-        <Route path="contacts/:id" element={<ContactPage />} />
-        <Route path="organizations" element={<OrganizationsPage />} />
-        <Route path="organizations/:id" element={<OrganizationPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <RequireSignIn>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="pipeline" element={<PipelinePage />} />
+          <Route path="deals" element={<DealsPage />} />
+          <Route path="deals/:id" element={<DealPage />} />
+          <Route path="contacts" element={<ContactsPage />} />
+          <Route path="contacts/:id" element={<ContactPage />} />
+          <Route path="organizations" element={<OrganizationsPage />} />
+          <Route path="organizations/:id" element={<OrganizationPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </RequireSignIn>
   )
 }

@@ -4,6 +4,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from accountable import local_auth
+
 _counter = {"n": 0}
 
 
@@ -32,9 +34,9 @@ def make_deal(client: TestClient, organization_id: int, name: str | None = None,
     return ok(client.post("/api/deals", json=body), 201)
 
 
-def make_activity(client: TestClient, **fields: Any) -> dict[str, Any]:
+def make_activity(client: TestClient, headers: dict[str, str] | None = None, **fields: Any) -> dict[str, Any]:
     body = {"type": "note", "description": f"Note {_next()}", "occurred_at": "2026-12-15T09:00:00Z", **fields}
-    return ok(client.post("/api/activities", json=body), 201)
+    return ok(client.post("/api/activities", json=body, headers=headers), 201)
 
 
 def move(client: TestClient, deal_id: int, stage: str, **fields: Any) -> dict[str, Any]:
@@ -47,3 +49,16 @@ def get_deal(client: TestClient, deal_id: int) -> dict[str, Any]:
 
 def get_contact(client: TestClient, contact_id: int) -> dict[str, Any]:
     return ok(client.get(f"/api/contacts/{contact_id}"))
+
+
+def as_person(name: str, person_id: str = "33333333-4444-4555-8666-777777777777") -> dict[str, str]:
+    """Headers that sign a request in as another person on the team, named `name`."""
+    token = local_auth.access_token(
+        sub=person_id, email=f"{name.lower().replace(' ', '.')}@example.com", user_metadata={"display_name": name}
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+def who(record: dict[str, Any]) -> tuple[str, str]:
+    """Who added a record, and who last changed it."""
+    return record["created_by_name"], record["updated_by_name"]

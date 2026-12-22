@@ -24,6 +24,7 @@ function entry(overrides: Partial<TimelineEntry>): TimelineEntry {
     is_overdue: false,
     is_upcoming: false,
     editable: true,
+    by_name: 'Sample data',
     record: { kind: 'deal', id: 41, name: 'Annual platform subscription' },
     organization: { kind: 'organization', id: 7, name: 'Halcyon Bank' },
     ...overrides,

@@ -6,13 +6,13 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 - **Detail 22. Sample data dates** are set from the day it's loaded. That way "due this week", "late" and "the last 30 days" are true whenever you load it.
 - **Detail 23. How much sample data.** About 25 organizations, 80 contacts, 60 deals and 200 activities. The large data set is used only by the tests, in their own database.
-- **Detail 24. The first run.** Once Node 24 or later and uv are installed, `npm run dev` does everything else: it installs any missing packages, creates the database with the sample data, starts the app and opens the browser at the dashboard (RUN-1). `docs/STATUS.md` explains the one-time install in plain steps for Mac, Windows and Linux.
+- **Detail 24. The first run.** Once Node 24 or later and uv are installed, `npm run dev` does everything else: it installs any missing packages, prepares the database, with the sample data if it's new, starts the app and opens the browser at the dashboard (RUN-1). `npm run dev` needs Supabase's three settings in `.env` first; `npm run dev:local` needs nothing (AUTH-6). `docs/STATUS.md` explains the one-time install and the Supabase setup in plain steps for Mac, Windows and Linux.
 
 ## Requirements
 
-- **DATA-1** The data is kept in a SQLite file on the computer, which git ignores.
-- **DATA-2** On first start, when there's no database yet, the app creates it and fills it with the sample data.
-- **DATA-3** `npm run seed` warns that it will replace all the data with the sample data, and does so only if you type `yes`. It works while the app is running; refresh the browser afterwards.
+- **DATA-1** In Supabase mode the team's data is kept in Postgres on Supabase. In local mode, and in the tests, it's kept in a SQLite file on the computer, which git ignores (AUTH-6). The code is the same for both (Decision 33).
+- **DATA-2** Each time it starts, the app brings the database's tables up to date (Decision 33). When the database is new, it then fills it with the sample data, so Supabase gets the sample data on its first start.
+- **DATA-3** `npm run seed` warns that it will replace all the data with the sample data, and does so only if you type `yes`. It works while the app is running; refresh the browser afterwards. It works on the local SQLite file only, whatever the settings say, so it can never replace the team's data on Supabase.
 - **DATA-4** The sample data is for a business selling B2B software and services, with deals from about $5,000 to $150,000. It contains:
   - organizations across several industries
   - contacts at every status, with job titles that fit
@@ -20,22 +20,31 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - activities, with some follow-ups due in the next 7 days and some overdue
 
   Its dates are set from the day it's loaded, and the timelines and the funnel agree with each deal's history.
-- **RUN-1** One documented command, `npm run dev`, starts Accountable on Mac, Linux and Windows once Node 24 or later and uv are installed. It installs anything missing, starts the app and opens the browser on the dashboard.
+- **RUN-1** One documented command, `npm run dev`, starts Accountable on Mac, Linux and Windows once Node 24 or later and uv are installed and `.env` has Supabase's settings. It installs anything missing, starts the app and opens the browser on the dashboard. `npm run dev:local` does the same in local mode.
 
 ## Data model
 
-All tables use SQLAlchemy Core. Datetimes are stored in UTC without a zone, sent by the API with a `Z` and shown in local time (Decision 17). Close dates and follow-up dates are calendar dates without a time.
+All tables use SQLAlchemy Core, defined in `db.py`. Datetimes are stored in UTC without a zone, sent by the API with a `Z` and shown in local time (Decision 17). Close dates and follow-up dates are calendar dates without a time.
 
-Each table is in the file of its area: organizations in [organizations.md](organizations.md), contacts in [contacts.md](contacts.md), deals in [deals.md](deals.md), and activities and events in [activities.md](activities.md).
+Each table is in the file of its area: organizations in [organizations.md](organizations.md), contacts in [contacts.md](contacts.md), deals in [deals.md](deals.md), activities and events in [activities.md](activities.md), and users in [sign-in.md](sign-in.md). Organizations, contacts, deals and activities also have `created_by` and `updated_by`, and events `created_by`, each a required link to `users` (Decision 32).
 
 - The tables have indexes on every foreign key, on `deals(stage, position)`, on `activities(done, follow_up_on)` and on `events(occurred_at)`.
-- Every connection turns on SQLite's foreign keys as a safety net, with WAL mode and a 5-second busy timeout (Decision 3). The deletes themselves are done explicitly in code (DEL-2), so that they match the counts in the dialog exactly.
+- On SQLite, every connection turns on foreign keys as a safety net, with WAL mode and a 5-second busy timeout (Decision 3). Postgres always checks them. The deletes themselves are done explicitly in code (DEL-2), so that they match the counts in the dialog exactly.
 
 ## Decisions
 
-- **Decision 3. SQLite settings.** WAL mode and a 5-second busy timeout let `npm run seed` replace the data while the app runs (DATA-3), without blocking reads.
+- **Decision 3. Database settings.**
+  - On SQLite, WAL mode and a 5-second busy timeout let `npm run seed` replace the data while the app runs (DATA-3), without blocking reads. A transaction that writes starts with `BEGIN IMMEDIATE`, so two writers queue instead of failing.
+  - On Postgres, the app connects through Supabase's session pooler, which Render can reach over IPv4, with a pool of 3 connections and 2 more at a push, each checked before use and renewed every 5 minutes. A read runs as one `REPEATABLE READ` transaction, so a page's figures agree with each other. Moving a card locks the deals of the column it lands in (`SELECT … FOR UPDATE`), so two people moving cards into one column don't give two cards the same place (BR-1).
 - **Decision 14. `dev.mjs` options.** It reads `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`, and takes `--no-open`, so a test can run it on spare ports. Users never need them.
-- **Decision 17. Times** are stored in SQLite as UTC without a zone, and the API sends them with a `Z`.
+- **Decision 17. Times** are stored as UTC without a zone, and the API sends them with a `Z`.
+- **Decision 33. Migrations.** Alembic builds and updates the tables on both databases, with its migrations in `backend/accountable/migrations/`.
+  - `migrations.upgrade()` runs them when the app starts and before `npm run seed`, all in one transaction, so a failed upgrade leaves the database as it was.
+  - `0001_initial` holds the tables as they were before migrations. `0002_users` adds `users`, "Sample data", and the `created_by` and `updated_by` columns, which the rows already there get as "Sample data".
+  - A SQLite file made before migrations has no `alembic_version` table, so it's marked as at `0001` and then upgraded.
+  - SQLite changes a table by rebuilding it. The migrations run with its foreign keys off, and check them before the commit. The rebuild loses the indexes on `lower()`, which `0002` makes again.
+  - A new migration goes in `versions/`. A pytest test checks that the migrations build exactly the tables in `db.py`, and another that they compile for Postgres.
+- **Decision 34. Row-level security.** Supabase lets anyone with the publishable key read and change the tables in the `public` schema through its own API. Migration `0002` turns on row-level security, with no policies, on every table, `alembic_version` included, so that key can't read or change any of them. The backend connects as the database's owner, which row-level security doesn't bind.
 
 ## Sample data design
 
@@ -57,8 +66,12 @@ Each table is in the file of its area: organizations in [organizations.md](organ
 
 - **`npm run dev`** runs `scripts/dev.mjs`, which uses only what comes with Node:
   1. It checks that Node is 24 or later and that uv is installed, and if one is missing, explains how to install it.
-  2. It runs `npm install` if packages are missing, and `uv sync`.
-  3. It starts the backend and Vite, and opens the browser at the dashboard once the app answers.
-  4. Ctrl+C stops both.
+  2. It checks that `.env` has `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. If one is missing, it stops, names it, and points to `.env.example` and to `npm run dev:local`. It looks only at the names and never shows a value.
+  3. It runs `npm install` if packages are missing, and `uv sync`.
+  4. It starts the backend, which uvicorn gives the settings in `.env`, and Vite, and opens the browser at the dashboard once the app answers.
+  5. Ctrl+C stops both.
+- **`npm run dev:local`** does the same in local mode: on the SQLite file, signed in as the test user, with none of Supabase's settings, even ones the shell has set (AUTH-6). It says how to sign in.
+- **`npm run build`** builds the frontend into `frontend/dist`, and **`npm start`** runs `scripts/start.mjs`: the built app as Render runs it, one FastAPI server on port 8000 serving the API and the pages, in Supabase mode with the settings in `.env` (Decision 36).
+- **`.env.example`** names the three settings, with no values, and says where in Supabase to find each one.
 - **`npm run seed`** runs the seed command with uv. It names the database file it's about to replace, then asks "This replaces all your data with the sample data. Type yes to continue:", and anything other than `yes` cancels. `--yes` skips the question, for scripts, and `--size large` loads the large data.
-- **The database's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.
+- **The SQLite file's location** can be changed with the `ACCOUNTABLE_DB_PATH` variable. The tests use it to keep their own database.

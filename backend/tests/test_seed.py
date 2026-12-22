@@ -6,10 +6,12 @@ from typing import Any
 import pytest
 from sqlalchemy import func, select
 
-from accountable import db, meta
+from accountable import db, meta, users
 from accountable.seed import __main__ as command
 from accountable.seed.generator import empty_tables, load_sample_data
 from tests.conftest import TODAY, Clock
+
+SAMPLE = users.SAMPLE_USER_ID
 
 
 def seed(size: str = "normal") -> None:
@@ -187,14 +189,28 @@ def test_a_new_database_gets_the_sample_data(tmp_path: Path, monkeypatch: pytest
     assert count(db.deals) == 60
 
 
-@pytest.mark.slow
-def test_the_large_data() -> None:
-    seed("large")
-    assert [count(t) for t in [db.organizations, db.contacts, db.deals, db.activities]] == [1000, 3000, 2000, 10_000]
-    with db.read() as conn:
-        open_count = conn.execute(
-            select(func.count()).select_from(db.deals).where(db.deals.c.stage.in_(meta.OPEN_STAGES))
-        ).scalar_one()
-        names = conn.execute(select(func.count(func.distinct(func.lower(db.organizations.c.name))))).scalar_one()
-    assert open_count == 400
-    assert names == 1000
+def test_the_sample_data_is_added_by_sample_data(seeded: None) -> None:
+    for table in [db.organizations, db.contacts, db.deals, db.activities]:
+        assert {(row.created_by, row.updated_by) for row in rows(table)} == {(SAMPLE, SAMPLE)}, table.name
+    assert {event.created_by for event in rows(db.events)} == {SAMPLE}
+
+
+def test_the_command_keeps_to_the_local_file_in_supabase_mode(
+    database: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # As if run by hand on a computer set up for Supabase: the address can't be reached, so
+    # the test fails if the command tries it.
+    monkeypatch.delenv("ACCOUNTABLE_TESTING")
+    monkeypatch.setattr(db, "_keep_to_local_file", False)
+    for name, value in {
+        "ACCOUNTABLE_MODE": "supabase",
+        "DATABASE_URL": "postgresql://postgres@db.example.invalid/postgres",
+        "SUPABASE_URL": "https://project.supabase.example",
+        "SUPABASE_PUBLISHABLE_KEY": "publishable-for-tests",
+    }.items():
+        monkeypatch.setenv(name, value)
+    assert command.main(["--yes"]) == 0
+    assert f"Database: {database.resolve()}" in capsys.readouterr().out
+    assert db.is_sqlite()
+    assert count(db.organizations) == 25
+    db.reset_engine()

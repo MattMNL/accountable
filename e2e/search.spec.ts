@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { getJson, type Contact, type Deal } from './support/api'
+import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expect, test } from './support/fixtures'
 
 type Hit = { kind: string; id: number; name: string; detail: string | null }
@@ -15,11 +15,21 @@ function searchDialog(page: Page) {
   return page.getByRole('dialog', { name: 'Search' })
 }
 
+/** Opens a page and waits for the shell, which listens for Ctrl+K once the session has loaded. */
+async function open(page: Page, path: string) {
+  await page.goto(path)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
+/** "Northwind" becomes "nORTHWIND". */
+function inTheOtherCase(text: string) {
+  return [...text].map((c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())).join('')
+}
+
 test('Ctrl+K and ⌘K open the search from any page', async ({ page, request }) => {
   const deal = (await getJson<Deal[]>(request, '/api/deals'))[0]!
   for (const path of ['/', '/pipeline', '/deals', '/contacts', '/organizations', `/deals/${deal.id}`]) {
-    await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await open(page, path)
     await page.keyboard.press('Control+k')
     await expect(searchDialog(page)).toBeVisible()
     await expect(searchDialog(page).getByRole('combobox')).toBeFocused()
@@ -33,7 +43,7 @@ test('Ctrl+K and ⌘K open the search from any page', async ({ page, request }) 
   }
 
   // Even from a text box, and the top bar's button opens it too.
-  await page.goto('/contacts')
+  await open(page, '/contacts')
   await page.getByRole('searchbox', { name: 'Search contacts' }).click()
   await page.keyboard.press('Control+k')
   await expect(searchDialog(page)).toBeVisible()
@@ -47,7 +57,7 @@ test('results are grouped, up to 5 of each kind', async ({ page, request }) => {
   const results = await getJson<Results>(request, '/api/search?q=an')
   for (const [key] of GROUPS) expect(results[key]).toHaveLength(5)
 
-  await page.goto('/')
+  await open(page, '/')
   await page.keyboard.press('Control+k')
   await page.keyboard.type('an')
   const dialog = searchDialog(page)
@@ -66,7 +76,7 @@ test('results are grouped, up to 5 of each kind', async ({ page, request }) => {
 
 test('a contact is found by email, and the arrow keys and Enter open a result', async ({ page, request }) => {
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.email)!
-  await page.goto('/deals')
+  await open(page, '/deals')
   await page.keyboard.press('Control+k')
   await page.keyboard.type(contact.email!)
   const contacts = searchDialog(page).getByRole('group', { name: 'Contacts' })
@@ -89,4 +99,22 @@ test('a contact is found by email, and the arrow keys and Enter open a result', 
   await expect(dialog.getByRole('option', { selected: true })).toContainText(second.name)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/deals/${second.id}$`))
+})
+
+test('an organization, a contact and a deal are each found by part of a name in another case', async ({ page, request }) => {
+  const records = [
+    ['Organizations', (await getJson<Organization[]>(request, '/api/organizations'))[0]!],
+    ['Contacts', (await getJson<Contact[]>(request, '/api/contacts'))[0]!],
+    ['Deals', (await getJson<Deal[]>(request, '/api/deals'))[0]!],
+  ] as const
+  await open(page, '/')
+  for (const [heading, record] of records) {
+    const part = inTheOtherCase(record.name.slice(1, -1))
+    await page.keyboard.press('Control+k')
+    await searchDialog(page).getByRole('combobox').fill(part)
+    const group = searchDialog(page).getByRole('group', { name: heading })
+    await expect(group.getByRole('option').filter({ hasText: record.name }).first(), part).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(searchDialog(page)).toBeHidden()
+  }
 })

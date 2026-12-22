@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import make_contact, make_deal, make_org, ok
+from tests.helpers import as_person, make_contact, make_deal, make_org, ok, who
 
 
 def test_add_and_edit(client: TestClient) -> None:
@@ -109,3 +109,19 @@ def test_the_page_shows_its_contacts_and_deals(client: TestClient) -> None:
     assert [c["name"] for c in page["contacts"]] == ["Dana Ortiz"]
     assert [d["id"] for d in page["deals"]] == [deal["id"]]
     assert page["deals"][0]["main_contact_name"] == "Dana Ortiz"
+
+
+def test_who_added_and_last_changed_an_organization(client: TestClient) -> None:
+    org = make_org(client, "Northwind Traders")
+    assert who(org) == ("Test User", "Test User")
+    edited = ok(
+        client.patch(
+            f"/api/organizations/{org['id']}", json={"notes": "Renewal in May."}, headers=as_person("Sam Reyes")
+        )
+    )
+    assert who(edited) == ("Test User", "Sam Reyes")
+    assert who(ok(client.get(f"/api/organizations/{org['id']}"))) == ("Test User", "Sam Reyes")
+    assert who(ok(client.get("/api/organizations"))[0]) == ("Test User", "Sam Reyes")
+    # A save that changes nothing changes no one.
+    ok(client.patch(f"/api/organizations/{org['id']}", json={}))
+    assert who(ok(client.get(f"/api/organizations/{org['id']}"))) == ("Test User", "Sam Reyes")

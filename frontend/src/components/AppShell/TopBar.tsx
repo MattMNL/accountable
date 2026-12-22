@@ -1,7 +1,9 @@
 import { Search } from 'lucide-react'
 import { isMac } from '../../lib/platform'
 import styles from './AppShell.module.css'
+import { UserMenu } from './UserMenu'
 
+/** The global search field (SRCH-1), and the user menu at the right (NAV-4). */
 export function TopBar({ onSearch }: { onSearch?: () => void }) {
   return (
     <header className={styles.topbar}>
@@ -10,6 +12,7 @@ export function TopBar({ onSearch }: { onSearch?: () => void }) {
         <span>Search organizations, contacts and deals</span>
         <kbd aria-hidden="true">{isMac() ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
+      <UserMenu />
     </header>
   )
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { OrganizationDetail } from '../../api/types'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
@@ -103,6 +104,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
               </dd>
               <dt>Notes</dt>
               <dd className={layout.notes}>{organization.notes ?? <span className={layout.none}>None</span>}</dd>
+              <AddedBy record={organization} />
             </dl>
           </Panel>
           <Panel

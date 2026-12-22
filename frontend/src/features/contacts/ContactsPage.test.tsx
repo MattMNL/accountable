@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 giveElementsHeight()
 
 const CONTACTS = [
-  makeContact({ id: 2, first_name: 'Grace', last_name: 'Liu', status: 'lead', phone: '+1 555 0100' }),
+  makeContact({ id: 2, first_name: 'Grace', last_name: 'Liu', status: 'lead', phone: '+1 555 0100', created_by_name: 'Dana Ortiz' }),
   makeContact({ id: 3, first_name: 'Aisha', last_name: 'Rahman', status: 'customer', organization_id: null, organization_name: null }),
   makeContact({ id: 4, first_name: 'Ben', last_name: 'Carter', status: 'qualified', job_title: 'Buyer', email: null }),
 ]
@@ -120,5 +120,16 @@ describe('the Contacts page', () => {
     await user.click(question.getByRole('button', { name: 'Delete contact' }))
     expect(await screen.findByText('Contact deleted')).toBeInTheDocument()
     expect(fetch.mock.calls.some(([url, init]) => url === '/api/contacts/2' && init?.method === 'DELETE')).toBe(true)
+  })
+
+  it('shows who added each one, and searches by it (WHO-2)', async () => {
+    serveContacts()
+    const user = userEvent.setup()
+    showPage()
+    const table = await screen.findByRole('table', { name: 'Contacts' })
+    expect(within(table).getByRole('columnheader', { name: /Added by/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /Grace Liu/ })).getByText('Dana Ortiz')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Search contacts' }), 'dana ortiz')
+    expect(names()).toEqual(['Grace Liu'])
   })
 })

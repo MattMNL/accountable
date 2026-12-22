@@ -5,6 +5,11 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Decisions
 
 - **Decision 13. End-to-end tests run one at a time** (one worker), on a database the setup seeds. Files that change data reseed it first.
+- **Decision 37. The tests and sign-in.** Every test runs in local mode, with none of Supabase's settings and no settings file, so no test can reach Supabase and CI needs no secrets (AUTH-6).
+  - pytest makes a key seed once per run, so each test's client is signed in as the test user without signing in again. A test for Supabase mode serves Supabase's published keys from inside the test.
+  - The end-to-end setup makes a key seed for the run and never saves it, starts the servers with it, signs the test user in through the sign-in screen once, and saves that session in its temporary folder for every test to start with. `auth.spec.ts` starts signed out. The API helper signs in for itself.
+  - Chrome is started so it can find no address but this computer's, and any test whose page sends a request that would leave it fails.
+  - `run.spec.ts` runs `npm run dev:local`, since `npm run dev` would use Supabase.
 - **Decision 15. `npm test`** runs `scripts/test.mjs`, which runs `test:types` (`tsc --noEmit`), `test:unit` (Vitest, with coverage), `test:api` (pytest, with coverage) and `test:e2e` (Playwright) in turn, through `scripts/steps.mjs`. Each set runs even when one before it failed, so one run shows everything that's wrong. It ends with a summary of what passed and failed, and exits with 1 if anything failed.
 - **Decision 23. The checks.** `npm run check` runs `scripts/check.mjs`, which runs these in turn through `scripts/steps.mjs`, each even when one before it failed, then `npm test`'s sets. `npm run check:quick` runs the same without `test:e2e`.
   - `check:prettier`: Prettier, with no semicolons, single quotes and lines up to 140 characters. It formats the code and its config, not the documents (`.prettierignore`).
@@ -26,7 +31,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **Decision 28. Subagents.** Two project subagents in `.claude/agents/` run on Sonnet, report what they find and change nothing.
   - **reviewer** reviews a branch against `main` with `docs/REVIEW.md`. It reads AGENTS.md, this spec, `docs/STANDARDS.md` and the change's own folder, makes each of the policy's passes, and reports its findings by severity: Important, then other findings, then at most five nits. It has Read, Grep, Glob and Bash.
   - Claude Code can't limit a subagent's Bash to some commands through its tool list, so a PreToolUse hook in the reviewer's file, `.claude/hooks/reviewer-read-only.mjs`, lets through only commands that read: git's reading commands, and grep, rg, find, ls, cat and the like, alone or in pipes and lists. It refuses any other command, and anything that could run another command or write a file, such as `$( )`, `>` into a file, `find -exec` or `git branch -D`, and tells the reviewer why. If the hook itself fails, it refuses. Claude Code runs a project subagent's hooks only once the folder is trusted.
-  - **ui-check** checks the running app at `http://localhost:5173` with the Playwright MCP server (`.mcp.json`), with the brand skill loaded. At 1280 × 800 it opens each page, a record page of each kind, the Add deal dialog, the search and a card menu, first in light mode and then in dark mode. It takes a screenshot of each in `.playwright-mcp/ui-check/`, which git ignores, checks it against the brand skill and this spec's visual design, and reports what's broken, then what's off-brand. It changes no data and leaves the browser in light mode.
+  - **ui-check** checks the running app at `http://localhost:5173`, started with `npm run dev:local` and signed in as the test user, with the Playwright MCP server (`.mcp.json`), with the brand skill loaded. At 1280 × 800 it opens each page, a record page of each kind, the Add deal dialog, the search and a card menu, first in light mode and then in dark mode. It takes a screenshot of each in `.playwright-mcp/ui-check/`, which git ignores, checks it against the brand skill and this spec's visual design, and reports what's broken, then what's off-brand. It changes no data and leaves the browser in light mode.
   - ui-check has Read, Grep, Glob and the Playwright tools, apart from `browser_run_code_unsafe`, which runs any code. It has no Bash, so it can't start the app or change the code: if the app isn't running, it says so.
 
 ## Commands
@@ -48,25 +53,34 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - each dashboard figure and the funnel
   - validation and duplicates
   - the names the backend answers to
-  - the seed: relative dates, at least one of every case DATA-4 asks for, and consistent history
+  - the seed: relative dates, at least one of every case DATA-4 asks for, consistent history, "Sample data" as the author, and keeping to the SQLite file
+  - sign-in: every route but `/api/config` refusing a missing, expired, badly signed or misdirected token, the person coming from the token, local mode's sign-in and where it refuses to run, and Supabase's keys fetched once
+  - the migrations: the same tables as `db.py` on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
+  - who did it: added and changed by, on each kind of record, a stage change and the status change it causes, and the names in lists, pages and timelines
+  - the built frontend: a page address gets the page, an asset gets the asset, and nothing hides the API
 - **Vitest:**
   - formatting money and dates
   - the pipeline totals, with the same rounding cases as pytest
   - sorting, searching and filtering a table
   - form errors
   - the components with behaviour of their own, such as the pipeline card and the follow-ups
-  - the colour mode and its switch, including a browser that blocks site data
+  - the theme, Light, Dark or System following the device, and the user menu with its initials, including a browser that blocks site data
+  - the session in both modes, the sign-in screen and its messages, every route signed out, and the client sending the token and signing out on a 401
+  - "Added by" in the tables, Details and the timeline
   - the tokens: contrast in both modes, a dark value for every colour, and no colour written outside `tokens.css`
 - **Playwright, in the installed Chrome:**
   - every section and action, including moving a card by dragging and by keyboard
-  - changes surviving a refresh and a server restart
+  - changes surviving a refresh and a server restart, signing in again after a restart with a new key
+  - signing in: every page signed out, the API refusing, a wrong password, and landing on the page asked for
+  - who did it: a new contact, an edit, a moved card and the sample records
   - the delete dialogs
   - the reset prompt
-  - the speed targets with the large data set
-  - axe on every page, the dialogs, the search, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
-  - dark mode: the switch on every section, the choice remembered after a reload and after `npm run seed`, a dark page dark before the app's script runs, and each browser keeping its own choice
+  - the speed targets with the large data set, whose size the setup checks first
+  - axe on every page, the sign-in screen, the dialogs, the search, the user menu, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
+  - the theme: Dark on every section, Light, Dark and System each remembered after a reload and after `npm run seed`, System following an emulated change on the device, a dark page dark before the app's script runs, and each browser keeping its own choice
+  - the user menu by mouse and by keyboard, where it sits at 1280 px, and signing out, after which Back brings no data back
   - no errors in the console: any test fails if the browser logs one
 - **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).
-- **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder. The end-to-end tests run one at a time on their own ports (Decision 13).
+- **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder, and they run in local mode, so they never touch the team's data on Supabase (Decision 37). The end-to-end tests run one at a time on their own ports (Decision 13).
 - **Speed** is measured on the dev server, which is what users run. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries.
 - **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye in light and dark mode and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.

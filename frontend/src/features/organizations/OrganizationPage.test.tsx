@@ -12,6 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const HALCYON: OrganizationDetail = {
   ...makeOrganization({
+    updated_by_name: 'Dana Ortiz',
     id: 1,
     name: 'Halcyon Bank',
     website: 'https://www.halcyonbank.example',
@@ -68,6 +69,8 @@ describe('OrganizationPage', () => {
     serveOrganization()
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'Halcyon Bank' })).toBeInTheDocument()
+    expect(detail('Added by')).toHaveTextContent(/^Sample data/)
+    expect(detail('Last changed by')).toHaveTextContent(/^Dana Ortiz/)
     expect(screen.getByRole('link', { name: 'Back to Organizations' })).toHaveAttribute('href', '/organizations')
     expect(within(detail('Website')).getByRole('link', { name: 'www.halcyonbank.example' })).toHaveAttribute(
       'href',

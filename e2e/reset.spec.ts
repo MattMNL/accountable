@@ -6,14 +6,14 @@ import fs from 'node:fs'
 import { IS_WINDOWS, ROOT } from '../scripts/servers.mjs'
 import { getJson, type Organization } from './support/api'
 import { expect, reseed, test } from './support/fixtures'
-import { DB_PATH, TEST_ENV } from './support/servers'
+import { DB_PATH, testEnv } from './support/servers'
 
 test.beforeAll(() => reseed())
 
 /** Runs `npm run seed`, typing `answer` at its question, and returns what it printed. */
 function runSeed(answer: string): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve) => {
-    const child = spawn('npm', ['run', 'seed', '--silent'], { cwd: ROOT, env: { ...process.env, ...TEST_ENV }, shell: IS_WINDOWS })
+    const child = spawn('npm', ['run', 'seed', '--silent'], { cwd: ROOT, env: { ...process.env, ...testEnv() }, shell: IS_WINDOWS })
     let output = ''
     child.stdout.on('data', (chunk) => (output += chunk))
     child.stderr.on('data', (chunk) => (output += chunk))

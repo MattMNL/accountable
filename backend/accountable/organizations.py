@@ -1,11 +1,13 @@
-"""Reading, listing, adding and editing organizations (ORG-1, ORG-2)."""
+"""Reading, listing, adding and editing organizations (ORG-1, ORG-2), with who added and last
+changed each one (WHO-1).
+"""
 
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy import Connection, func, insert, select, update
 
-from accountable import clock, meta
+from accountable import clock, meta, users
 from accountable.db import contacts, deals, organizations
 from accountable.errors import Duplicate, NotFound
 
@@ -24,7 +26,7 @@ def _query() -> Any:
         .group_by(deals.c.organization_id)
         .subquery()
     )
-    return (
+    query = (
         select(
             organizations,
             func.coalesce(contact_counts.c.n, 0).label("contact_count"),
@@ -34,6 +36,7 @@ def _query() -> Any:
         .outerjoin(contact_counts, contact_counts.c.organization_id == organizations.c.id)
         .outerjoin(open_deals, open_deals.c.organization_id == organizations.c.id)
     )
+    return users.with_names(query, organizations)
 
 
 def list_organizations(conn: Connection) -> list[dict[str, Any]]:
@@ -67,7 +70,8 @@ def _check_unique_name(conn: Connection, name: str, organization_id: int | None 
         )
 
 
-def create_organization(conn: Connection, data: dict[str, Any], *, at: datetime | None = None) -> int:
+def create_organization(conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None) -> int:
+    """Adds the organization, as added and last changed by the user `by`."""
     _check_unique_name(conn, data["name"])
     moment = at or clock.now()
     new_id = conn.execute(
@@ -79,17 +83,21 @@ def create_organization(conn: Connection, data: dict[str, Any], *, at: datetime 
             notes=data.get("notes"),
             created_at=moment,
             updated_at=moment,
+            created_by=by,
+            updated_by=by,
         )
         .returning(organizations.c.id)
     ).scalar_one()
     return int(new_id)
 
 
-def update_organization(conn: Connection, organization_id: int, changes: dict[str, Any]) -> None:
+def update_organization(conn: Connection, organization_id: int, changes: dict[str, Any], *, by: str) -> None:
     get_organization(conn, organization_id)
     if "name" in changes:
         _check_unique_name(conn, changes["name"], organization_id)
     if changes:
         conn.execute(
-            update(organizations).where(organizations.c.id == organization_id).values(**changes, updated_at=clock.now())
+            update(organizations)
+            .where(organizations.c.id == organization_id)
+            .values(**changes, updated_at=clock.now(), updated_by=by)
         )

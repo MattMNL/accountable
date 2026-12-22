@@ -44,14 +44,31 @@ export const serverStatus = {
 
 const DOWN_MESSAGE = 'Accountable has stopped running.'
 
+// --- Who's signed in (AUTH-1) --------------------------------------------------------------
+
+type Auth = {
+  /** The signed-in person's access token, refreshed when it's about to expire. */
+  token: () => Promise<string | null>
+  /** Called when the API refuses the token: the session is over, so the page signs out. */
+  refused: () => void
+}
+
+let auth: Auth = { token: () => Promise.resolve(null), refused: () => {} }
+
+/** The session gives the client its token, and hears when the API refuses it. */
+export function connectAuth(next: Auth): void {
+  auth = next
+}
+
 function isJson(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('application/json')
 }
 
-/** A 502, 503 or 504, or a 500 that isn't JSON, comes from Vite's proxy, not from the app. */
+/** A 502 or 504, or a 500 or 503 that isn't JSON, comes from Vite's proxy or Render, not from
+ * the app. The app's own 503 says it can't reach Supabase to check a sign-in (AUTH-1). */
 export function isServerDownReply(response: Response): boolean {
-  if ([502, 503, 504].includes(response.status)) return true
-  return response.status === 500 && !isJson(response)
+  if ([502, 504].includes(response.status)) return true
+  return [500, 503].includes(response.status) && !isJson(response)
 }
 
 async function readError(response: Response): Promise<ApiError> {
@@ -62,12 +79,21 @@ async function readError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message, { errors, duplicate: data.duplicate })
 }
 
+async function headers(hasBody: boolean): Promise<Record<string, string>> {
+  const token = await auth.token()
+  return {
+    Accept: 'application/json',
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method,
-      headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: await headers(body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -79,6 +105,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     throw new ApiError(response.status, DOWN_MESSAGE, { serverDown: true })
   }
   serverStatus.set(false)
+  if (response.status === 401) auth.refused()
   if (!response.ok) throw await readError(response)
   if (response.status === 204) return undefined as unknown as T
   return (await response.json()) as T

@@ -1,5 +1,6 @@
 """Logging and editing activities (ACT-1, ACT-2). An activity stays on the contact or deal it
-was logged on (Decision 7), and marking one done adds no timeline entry (detail 12).
+was logged on (Decision 7), and marking one done adds no timeline entry (detail 12). Each
+records who logged it and who last changed it (WHO-1).
 """
 
 from datetime import datetime
@@ -7,14 +8,14 @@ from typing import Any
 
 from sqlalchemy import Connection, insert, select, update
 
-from accountable import clock, rules
+from accountable import clock, rules, users
 from accountable.db import activities, contacts, deals
 from accountable.errors import FieldErrors, NotFound
 from accountable.schemas import ONE_RECORD_MESSAGE
 
 
 def get_activity(conn: Connection, activity_id: int) -> dict[str, Any]:
-    row = conn.execute(select(activities).where(activities.c.id == activity_id)).first()
+    row = conn.execute(users.with_names(select(activities), activities).where(activities.c.id == activity_id)).first()
     if row is None:
         raise NotFound("Activity")
     item = dict(row._mapping)
@@ -32,7 +33,8 @@ def _check_record(conn: Connection, contact_id: int | None, deal_id: int | None)
         raise FieldErrors({"deal_id": "Choose a deal from the list."})
 
 
-def create_activity(conn: Connection, data: dict[str, Any], *, at: datetime | None = None) -> int:
+def create_activity(conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None) -> int:
+    """Logs the activity, as logged and last changed by the user `by`."""
     _check_record(conn, data.get("contact_id"), data.get("deal_id"))
     moment = at or clock.now()
     new_id = conn.execute(
@@ -47,24 +49,30 @@ def create_activity(conn: Connection, data: dict[str, Any], *, at: datetime | No
             done=bool(data.get("done", False)),
             created_at=moment,
             updated_at=moment,
+            created_by=by,
+            updated_by=by,
         )
         .returning(activities.c.id)
     ).scalar_one()
     return int(new_id)
 
 
-def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any]) -> None:
+def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any], *, by: str) -> None:
     get_activity(conn, activity_id)
     fields = {key: value for key, value in changes.items() if key not in ("contact_id", "deal_id")}
     if "done" in fields and fields["done"] is None:
         del fields["done"]
     if fields:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**fields, updated_at=clock.now()))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**fields, updated_at=clock.now(), updated_by=by)
+        )
 
 
-def create_many(conn: Connection, items: list[dict[str, Any]]) -> None:
+def create_many(conn: Connection, items: list[dict[str, Any]], *, by: str) -> None:
     """Logs many activities at once, for the sample data. Each item has the fields of
-    create_activity plus `created_at`, when it was logged.
+    create_activity plus `created_at`, when it was logged. `by` logged them all.
     """
     rows = []
     for item in items:
@@ -81,6 +89,8 @@ def create_many(conn: Connection, items: list[dict[str, Any]]) -> None:
                 "done": bool(item.get("done", False)),
                 "created_at": item["created_at"],
                 "updated_at": item["created_at"],
+                "created_by": by,
+                "updated_by": by,
             }
         )
     if rows:

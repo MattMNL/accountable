@@ -13,7 +13,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - a website: optional, a web address
   - an industry: optional, from the list
   - notes: optional, at most 5,000 characters
-- **ORG-2** The table shows Name, Industry, Website, Contacts (a count), Open deals (a count) and Open value. It's sorted by name at first.
+- **ORG-2** The table shows Name, Industry, Website, Contacts (a count), Open deals (a count), Open value and Added by (WHO-2). It's sorted by name at first.
 - **ORG-3** An organization's page shows its details, its contacts, its deals with each one's stage, value and close date, and one timeline. The timeline holds every activity logged on its contacts or deals, its deals' stage changes and its contacts' status changes, each listed once.
 
 ## Data model

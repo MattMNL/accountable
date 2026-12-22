@@ -69,6 +69,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - an icon for its type: note, call, email, meeting, stage change or status change
   - the description
   - when it happened
+  - who logged it or made the change, as "by Dana Ortiz" (WHO-2)
   - the record it's about, where that's needed (TL-3)
   - a follow-up chip with a Done checkbox
   - Edit and Delete for logged activities

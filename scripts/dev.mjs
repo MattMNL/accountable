@@ -2,17 +2,23 @@
 // it in the browser. Only Node's built-in modules are used, since packages may not be
 // installed yet. Ctrl+C stops it.
 //
+// `npm run dev` signs in with Supabase and keeps the data there, with the three settings in the
+// settings file at the top of the project. If one is missing, it stops and names it (AUTH-6).
+// `npm run dev:local` (--local) runs on the SQLite file instead, signed in as the test user, and
+// needs no settings and no internet connection (Decision 30).
+//
 // For tests: ACCOUNTABLE_API_PORT and ACCOUNTABLE_WEB_PORT choose other ports, and --no-open
 // skips opening the browser.
 
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { IS_WINDOWS, ROOT, isPortFree, startServers, waitForUrl } from './servers.mjs'
+import { IS_WINDOWS, LOCAL_MODE_ENV, ROOT, SETTINGS_FILE, isPortFree, missingSetting, startServers, waitForUrl } from './servers.mjs'
 
 const API_PORT = Number(process.env.ACCOUNTABLE_API_PORT || 8000)
 const WEB_PORT = Number(process.env.ACCOUNTABLE_WEB_PORT || 5173)
 const OPEN = !process.argv.includes('--no-open')
+const LOCAL = process.argv.includes('--local')
 const ADDRESS = `http://localhost:${WEB_PORT}`
 const HELP = 'The steps are in docs/STATUS.md, under "Install once".'
 
@@ -52,6 +58,17 @@ function installPackages() {
   if (!run('uv', ['sync', '--quiet'])) fail('uv sync failed. The messages above say why.')
 }
 
+function checkSettings() {
+  const missing = missingSetting()
+  if (!missing) return
+  const where = path.relative(ROOT, SETTINGS_FILE)
+  fail(
+    `${missing} is missing from ${where}. Accountable needs it to sign in with Supabase.\n` +
+      `Copy ${where}.example to ${where} if you haven't, and fill in each setting: the example says where to find them in Supabase.\n` +
+      'To run on this computer without Supabase, signed in as the test user, use npm run dev:local.',
+  )
+}
+
 async function checkPorts() {
   for (const port of [WEB_PORT, API_PORT]) {
     if (!(await isPortFree(port))) {
@@ -70,11 +87,14 @@ function openBrowser(url) {
 
 async function main() {
   checkTools()
+  if (!LOCAL) checkSettings()
   installPackages()
   await checkPorts()
 
-  console.log('Starting Accountable...')
-  const servers = startServers({ apiPort: API_PORT, webPort: WEB_PORT })
+  console.log(LOCAL ? 'Starting Accountable in local mode...' : 'Starting Accountable...')
+  const servers = LOCAL
+    ? startServers({ apiPort: API_PORT, webPort: WEB_PORT, env: LOCAL_MODE_ENV })
+    : startServers({ apiPort: API_PORT, webPort: WEB_PORT, env: { ACCOUNTABLE_MODE: 'supabase' }, settingsFile: SETTINGS_FILE })
   let stopping = false
   const stop = async (code) => {
     if (stopping) return
@@ -99,11 +119,12 @@ async function main() {
   }
 
   // Wait for the backend itself first, so Vite isn't asked to pass on requests it can't yet.
+  // /api/config is the one route that answers before sign-in (Decision 31).
   const startedAt = Date.now()
-  const backendUp = await waitForUrl(`http://127.0.0.1:${API_PORT}/api/meta`, { stopIf: () => stopping })
+  const backendUp = await waitForUrl(`http://127.0.0.1:${API_PORT}/api/config`, { stopIf: () => stopping })
   const ready =
     backendUp &&
-    (await waitForUrl(`http://127.0.0.1:${WEB_PORT}/api/meta`, {
+    (await waitForUrl(`http://127.0.0.1:${WEB_PORT}/api/config`, {
       timeoutMs: Math.max(1000, 60_000 - (Date.now() - startedAt)),
       stopIf: () => stopping,
     }))
@@ -113,7 +134,8 @@ async function main() {
     await stop(1)
     return
   }
-  console.log(`\nAccountable is running at ${ADDRESS}\nPress Ctrl+C to stop it.\n`)
+  const signIn = LOCAL ? 'Local mode: sign in as test@example.com with the password accountable.\n' : ''
+  console.log(`\nAccountable is running at ${ADDRESS}\n${signIn}Press Ctrl+C to stop it.\n`)
   if (OPEN) openBrowser(ADDRESS)
 }
 

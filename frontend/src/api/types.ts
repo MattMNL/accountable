@@ -19,6 +19,9 @@ export type Organization = {
   open_value: number
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it (WHO-2). */
+  created_by_name: string
+  updated_by_name: string
 }
 
 export type Contact = {
@@ -34,6 +37,9 @@ export type Contact = {
   status: StatusId
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it (WHO-2). */
+  created_by_name: string
+  updated_by_name: string
 }
 
 export type Deal = {
@@ -53,6 +59,9 @@ export type Deal = {
   is_late: boolean
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it (WHO-2). */
+  created_by_name: string
+  updated_by_name: string
 }
 
 export type OrganizationDetail = Organization & { contacts: Contact[]; deals: Deal[] }
@@ -70,6 +79,9 @@ export type Activity = {
   is_overdue: boolean
   created_at: string
   updated_at: string
+  /** Who added it and who last changed it (WHO-2). */
+  created_by_name: string
+  updated_by_name: string
 }
 
 export type TimelineEntry = {
@@ -87,6 +99,8 @@ export type TimelineEntry = {
   is_overdue: boolean
   is_upcoming: boolean
   editable: boolean
+  /** Who logged the activity, or made the stage or status change (WHO-2). */
+  by_name: string
   record: Ref
   organization: Ref | null
 }

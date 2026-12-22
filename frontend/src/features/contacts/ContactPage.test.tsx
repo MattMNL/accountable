@@ -58,6 +58,8 @@ describe("a contact's page", () => {
     )
     expect(details().getByRole('link', { name: 'Halcyon Bank' })).toHaveAttribute('href', '/organizations/1')
     expect(details().getByText('None')).toBeInTheDocument()
+    expect(details().getByText('Added by').nextElementSibling).toHaveTextContent(/^Sample data/)
+    expect(details().getByText('Last changed by').nextElementSibling).toHaveTextContent(/^Sample data/)
     const deals = within(screen.getByRole('region', { name: /Deals/ }))
     expect(deals.getByRole('link', { name: 'Annual platform subscription' })).toHaveAttribute('href', '/deals/40')
     expect(deals.getByText('Negotiation')).toBeInTheDocument()

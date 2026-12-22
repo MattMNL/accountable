@@ -27,7 +27,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - Won and Lost can't be changed by hand.
 - **DEAL-3** Moving a deal to Won or Lost sets its close date to today, and you can edit it afterwards. Moving it back to an open stage leaves the close date as it is.
 - **DEAL-4** A deal is late when it's open and its close date is before today. A late deal shows a "Late" badge in the table, on its pipeline card and on its page.
-- **DEAL-5** The table shows Name, Organization, Main contact, Stage, Value, Probability and Close date. It's sorted by close date at first, soonest first. A filter above it shows All, Open (the four open stages) or a single stage, each with its count, and starts on All.
+- **DEAL-5** The table shows Name, Organization, Main contact, Stage, Value, Probability, Close date and Added by (WHO-2). It's sorted by close date at first, soonest first. A filter above it shows All, Open (the four open stages) or a single stage, each with its count, and starts on All.
 - **DEAL-6** A deal's page shows its details, links to its organization and main contact, a stage control, a way to log an activity, and its timeline. The timeline holds its activities and stage changes.
 - **DEAL-7** Every stage change follows the same rule (BR-1), wherever it's made.
 - **DEAL-8** When a deal is won, its main contact's status becomes Customer if it wasn't already, and "Status changed to Customer" appears in their timeline. The app never lowers a status.

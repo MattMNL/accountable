@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { WEB_URL } from './support/servers'
+import { CHROME_ARGS, SIGNED_IN, WEB_URL } from './support/servers'
 
 export default defineConfig({
   testDir: '.',
@@ -19,6 +19,9 @@ export default defineConfig({
   use: {
     baseURL: WEB_URL,
     channel: 'chrome',
+    launchOptions: { args: CHROME_ARGS },
+    // Signed in as the test user, as the global setup saved it. auth.spec.ts starts signed out.
+    storageState: SIGNED_IN,
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

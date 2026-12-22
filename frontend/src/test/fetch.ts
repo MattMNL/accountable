@@ -1,6 +1,9 @@
 import { vi } from 'vitest'
 
-type Handler = (url: string, init: RequestInit | undefined) => { status?: number; body?: unknown } | undefined
+type Handler = (
+  url: string,
+  init: RequestInit | undefined,
+) => { status?: number; body?: unknown; headers?: Record<string, string> } | undefined
 
 /** Answers the page's requests in a test. A handler returns a reply, or undefined for a 404. */
 export function serveApi(handler: Handler) {
@@ -10,7 +13,7 @@ export function serveApi(handler: Handler) {
     const status = reply.status ?? 200
     return new Response(status === 204 ? null : JSON.stringify(reply.body ?? null), {
       status,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...reply.headers },
     })
   })
   vi.stubGlobal('fetch', fetch)

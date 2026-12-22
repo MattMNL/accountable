@@ -11,6 +11,9 @@
   "scripts": {
     "prepare": "lefthook install",
     "dev": "node scripts/dev.mjs",
+    "dev:local": "node scripts/dev.mjs --local",
+    "build": "npm run build --workspace frontend",
+    "start": "node scripts/start.mjs",
     "seed": "uv run python -m accountable.seed",
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",

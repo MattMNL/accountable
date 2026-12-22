@@ -1,5 +1,6 @@
 """Timelines (BR-6, TL-1 to TL-4): one list of a record's activities and automatic entries,
 newest first, worked out when read so a new main contact takes a deal's activities with them.
+Each entry names who logged the activity or made the change (WHO-2).
 """
 
 import base64
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Boolean,
     Connection,
     Date,
+    Integer,
     Select,
     String,
     and_,
@@ -27,17 +29,22 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from accountable import clock, rules
 from accountable.contacts import full_name
-from accountable.db import activities, contacts, deals, events, organizations
+from accountable.db import activities, contacts, deals, events, organizations, users
 
 PAGE_SIZE = 50
 ACTIVITY, EVENT = 0, 1
 
 
+def _constant(value: object, type_: Any) -> Any:
+    # Typed in the SQL itself: Postgres can't tell the type of a bare parameter in a UNION.
+    return cast(literal(value), type_)
+
+
 def _activity_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     return select(
-        literal(ACTIVITY).label("source"),
+        _constant(ACTIVITY, Integer).label("source"),
         activities.c.id,
-        literal("activity").label("kind"),
+        _constant("activity", String).label("kind"),
         activities.c.type,
         activities.c.description,
         cast(null(), String).label("from_value"),
@@ -48,12 +55,13 @@ def _activity_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
         activities.c.done,
         activities.c.contact_id,
         activities.c.deal_id,
+        activities.c.created_by.label("by"),
     ).where(where)
 
 
 def _event_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     return select(
-        literal(EVENT).label("source"),
+        _constant(EVENT, Integer).label("source"),
         events.c.id,
         events.c.kind,
         cast(null(), String).label("type"),
@@ -63,9 +71,10 @@ def _event_part(where: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
         events.c.occurred_at,
         events.c.occurred_at.label("recorded_at"),
         cast(null(), Date).label("follow_up_on"),
-        literal(False, Boolean).label("done"),
+        _constant(False, Boolean).label("done"),
         events.c.contact_id,
         events.c.deal_id,
+        events.c.created_by.label("by"),
     ).where(where)
 
 
@@ -80,8 +89,10 @@ def _with_records(
         contacts.c.last_name,
         organizations.c.id.label("organization_id"),
         organizations.c.name.label("organization_name"),
+        users.c.name.label("by_name"),
     ).select_from(
-        entries.outerjoin(deals, deals.c.id == entries.c.deal_id)
+        entries.join(users, users.c.id == entries.c.by)
+        .outerjoin(deals, deals.c.id == entries.c.deal_id)
         .outerjoin(contacts, contacts.c.id == entries.c.contact_id)
         .outerjoin(
             organizations, organizations.c.id == func.coalesce(deals.c.organization_id, contacts.c.organization_id)
@@ -116,6 +127,7 @@ def shape_entry(row: Any, today: date, now: datetime) -> dict[str, Any]:
         "is_overdue": is_activity and rules.is_overdue(row.follow_up_on, bool(row.done), today),
         "is_upcoming": is_activity and row.occurred_at > now,
         "editable": is_activity,
+        "by_name": row.by_name,
         "record": record,
         "organization": organization,
     }

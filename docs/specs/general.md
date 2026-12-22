@@ -16,10 +16,10 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 ### General
 
-- **GEN-1** Accountable runs on the user's own computer and is used in a browser at `http://localhost:5173`. It needs no internet connection once installed.
+- **GEN-1** A small team shares one Accountable on the web, at its onrender.com address, and each person signs in (AUTH-2). On a computer it runs at `http://localhost:5173` with `npm run dev`, which needs an internet connection for Supabase, or with `npm run dev:local`, which doesn't (AUTH-6).
 - **GEN-2** Every change is saved as it's made. It's still there after a browser refresh and after the app is restarted.
 - **GEN-3** It works in current Chrome, Edge, Firefox and Safari, in light and dark mode, at 1280 pixels wide and above. At 1280 pixels nothing scrolls sideways except the pipeline board.
-- **GEN-4** There's no sign-in. The server only accepts connections from the same computer, addressed to `localhost` or `127.0.0.1` (Decision 21).
+- **GEN-4** Everyone signs in, and every request is checked (AUTH-1). Everyone can do everything: there are no roles. On a computer the server only accepts connections addressed to `localhost` or `127.0.0.1` (Decision 21).
 - **GEN-5** Money is in US dollars, in whole dollars, and always shown with its `$` sign.
 
 ### Navigation and layout
@@ -40,13 +40,13 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 - **Decision 2. The clock.** All code gets today and now from `clock.py`, and only pytest fixes them.
 - **Decision 6. Date windows.** "Due in the next 7 days" runs from today to 7 days from today, both included. The Won and Lost columns show close dates from 29 days ago to today.
-- **Decision 19. When the server can't be reached.** A fetch that fails, or a 502, 503 or 504, or a 500 that isn't JSON from Vite's proxy, shows the banner in "States". The next request that succeeds hides it.
+- **Decision 19. When the server can't be reached.** A fetch that fails, a 502 or 504, or a 500 or 503 that isn't JSON, from Vite's proxy or Render, shows the banner in "States". The next request that succeeds hides it. The app's own 503, when it can't reach Supabase (Decision 29), is JSON and shows as an error instead.
 - **Decision 22. A page that fails while it's drawn.** An error boundary, `components/PageErrorBoundary.tsx`, wraps the page area in the app shell. It catches an error thrown while a page is drawn and shows the message in "States", and React logs the error to the console itself. "Try again" draws the page again, and a change of address clears it. Failed loads and saves never reach it: pages, forms and messages show those themselves.
 
 ## Layout
 
-- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black. At its foot, below the page links, a moon icon, the label "Dark mode" and a switch, which is Sea Green when on (NAV-4).
-- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint).
+- **Sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages, each with an icon and its name. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black.
+- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4).
 - **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide.
 
 ## Screens
@@ -54,6 +54,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Record pages.**
   - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
+  - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, the full date on hover (WHO-2).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
   - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it.
 

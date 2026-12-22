@@ -25,9 +25,9 @@ const COLUMNS: ColumnSpec<Organization>[] = [
     kind: 'text',
     value: (o) => o.name,
     cell: (o) => <TableLink to={`/organizations/${o.id}`}>{o.name}</TableLink>,
-    width: '25%',
+    width: '19%',
   },
-  { id: 'industry', header: 'Industry', kind: 'text', value: (o) => o.industry, width: '18%' },
+  { id: 'industry', header: 'Industry', kind: 'text', value: (o) => o.industry, width: '17%' },
   {
     id: 'website',
     header: 'Website',
@@ -39,18 +39,19 @@ const COLUMNS: ColumnSpec<Organization>[] = [
           {shortWebsite(o.website)}
         </a>
       ) : null,
-    width: '21%',
+    width: '12%',
   },
-  { id: 'contacts', header: 'Contacts', kind: 'number', value: (o) => o.contact_count, width: '10%' },
-  { id: 'open_deals', header: 'Open deals', kind: 'number', value: (o) => o.open_deal_count, width: '11%' },
+  { id: 'contacts', header: 'Contacts', kind: 'number', value: (o) => o.contact_count, width: '9%' },
+  { id: 'open_deals', header: 'Open deals', kind: 'number', value: (o) => o.open_deal_count, width: '10%' },
   {
     id: 'open_value',
     header: 'Open value',
     kind: 'number',
     value: (o) => o.open_value,
     cell: (o) => formatMoney(o.open_value),
-    width: '15%',
+    width: '12%',
   },
+  { id: 'added_by', header: 'Added by', kind: 'text', value: (o) => o.created_by_name, width: '12%' },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'name', desc: false }

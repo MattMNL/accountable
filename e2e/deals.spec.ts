@@ -43,6 +43,7 @@ test('add a deal, find it, sort the table, edit it and delete it', async ({ page
     '$48,500',
     '10%',
     formatDate(addDaysISO(todayISO(), 30)),
+    'Test User',
     '',
   ])
 
@@ -55,6 +56,7 @@ test('add a deal, find it, sort the table, edit it and delete it', async ({ page
     Value: 'number',
     Probability: 'number',
     'Close date': 'date',
+    'Added by': 'text',
   })
 
   // A new stage brings its usual probability; one set by hand is kept.

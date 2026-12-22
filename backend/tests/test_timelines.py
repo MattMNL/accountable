@@ -2,7 +2,9 @@ from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from tests.helpers import make_activity, make_contact, make_deal, make_org, move, ok
+from tests.helpers import as_person, make_activity, make_contact, make_deal, make_org, move, ok
+
+LEE = "44444444-5555-4666-8777-888888888888"
 
 
 def timeline(client: TestClient, kind: str, record_id: int, **params: str | int) -> dict:
@@ -144,3 +146,16 @@ def test_automatic_entries_cannot_be_edited_or_deleted(client: TestClient) -> No
 
 def test_a_missing_records_timeline_is_404(client: TestClient) -> None:
     assert client.get("/api/deals/999/timeline").status_code == 404
+
+
+def test_each_entry_names_who_logged_or_made_the_change(client: TestClient) -> None:
+    org = make_org(client)
+    contact = make_contact(client, organization_id=org["id"])
+    deal = make_deal(client, org["id"], main_contact_id=contact["id"])
+    make_activity(client, deal_id=deal["id"], occurred_at=at(1))
+    make_activity(client, deal_id=deal["id"], occurred_at=at(2), headers=as_person("Sam Reyes"))
+    ok(client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won"}, headers=as_person("Lee Park", LEE)))
+    entries = [(e["kind"], e["by_name"]) for e in timeline(client, "organizations", org["id"])["entries"]]
+    # The stage change and the status change it caused happen in the same moment.
+    assert sorted(entries[:2]) == [("stage_changed", "Lee Park"), ("status_changed", "Lee Park")]
+    assert entries[2:] == [("activity", "Sam Reyes"), ("activity", "Test User")]
