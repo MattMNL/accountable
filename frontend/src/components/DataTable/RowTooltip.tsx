@@ -13,11 +13,17 @@ export type RowTipHandlers = {
   onBlur: () => void
 }
 
-/** One Radix tooltip for all of a table's row buttons. A tooltip on every Edit and Delete
+/** The whole text of a cell too long for its two lines, or nothing when it all shows. */
+function cutText(cell: HTMLElement): string | null {
+  return cell.scrollHeight > cell.clientHeight ? cell.textContent : null
+}
+
+/** One Radix tooltip for all of a table's row buttons and cut-off text. A tooltip on every Edit and Delete
  * button would be most of the work of drawing a row, and rows are drawn on every search and
  * sort (PERF-1). A button with `data-tip` and these handlers says when it's pointed at or
  * focused, and the tooltip shows beside it: after a pause for a pointer, at once for the
- * keyboard, as Radix's own do. */
+ * keyboard, as Radix's own do. A cell's text with these handlers and no `data-tip` shows its
+ * whole text, only when some of it is cut off. */
 export function useRowTooltip(scrollRef: RefObject<HTMLElement | null>, active: boolean) {
   const [tip, setTip] = useState<Tip | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -30,7 +36,7 @@ export function useRowTooltip(scrollRef: RefObject<HTMLElement | null>, active: 
 
   const show = useCallback((target: HTMLElement, wait: boolean) => {
     window.clearTimeout(timer.current)
-    const text = target.dataset.tip
+    const text = target.dataset.tip ?? cutText(target)
     if (!text) return
     const open = () => {
       const { left, top, width, height } = target.getBoundingClientRect()

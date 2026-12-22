@@ -30,7 +30,8 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.name,
     cell: (d) => <TableLink to={`/deals/${d.id}`}>{d.name}</TableLink>,
-    width: '10%',
+    wraps: true,
+    width: '16.7%',
   },
   {
     id: 'organization',
@@ -38,7 +39,8 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.organization_name,
     cell: (d) => <TableLink to={`/organizations/${d.organization_id}`}>{d.organization_name}</TableLink>,
-    width: '11%',
+    wraps: true,
+    width: '12.3%',
   },
   {
     id: 'main_contact',
@@ -46,7 +48,8 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     kind: 'text',
     value: (d) => d.main_contact_name,
     cell: (d) => (d.main_contact_id ? <TableLink to={`/contacts/${d.main_contact_id}`}>{d.main_contact_name}</TableLink> : null),
-    width: '11%',
+    wraps: true,
+    width: '9%',
   },
   {
     id: 'stage',
@@ -55,16 +58,16 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     value: (d) => stageName(d.stage),
     sortBy: (d) => STAGE_IDS.indexOf(d.stage),
     cell: (d) => <StageLabel stage={d.stage} />,
-    width: '13%',
+    width: '11.6%',
   },
-  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '10%' },
+  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '8.7%' },
   {
     id: 'probability',
     header: 'Probability',
     kind: 'number',
     value: (d) => d.probability,
     cell: (d) => formatPercent(d.probability),
-    width: '10%',
+    width: '10.4%',
   },
   {
     id: 'close_date',
@@ -77,9 +80,9 @@ const COLUMNS: ColumnSpec<Deal>[] = [
         <DateText value={d.close_date} />
       </span>
     ),
-    width: '15%',
+    width: '13.8%',
   },
-  { id: 'added_by', header: 'Added by', kind: 'text', value: (d) => d.created_by_name, width: '12%' },
+  { id: 'added_by', header: 'Added by', kind: 'text', value: (d) => d.created_by_name, wraps: true, width: '8.7%' },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'close_date', desc: false }

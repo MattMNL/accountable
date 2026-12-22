@@ -78,6 +78,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the speed targets with the large data set, whose size the setup checks first
   - axe on every page, the sign-in screen, the dialogs, the search, the user menu, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
   - the theme: Dark on every section, Light, Dark and System each remembered after a reload and after `npm run seed`, System following an emulated change on the device, a dark page dark before the app's script runs, and each browser keeping its own choice
+  - at 1280 px, nothing scrolling sideways except the board, and no text cut off in the tables, the follow-ups and recent activity
   - the user menu by mouse and by keyboard, where it sits at 1280 px, and signing out, after which Back brings no data back
   - no errors in the console: any test fails if the browser logs one
 - **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).

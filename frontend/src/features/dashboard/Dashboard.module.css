@@ -23,18 +23,13 @@
   color: var(--ink-muted);
   margin-top: var(--space-1);
 }
-/* One line of text, cut with an ellipsis at its end, as in Mockup C. The padding, taken back by
-   the negative margin, leaves room inside the clipped box for a link's focus ring. */
+/* A long record or organization name goes onto a second line, so it can be read in full. */
 .meta {
-  min-width: 0;
-  margin: -2px -4px -4px;
-  padding: 4px;
+  margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .meta svg {
   display: inline-block;
@@ -177,7 +172,7 @@
 /* A long list scrolls inside the panel, so the panel beside it keeps its shape. The padding
    keeps the focus rings inside the scrolling box. */
 .followUps {
-  max-height: 760px;
+  max-height: 840px;
   overflow-y: auto;
   margin: -4px;
   padding: 4px;

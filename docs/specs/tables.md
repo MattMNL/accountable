@@ -46,6 +46,7 @@ These apply to the Organizations, Contacts and Deals tables.
   - A header with the title and the count.
   - A toolbar with the search box, the status filter on Contacts or the stage filter on Deals as a row of buttons with counts, and the Add button on the right.
   - The table sits in a panel with headings that stay in view.
+  - Names, organizations, job titles, emails, websites, industries and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
   - Edit and Delete are icon buttons on every row, always visible in muted ink, each with a name for screen readers and a tooltip.
 - **Forms.** New and edited records open in a dialog.
   - Labels are always visible, and required fields are marked "Required".

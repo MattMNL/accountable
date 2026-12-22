@@ -140,6 +140,36 @@ describe('DataTable', () => {
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
   })
 
+  it('gives the whole text in a tooltip only when some of it is cut off, by keyboard and by pointer', async () => {
+    const columns: ColumnSpec<Contact>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        kind: 'text',
+        value: (c) => c.name,
+        cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
+        wraps: true,
+      },
+      { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, wraps: true },
+    ]
+    // jsdom lays nothing out: Grace's texts are taller than their boxes, and the others fit.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return /grace/i.test(this.textContent ?? '') ? 900 : 600
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<PlainTable rows={CONTACTS} columns={columns} />)
+
+    screen.getByRole('link', { name: 'Aisha Rahman' }).focus()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    screen.getByRole('link', { name: 'Grace Liu' }).focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Grace Liu')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+
+    await user.hover(screen.getByText('grace@halcyon.example'))
+    expect(await screen.findByRole('tooltip', {}, { timeout: 2000 })).toHaveTextContent('grace@halcyon.example')
+  })
+
   it("hides a row button's tooltip with Escape, and when the table scrolls", async () => {
     const user = userEvent.setup()
     renderWithProviders(<Table />)

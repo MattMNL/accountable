@@ -24,6 +24,33 @@ function sidewaysScrollers(page: Page) {
   })
 }
 
+/** The table headings whose words or sort icon reach outside their cell's padding, on either side. */
+function crampedHeadings(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main th:has(button)')]
+      .filter((cell) => {
+        const range = document.createRange()
+        range.selectNodeContents(cell.querySelector('button')!)
+        const content = range.getBoundingClientRect()
+        const box = cell.getBoundingClientRect()
+        const { paddingLeft, paddingRight } = getComputedStyle(cell)
+        return content.left < box.left + parseFloat(paddingLeft) - 1 || content.right > box.right - parseFloat(paddingRight) + 1
+      })
+      .map((cell) => cell.innerText),
+  )
+}
+
+/** The text in the page's tables, follow-ups and recent activity that's cut off, sideways or
+ * after its last line. */
+function cutOffText(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main :is(td, td > div, li p)')]
+      .filter((el) => !el.closest('[aria-hidden="true"]') && getComputedStyle(el).display !== 'inline')
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+      .map((el) => el.innerText),
+  )
+}
+
 test.describe('at 1280 px wide', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -53,6 +80,38 @@ test.describe('at 1280 px wide', () => {
     const board = page.locator(':has(> section[data-stage])')
     await expect(board.locator(':scope > section[data-stage]')).toHaveCount(6)
     expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  })
+
+  test("the sample data's names and details can be read in full in the tables and on the dashboard", async ({ page }) => {
+    // Tall enough for the tables to draw every row.
+    await page.setViewportSize({ width: 1280, height: 4200 })
+    for (const path of ['/deals', '/contacts', '/organizations']) {
+      await page.goto(path)
+      await expect(page.locator('tbody a').first()).toBeVisible()
+      expect(await cutOffText(page), `text cut off on ${path}`).toEqual([])
+      expect(await crampedHeadings(page), `headings without room on ${path}`).toEqual([])
+      const heights = await page.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
+      expect(new Set(heights), `row heights on ${path}`).toEqual(new Set([44]))
+    }
+    await page.goto('/')
+    await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toBeVisible()
+    await expect(page.locator('[data-follow-up]').first()).toBeVisible()
+    expect(await cutOffText(page), 'text cut off on the dashboard').toEqual([])
+  })
+
+  test('a name too long for two lines shows in full in a tooltip when its link has the focus', async ({ page, request }) => {
+    const name = 'Northern European Industrial Refrigeration and Cold Storage Holdings, Rotterdam Regional Procurement Office'
+    const made = await request.post('/api/organizations', { data: { name } })
+    expect(made.ok()).toBe(true)
+    const { id } = (await made.json()) as Organization
+    try {
+      await page.goto('/organizations')
+      await page.getByRole('searchbox', { name: 'Search organizations' }).fill('Refrigeration')
+      await page.getByRole('link', { name }).focus()
+      await expect(page.getByRole('tooltip')).toHaveText(name)
+    } finally {
+      await request.delete(`/api/organizations/${id}`)
+    }
   })
 
   test("the user menu sits at the top bar's right, lined up with the page, and opens inside the window", async ({ page }) => {

@@ -45,7 +45,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
      - the four figures (DASH-1) in a row, in Sea Mist with their labels in `--ink-on-dark-muted`; "Up 14%" is in Sea Green with an arrow
      - a faint rule, then revenue won: its title, headline figure, summary and "Show as table" on the left (240 px), and the line chart on the right, a Sea Green line with a 14% wash
   3. Follow-ups (7 columns) beside Open pipeline by stage (5 columns).
-     - Each follow-up has a date block (on the Raspberry tint when overdue, the Sea Green tint when due today and the page colour otherwise), its description, its type, record and organization, an Overdue or Today pill and a "Mark done" button. A long list scrolls inside its panel.
+     - Each follow-up has a date block (on the Raspberry tint when overdue, the Sea Green tint when due today and the page colour otherwise), its description, its type, record and organization, which wrap when they're long, an Overdue or Today pill and a "Mark done" button. A long list scrolls inside its panel.
      - Open pipeline by stage has a bullet bar for each stage: the value in the stage's colour on a page-coloured track, with a thin Midnight bar inside it for the expected revenue, and a legend for the two. Each row also shows the stage's name, count, value and expected revenue. A footer gives the number of late deals and links to the pipeline.
   4. Deals won (bar chart, 5 columns, bars in `--primary-text`) beside the funnel (7 columns: centred bars in the stage colours, joined by bands that say what share carried on, with the stage on the left and the value on the right).
   5. Recent activity across all 12 columns, in two columns of five. Stage changes show the stages' markers.

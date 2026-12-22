@@ -36,6 +36,8 @@ export type ColumnSpec<TRow extends RowData> = {
   cell?: (row: TRow) => ReactNode
   /** Text columns are searched unless this says otherwise. */
   searchable?: boolean
+  /** Long text goes onto a second line, and a tooltip gives the rest of what two lines can't hold. */
+  wraps?: boolean
   /** A width such as "20%". */
   width?: string
 }

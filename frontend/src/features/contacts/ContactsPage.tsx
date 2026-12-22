@@ -29,7 +29,8 @@ const COLUMNS: ColumnSpec<Contact>[] = [
     kind: 'text',
     value: (c) => c.name,
     cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
-    width: '15%',
+    wraps: true,
+    width: '12.5%',
   },
   {
     id: 'organization',
@@ -37,11 +38,12 @@ const COLUMNS: ColumnSpec<Contact>[] = [
     kind: 'text',
     value: (c) => c.organization_name,
     cell: (c) => (c.organization_id ? <TableLink to={`/organizations/${c.organization_id}`}>{c.organization_name}</TableLink> : null),
+    wraps: true,
     width: '13%',
   },
-  { id: 'job_title', header: 'Job title', kind: 'text', value: (c) => c.job_title, width: '12%' },
-  { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, width: '16%' },
-  { id: 'phone', header: 'Phone', kind: 'text', value: (c) => c.phone, width: '12%' },
+  { id: 'job_title', header: 'Job title', kind: 'text', value: (c) => c.job_title, wraps: true, width: '14.3%' },
+  { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, wraps: true, width: '19.5%' },
+  { id: 'phone', header: 'Phone', kind: 'text', value: (c) => c.phone, width: '10.5%' },
   {
     id: 'status',
     header: 'Status',
@@ -49,9 +51,9 @@ const COLUMNS: ColumnSpec<Contact>[] = [
     value: (c) => STATUSES.find((s) => s.id === c.status)?.name,
     sortBy: (c) => STATUS_ORDER.indexOf(c.status),
     cell: (c) => <StatusPill status={c.status} />,
-    width: '11%',
+    width: '10%',
   },
-  { id: 'added_by', header: 'Added by', kind: 'text', value: (c) => c.created_by_name, width: '12%' },
+  { id: 'added_by', header: 'Added by', kind: 'text', value: (c) => c.created_by_name, wraps: true, width: '10.7%' },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'name', desc: false }

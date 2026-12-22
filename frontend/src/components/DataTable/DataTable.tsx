@@ -164,7 +164,7 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
         </table>
         {shown.length === 0 ? <EmptyState message={noMatch(noun, search, total, rows.length)} /> : null}
       </div>
-      {hasActions ? tips.tooltip : null}
+      {tips.tooltip}
       <p className={styles.count} aria-live="polite">
         {showingLine(shown.length, total, noun)}
       </p>
@@ -188,7 +188,13 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
     <tr aria-rowindex={rowIndex}>
       {columns.map((spec) => (
         <td key={spec.id} className={cx(spec.kind === 'number' && styles.num)}>
-          {spec.cell ? spec.cell(record) : (spec.value(record) ?? '')}
+          {spec.wraps ? (
+            <div className={styles.text} {...tipHandlers}>
+              {cellContent(spec, record)}
+            </div>
+          ) : (
+            cellContent(spec, record)
+          )}
         </td>
       ))}
       {onEdit || onDelete ? (
@@ -224,6 +230,10 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
     </tr>
   )
 }) as <TRow extends RowData>(props: RowProps<TRow>) => ReactNode
+
+function cellContent<TRow extends RowData>(spec: ColumnSpec<TRow>, record: TRow): ReactNode {
+  return spec.cell ? spec.cell(record) : (spec.value(record) ?? '')
+}
 
 /** The height of the rows above and below those in view, which aren't drawn. */
 function spacing(items: VirtualItem[], totalSize: number): { before: number; after: number } {
