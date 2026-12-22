@@ -29,3 +29,4 @@ The plan settles the breakpoints and the tablet layout.
    - a short checklist done by hand on a real phone, and on a tablet if there's one to hand
 2. The app meets WCAG 2.2 at level AA at every width, in light and dark mode. The axe checks enforce what can be tested automatically, and the rest is checked by hand.
 3. All content and functionality is accessible, readable and usable on any device and screen width, from 320 px up, in portrait and landscape. Nothing depends on hovering or dragging, including changing a card's place within its stage.
+4. Screenshots of the dashboard and the pipeline in both light and dark mode for mobile and tablet are saved in docs/changes/responsive-design/.
