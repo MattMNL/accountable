@@ -5,7 +5,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Rules in detail
 
 - **Detail 20. What searches match.**
-  - A table's search matches any text column the table shows.
+  - A table's search matches any text column the table shows. A website is found with or without its "www.", which the table doesn't show (ORG-1).
   - The top bar's search matches the names of organizations, contacts and deals, and contacts' emails. It opens with Ctrl+K, or ⌘K on a Mac, and shows up to 5 results of each kind.
 
 ## Requirements

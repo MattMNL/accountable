@@ -24,6 +24,8 @@ type Value = string | number | null | undefined
 /** What a column holds once empty values are taken out. */
 type CellValue = string | number | undefined
 
+type SortKey = string | number
+
 export type ColumnSpec<TRow extends RowData> = {
   id: string
   header: string
@@ -31,7 +33,7 @@ export type ColumnSpec<TRow extends RowData> = {
   /** The value the column sorts and searches by. */
   value: (row: TRow) => Value
   /** Sorts by this instead of the value, such as a stage's place in the order. */
-  sortBy?: (row: TRow) => number
+  sortBy?: (row: TRow) => SortKey
   /** What the cell shows, if not the value as text. */
   cell?: (row: TRow) => ReactNode
   /** Text columns are searched unless this says otherwise. */
@@ -106,8 +108,12 @@ export function toColumnDefs<TRow extends RowData>(specs: readonly ColumnSpec<TR
   }))
 }
 
-function byOrder<TRow extends RowData>(order: (row: TRow) => number): SortFn<Features, TRow> {
-  return (rowA, rowB) => order(rowA.original) - order(rowB.original)
+function byOrder<TRow extends RowData>(order: (row: TRow) => SortKey): SortFn<Features, TRow> {
+  return (rowA, rowB) => {
+    const a = order(rowA.original)
+    const b = order(rowB.original)
+    return typeof a === 'number' && typeof b === 'number' ? a - b : compareText(String(a), String(b))
+  }
 }
 
 /** Table options shared by every table. */

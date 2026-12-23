@@ -54,7 +54,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 ## Screens
 
 - **Record pages.**
-  - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge, with a dot between them, or only space on an upright phone, where they wrap) and the Edit and Delete buttons.
+  - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons. A dot separates the facts, except before a status badge or a stage, which have a shape or a marker of their own. On an upright phone, where the facts wrap, only space separates them.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
   - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, which opens the full date (WHO-2, "Full dates" in [accessibility.md](accessibility.md)).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).

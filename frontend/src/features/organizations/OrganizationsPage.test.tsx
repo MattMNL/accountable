@@ -55,17 +55,33 @@ describe('OrganizationsPage', () => {
     expect(screen.getByText('2 organizations')).toBeInTheDocument()
     expect(names()).toEqual(['Atlas Freight', 'Halcyon Bank'])
     expect(screen.getByRole('link', { name: 'Halcyon Bank' })).toHaveAttribute('href', '/organizations/1')
-    expect(screen.getByRole('link', { name: 'www.halcyonbank.example' })).toHaveAttribute('href', 'https://www.halcyonbank.example/')
+    expect(screen.getByRole('link', { name: 'halcyonbank.example' })).toHaveAttribute('href', 'https://www.halcyonbank.example/')
     expect(within(screen.getByRole('row', { name: /Halcyon Bank/ })).getByText('$48,500')).toBeInTheDocument()
   })
 
-  it('finds organizations by their website', async () => {
+  it('finds organizations by their website, with or without its "www."', async () => {
     serveOrganizations()
     const user = userEvent.setup()
     renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
     await screen.findByRole('table', { name: 'Organizations' })
-    await user.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'halcyonbank')
+    const search = screen.getByRole('searchbox', { name: 'Search organizations' })
+    await user.type(search, 'halcyonbank.ex')
     expect(names()).toEqual(['Halcyon Bank'])
+    await user.clear(search)
+    await user.type(search, 'www.halcyonbank')
+    expect(names()).toEqual(['Halcyon Bank'])
+  })
+
+  it('sorts by the website as it is shown, without its "www.", and those with none last', async () => {
+    serveOrganizations([...ORGANIZATIONS, makeOrganization({ id: 3, name: 'Tidewater', website: 'https://tidewater.example' })])
+    const user = userEvent.setup()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    await screen.findByRole('table', { name: 'Organizations' })
+    const heading = within(screen.getByRole('columnheader', { name: /Website/ })).getByRole('button')
+    await user.click(heading)
+    expect(names()).toEqual(['Halcyon Bank', 'Tidewater', 'Atlas Freight'])
+    await user.click(heading)
+    expect(names()).toEqual(['Tidewater', 'Halcyon Bank', 'Atlas Freight'])
   })
 
   it('opens the form to add an organization, or to edit one from its row', async () => {

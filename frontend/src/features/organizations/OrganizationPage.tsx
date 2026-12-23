@@ -16,7 +16,7 @@ import { LatePill, StatusPill } from '../../components/Pill'
 import { RecordNotFound } from '../../components/RecordNotFound'
 import { SkeletonLines } from '../../components/Skeleton'
 import { StageLabel } from '../../components/StageMarker'
-import { shortWebsite } from '../../lib/paths'
+import { WebsiteLink } from '../../components/WebsiteLink'
 import { useRecordId } from '../../lib/useRecordId'
 import { Timeline } from '../activities/Timeline'
 import { ContactForm } from '../contacts/ContactForm'
@@ -64,11 +64,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
         facts={
           <span className={layout.facts}>
             <span>{organization.industry ?? 'No industry'}</span>
-            {organization.website ? (
-              <a className={layout.dot} href={organization.website} target="_blank" rel="noreferrer">
-                {shortWebsite(organization.website)}
-              </a>
-            ) : null}
+            {organization.website ? <WebsiteLink url={organization.website} className={layout.dot} /> : null}
           </span>
         }
         actions={
@@ -87,15 +83,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
           <Panel title="Details">
             <dl className={layout.details}>
               <dt>Website</dt>
-              <dd>
-                {organization.website ? (
-                  <a href={organization.website} target="_blank" rel="noreferrer">
-                    {shortWebsite(organization.website)}
-                  </a>
-                ) : (
-                  <span className={layout.none}>None</span>
-                )}
-              </dd>
+              <dd>{organization.website ? <WebsiteLink url={organization.website} /> : <span className={layout.none}>None</span>}</dd>
               <dt>Industry</dt>
               <dd>{organization.industry ?? <span className={layout.none}>None</span>}</dd>
               <dt>Open deals</dt>

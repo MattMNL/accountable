@@ -11,8 +11,9 @@ import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
 import { SearchBox } from '../../components/SearchBox'
 import { SkeletonRows } from '../../components/Skeleton'
+import { WebsiteLink } from '../../components/WebsiteLink'
 import { formatCount, formatMoney, noun } from '../../lib/format'
-import { shortWebsite } from '../../lib/paths'
+import { shortWebsite, websiteAddress } from '../../lib/paths'
 import type { ColumnSpec, SortState } from '../../lib/table'
 import { useTableParams } from '../../lib/useTableParams'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
@@ -34,13 +35,10 @@ const COLUMNS: ColumnSpec<Organization>[] = [
     id: 'website',
     header: 'Website',
     kind: 'text',
-    value: (o) => (o.website ? shortWebsite(o.website) : null),
-    cell: (o) =>
-      o.website ? (
-        <a href={o.website} target="_blank" rel="noreferrer">
-          {shortWebsite(o.website)}
-        </a>
-      ) : null,
+    // Searched with its "www.", which people may type, and sorted by what the cell shows.
+    value: (o) => (o.website ? websiteAddress(o.website) : null),
+    sortBy: (o) => shortWebsite(o.website ?? ''),
+    cell: (o) => (o.website ? <WebsiteLink url={o.website} /> : null),
     wraps: true,
     width: '18.2%',
   },

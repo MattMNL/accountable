@@ -72,7 +72,7 @@ describe('OrganizationPage', () => {
     expect(detail('Added by')).toHaveTextContent(/^Sample data/)
     expect(detail('Last changed by')).toHaveTextContent(/^Dana Ortiz/)
     expect(screen.getByRole('link', { name: 'Back to Organizations' })).toHaveAttribute('href', '/organizations')
-    expect(within(detail('Website')).getByRole('link', { name: 'www.halcyonbank.example' })).toHaveAttribute(
+    expect(within(detail('Website')).getByRole('link', { name: 'halcyonbank.example' })).toHaveAttribute(
       'href',
       'https://www.halcyonbank.example',
     )

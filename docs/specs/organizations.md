@@ -10,7 +10,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 - **ORG-1** An organization has:
   - a name: required, at most 120 characters, and not the same as another organization's, ignoring capitals
-  - a website: optional, a web address
+  - a website: optional, a web address. It's shown without "https://" and "www.", and a long one goes onto a second line after a dot where it can
   - an industry: optional, from the list
   - notes: optional, at most 5,000 characters
 - **ORG-2** The table shows Name, Industry, Website, Contacts (a count), Open deals (a count), Open value and Added by (WHO-2). It's sorted by name at first.
