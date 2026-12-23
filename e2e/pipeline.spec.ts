@@ -18,6 +18,7 @@ import {
   test,
   toast,
 } from './support/fixtures'
+import { SCREENS } from './support/screens'
 import { rows, table } from './support/tables'
 
 type Request = Parameters<typeof getJson>[0]
@@ -427,6 +428,36 @@ test.describe('when saving a move fails', () => {
     await expect(figure(page, 'Expected revenue')).toHaveText(formatMoney(pipeline.totals.expected))
     expect((await getJson<Deal>(request, `/api/deals/${deal.id}`)).stage).toBe('new')
   })
+
+  for (const size of ['a computer', 'a tablet', 'a phone', 'a turned phone'] as const) {
+    test(`on ${size}, only the error shows, and closing it over an open form keeps the form`, async ({ page, request }) => {
+      const deal = cards(await board(request), 'new')[0]!
+      await page.setViewportSize(size === 'a computer' ? { width: 1280, height: 800 } : SCREENS[size])
+      await page.route('**/api/deals/*/move', (route) =>
+        route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'Something went wrong.' }) }),
+      )
+      await page.goto('/pipeline')
+      await card(page, deal.id)
+        .getByRole('button', { name: `Actions for ${deal.name}` })
+        .click()
+      await page.getByRole('menuitem', { name: 'Qualified' }).click()
+      const error = page.locator('[data-tone]', { hasText: `Couldn't move ${deal.name}. It's back where it was.` })
+      await expect(error).toBeVisible()
+      await expect(page.locator('[data-tone]')).toHaveCount(1)
+
+      await page
+        .getByRole('button', { name: /^Add deal/ })
+        .first()
+        .click()
+      const name = page.getByRole('dialog', { name: 'Add deal' }).getByLabel('Name')
+      await name.fill('Harbour expansion')
+      // By its place on the screen, as a hand presses it: whatever is on top there takes the press.
+      const dismiss = (await error.locator('button').boundingBox())!
+      await page.mouse.click(dismiss.x + dismiss.width / 2, dismiss.y + dismiss.height / 2)
+      await expect(error).toHaveCount(0)
+      await expect(name).toHaveValue('Harbour expansion')
+    })
+  }
 })
 
 test('a deal added in a column starts at that stage, at the top', async ({ page, request }) => {

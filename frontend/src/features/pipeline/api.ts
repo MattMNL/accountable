@@ -33,20 +33,24 @@ export function useBoardData(): Pipeline | undefined {
 
 const MOVING = ['move-deal']
 
-type Sent = { deal: Deal; body: MoveBody; before: Pipeline }
+type Sent = { deal: Deal; body: MoveBody; before: Pipeline; saved?: string }
 
-export type MoveDeal = (dealId: number, to: Place) => Moved | null | Promise<Moved | null>
+export type MoveDeal = (dealId: number, to: Place, saved?: string) => Moved | null | Promise<Moved | null>
 
 /** Moves a card. The board and its totals change at once, before the server answers (PIPE-6):
  * in the same moment as the drop, unless the board is still loading, which is stopped first.
- * If saving fails, the board goes back to how it was and a message says so. Either way the
- * board then loads the server's own figures, once no other move is still being saved. */
+ * `saved` is a message to show once it's saved. If saving fails, the board goes back to how it
+ * was and a message says so instead. Either way the board then loads the server's own figures,
+ * once no other move is still being saved. */
 export function useMoveDeal(): MoveDeal {
   const client = useQueryClient()
   const toast = useToast()
   const { mutate } = useMutation({
     mutationKey: MOVING,
     mutationFn: ({ deal, body }: Sent) => api.post<MoveResult>(`${apiPath('deal', deal.id)}/move`, body),
+    onSuccess: (_result, { saved }) => {
+      if (saved) toast(saved)
+    },
     onError: (_error, { deal, before }) => {
       client.setQueryData(keys.pipeline(), before)
       toast(`Couldn't move ${deal.name}. It's back where it was.`, 'error')
@@ -58,13 +62,13 @@ export function useMoveDeal(): MoveDeal {
   })
 
   return useCallback<MoveDeal>(
-    (dealId, to) => {
+    (dealId, to, saved) => {
       const apply = () => {
         const before = client.getQueryData<Pipeline>(keys.pipeline())
         const moved = before ? moveCard(before, dealId, to, todayISO()) : null
         if (!before || !moved) return null
         client.setQueryData(keys.pipeline(), moved.board)
-        mutate({ deal: moved.deal, body: moved.body, before })
+        mutate({ deal: moved.deal, body: moved.body, before, saved })
         return moved
       }
       // A board still loading would overwrite the move, so stop it first.

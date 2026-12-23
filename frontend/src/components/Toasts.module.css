@@ -13,6 +13,11 @@
   list-style: none;
   outline: none;
 }
+/* Out of the way of a control with the focus that they'd cover (useClearOfFocus) */
+.viewport[data-side='top'] {
+  top: var(--space-6);
+  bottom: auto;
+}
 
 .toast {
   display: flex;
@@ -65,14 +70,22 @@
   }
 }
 
-/* Across the phone's screen, just above the tab bar */
+/* Across the phone's screen, just above the tab bar. Several scroll, so that there's always
+ * room for a control beside them, and the padding is for their shadows. */
 @media (width < 768px), (width < 1280px) and (height < 500px) {
   .viewport {
-    right: var(--margin-right);
-    bottom: calc(var(--tab-bar-height) + var(--space-2));
-    left: var(--margin-left);
+    right: calc(var(--margin-right) - var(--space-2));
+    bottom: var(--tab-bar-height);
+    left: calc(var(--margin-left) - var(--space-2));
     width: auto;
     max-width: none;
+    max-height: 30dvh;
+    padding: var(--space-2);
+    overflow-y: auto;
+    pointer-events: none;
+  }
+  .viewport[data-side='top'] {
+    top: var(--safe-top);
   }
 }
 

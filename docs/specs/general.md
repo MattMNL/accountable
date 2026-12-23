@@ -60,7 +60,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
   - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it, or ⌘+Enter on a Mac, and a hint says so on a computer.
   - On a tablet, Details and the linked records sit side by side, with the timeline under them across the full width.
-  - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form, a deal's stage control, Details, the linked records and the timeline.
+  - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form without adding to the browser's history, a deal's stage control, Details, the linked records and the timeline.
 
 ## States
 
@@ -68,5 +68,6 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Empty:** "No deals yet." with the Add button. "No contacts match "smith"." A timeline: "Nothing logged yet." A chart with no data shows its zero line and says so.
 - **Saved:** a short message in the bottom right corner, or across the screen just above the tab bar on a phone, with a tick, such as "Contact added" or "Deal deleted", which screen readers also announce. It goes after 5 seconds.
 - **Failed:** a change that couldn't be saved, such as a pipeline move, shows its message in the same place as an error, with an alert icon. Screen readers announce it at once, and it stays until it's closed with its Dismiss button. A newer message never pushes an error out, and the same error again takes the earlier one's place.
+- **Where messages go:** they lie over the page and over an open form, and Dismiss closes one without closing the form. An open menu lies over them. If they'd cover the control with the keyboard's focus, they move to the top of the screen, or back to the bottom (A11Y-2). On a phone they take up at most 30% of the height, and more than fit scroll, with the newest in view.
 - **Can't reach the server:** on a computer that runs it itself, a banner reads "Accountable has stopped running. Start it again the way you started it before, then refresh this page." It names no command, because `npm run dev` and `npm run dev:local` use different data. On the web it reads "Accountable can't be reached right now. Wait a minute, then refresh this page." (Decision 19)
 - **A page that fails while it's drawn:** the page area shows "This page couldn't be shown" and "Something went wrong while showing it. Try again, or go to another page.", with a "Try again" button and a link to the dashboard. The navigation and the search keep working, and going to another page clears it (Decision 22).

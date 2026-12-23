@@ -351,6 +351,12 @@
 .activeRow .funnelBar {
   filter: brightness(0.94);
 }
+/* Safari on an iPhone sends a tap's mouse events to anything with this cursor (useActiveRow). */
+@media (hover: none) {
+  .row {
+    cursor: pointer;
+  }
+}
 .panelFoot {
   display: flex;
   align-items: center;

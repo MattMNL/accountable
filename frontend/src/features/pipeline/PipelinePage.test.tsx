@@ -151,6 +151,7 @@ describe('PipelinePage', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Won' }))
     const message = await screen.findByText("Couldn't move Northwind renewal. It's back where it was.")
     expect(message.closest('[data-tone]')).toHaveAttribute('data-tone', 'error')
+    expect(screen.queryByText(/^Moved /)).toBeNull()
     expect(cardNames('Proposal')).toEqual(['Northwind renewal'])
     expect(cardNames('Won')).toEqual([])
   })

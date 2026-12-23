@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import buttonStyles from '../../components/Button.module.css'
@@ -16,11 +16,19 @@ import { ACTIVITY_FIELDS, activitySchema, newActivityDefaults, type ActivityInpu
 
 const FORM_ID = 'log-activity'
 
+/** Goes to the form in place of the page's entry in the browser's history, not with one of its
+ * own, so that one press on Back still leaves the record (NAV-3). */
+function goToForm(event: MouseEvent) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  window.location.replace(`#${FORM_ID}`)
+}
+
 /** Goes to the "Log activity" form, for the top of a contact's or deal's page on a phone, where
  * the form is below the other panels. */
 export function LogActivityLink() {
   return (
-    <a href={`#${FORM_ID}`} className={cx(buttonStyles.button, buttonStyles.secondary, layout.logLink)}>
+    <a href={`#${FORM_ID}`} onClick={goToForm} className={cx(buttonStyles.button, buttonStyles.secondary, layout.logLink)}>
       Log activity
     </a>
   )

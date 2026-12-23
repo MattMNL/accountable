@@ -3,7 +3,7 @@
 
 import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Pipeline } from './support/api'
-import { cardIds, cardLink, expect, reseed, SIGNED_OUT, test, toast } from './support/fixtures'
+import { card, cardIds, cardLink, expect, reseed, SIGNED_OUT, test, toast } from './support/fixtures'
 import { SCREENS, touchScreen } from './support/screens'
 import { TEST_USER } from './support/servers'
 import { countLine } from './support/tables'
@@ -159,7 +159,9 @@ test("change a card's stage and its place, and find both after a refresh", async
 
 test('log a call from the link at the top of the page, open its full date, and mark a follow-up done', async ({ page, request }) => {
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
-  await page.goto(`/contacts/${contact.id}`)
+  await page.goto('/contacts')
+  await page.getByRole('searchbox', { name: 'Search contacts' }).fill(contact.name)
+  await page.getByRole('link', { name: contact.name, exact: true }).tap()
   await page.getByRole('link', { name: 'Log activity' }).tap()
   const form = page.getByRole('form', { name: 'Log activity' })
   await expect(form.getByLabel(/^Description/)).toBeInViewport()
@@ -177,6 +179,11 @@ test('log a call from the link at the top of the page, open its full date, and m
   await entry.getByText('Called about the renewal').tap()
   await expect(page.getByRole('tooltip')).toHaveCount(0)
 
+  // The link to the form adds nothing to the history, so one press on Back leaves the contact (NAV-3).
+  await expect(page).toHaveURL(/#log-activity$/)
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
+
   await tab(page, 'Dashboard').tap()
   const followUp = page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').first()
   await followUp.getByRole('button', { name: 'Mark done' }).tap()
@@ -184,9 +191,78 @@ test('log a call from the link at the top of the page, open its full date, and m
   await expect(followUp).toContainText('Done')
 })
 
+test('a tap on a row of a dashboard chart shows its figures, and a tap elsewhere closes them', async ({ page }) => {
+  await page.goto('/')
+  const funnel = page.getByRole('group', { name: /^Funnel of value reaching each stage/ })
+  const figures = funnel.getByText(/^(New|Qualified|Proposal): \$[\d,]+ from \d+ deals?$/)
+  await funnel.getByText('Qualified', { exact: true }).tap()
+  await expect(figures).toHaveText(/^Qualified: /)
+  await funnel.getByText('Proposal', { exact: true }).tap()
+  await expect(figures).toHaveText(/^Proposal: /)
+  await page.getByRole('heading', { name: /^Funnel, / }).tap()
+  await expect(figures).toHaveCount(0)
+})
+
+for (const size of ['a phone', 'a turned phone'] as const) {
+  test.describe(`with errors showing on ${size}`, () => {
+    test.use({ ...touchScreen(size), allowedConsoleErrors: /status of 500/ })
+
+    test('no control with the keyboard’s focus is under them, and the newest is whole', async ({ page, request }) => {
+      const deals = (await getJson<Pipeline>(request, '/api/pipeline')).columns.find((column) => column.stage === 'proposal')!.deals
+      await page.route('**/api/deals/*/move', (route) =>
+        route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'Something went wrong.' }) }),
+      )
+      await page.goto('/pipeline?stage=proposal')
+      const messages = page.locator('[data-tone]')
+      // A card's menu opens over the errors that are already there, so each item can be tapped.
+      for (const [index, deal] of deals.slice(0, 4).entries()) {
+        await card(page, deal.id)
+          .getByRole('button', { name: `Actions for ${deal.name}` })
+          .tap()
+        await page.getByRole('menuitem', { name: 'Won', exact: true }).tap()
+        await expect(messages).toHaveCount(index + 1)
+      }
+      await expect(messages.last()).toBeInViewport({ ratio: 1 })
+      const list = (await page.locator('[data-side]').boundingBox())!
+      expect(list.height).toBeLessThan(SCREENS[size].height / 3)
+
+      const seen = new Set<string>()
+      for (let press = 0; press < 40; press++) {
+        await page.keyboard.press(press < 30 ? 'Tab' : 'Shift+Tab')
+        // The messages' side is settled a frame after the focus moves.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+        const { name, covered } = await page.evaluate(() => {
+          const control = document.activeElement!
+          const box = control.getBoundingClientRect()
+          const bar = document.querySelector('[data-side]')!
+          const all = bar.getBoundingClientRect()
+          const inPage = document.querySelector('main')!.contains(control)
+          const covered =
+            inPage &&
+            [...bar.children].some((message) => {
+              const m = message.getBoundingClientRect()
+              const top = Math.max(m.top, all.top)
+              const bottom = Math.min(m.bottom, all.bottom)
+              return top < bottom && box.left < m.right && m.left < box.right && box.top < bottom && top < box.bottom
+            })
+          return { name: control.getAttribute('aria-label') ?? control.textContent ?? '', covered }
+        })
+        expect(covered, `"${name}" has the focus under a message`).toBe(false)
+        seen.add(name)
+      }
+      expect(seen.size).toBeGreaterThan(15)
+    })
+  })
+}
+
 test('turning the phone keeps an open form and what is typed in it, and the page behind it', async ({ page }) => {
-  await page.goto('/deals?stage=open&sort=value&dir=desc')
+  await page.goto('/deals?filter=open&sort=-value')
   const address = page.url()
+  const list = async () => [await countLine(page).textContent(), ...(await cardNames(page, 'Deals').allTextContents()).slice(0, 3)]
+  await expect(page.getByLabel('Stage')).toHaveValue('open')
+  await expect(countLine(page)).toBeVisible()
+  const before = await list()
+  expect(before[0]).not.toMatch(/^Showing (\d+) of \1 /)
   await page.getByRole('button', { name: 'Add deal' }).tap()
   const form = page.getByRole('dialog', { name: 'Add deal' })
   await form.getByLabel(/^Name/).fill('Harbour expansion')
@@ -198,5 +274,8 @@ test('turning the phone keeps an open form and what is typed in it, and the page
     // The buttons stay in view.
     await expect(form.getByRole('button', { name: 'Add deal' })).toBeInViewport({ ratio: 1 })
   }
+  await form.getByRole('button', { name: 'Cancel' }).tap()
   expect(page.url()).toBe(address)
+  await expect(page.getByLabel('Stage')).toHaveValue('open')
+  await expect.poll(list).toEqual(before)
 })

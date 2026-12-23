@@ -1,7 +1,8 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { Toast } from 'radix-ui'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
+import { useClearOfFocus } from '../lib/useClearOfFocus'
 import styles from './Toasts.module.css'
 
 type Tone = 'success' | 'error'
@@ -35,6 +36,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [])
   const remove = useCallback((id: number) => setItems((current) => current.filter((item) => item.id !== id)), [])
   const value = useMemo(() => show, [show])
+  const viewportRef = useRef<HTMLOListElement>(null)
+  const side = useClearOfFocus(viewportRef, items.length)
+
+  // The newest is last, and in view when there are more than fit.
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (viewport) viewport.scrollTop = viewport.scrollHeight
+  }, [items])
 
   return (
     <ToastContext value={value}>
@@ -45,6 +54,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             className={cx(styles.toast, styles[item.tone])}
             data-tone={item.tone}
+            // Radix turns off the pointer for what's under a dialog, but a message is over it.
+            style={{ pointerEvents: 'auto' }}
             type={item.tone === 'error' ? 'foreground' : 'background'}
             duration={item.tone === 'error' ? Infinity : 5000}
             onOpenChange={(open) => {
@@ -62,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </Toast.Close>
           </Toast.Root>
         ))}
-        <Toast.Viewport className={styles.viewport} />
+        <Toast.Viewport ref={viewportRef} className={styles.viewport} data-side={side} />
       </Toast.Provider>
     </ToastContext>
   )

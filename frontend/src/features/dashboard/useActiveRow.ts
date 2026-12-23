@@ -39,7 +39,7 @@ export function useActiveRow(count: number) {
       if (!focused) setActive(null)
     },
   }
-  // Safari on an iPhone sends a tap's mouse events only to something that takes a click.
-  const rowProps = (index: number) => ({ onMouseEnter: () => setActive(index), onClick: () => setActive(index) })
+  // A tap sends this too. The rows' cursor says to Safari on an iPhone that they take one.
+  const rowProps = (index: number) => ({ onMouseEnter: () => setActive(index) })
   return { active, chartProps, rowProps }
 }

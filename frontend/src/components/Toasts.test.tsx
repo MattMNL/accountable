@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../test/render'
+import { Dialog } from './Dialog'
 import { useToast } from './Toasts'
 
 function Saver() {
@@ -88,6 +89,27 @@ describe('the toasts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     act(() => vi.advanceTimersByTime(1_000))
     expect(shown()).toEqual([])
+  })
+
+  it('close with Dismiss while a dialog is open over the page, and leave the dialog as it was', async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    const page = (isOpen: boolean) => (
+      <>
+        <Saver />
+        <Dialog open={isOpen} onOpenChange={onOpenChange} title="Add deal">
+          <input aria-label="Name" />
+        </Dialog>
+      </>
+    )
+    const { rerender } = renderWithProviders(page(false))
+    await user.click(screen.getByRole('button', { name: 'Fail' }))
+    rerender(page(true))
+    await user.type(screen.getByLabelText('Name'), 'Harbour expansion')
+    await user.click(screen.getByRole('button', { name: 'Dismiss', hidden: true }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Dismiss', hidden: true })).toBeNull())
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Name')).toHaveValue('Harbour expansion')
   })
 
   it('do nothing for a page drawn without them', () => {

@@ -33,7 +33,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **PIPE-8** On a phone the pipeline shows one stage at a time, with everything its column has.
   - Six buttons, one for each stage with its marker and count, choose the stage. It opens on New.
   - The stage is kept in the address, as `?stage=proposal`, and replaced as you choose, so a refresh and coming back from a deal keep it (NAV-3).
-  - A card moved to another stage leaves the list, and the counts change at once. A message says where it went, such as "Moved Northwind renewal to Proposal", and the focus goes to the next card, or to "Add deal" when none is left.
+  - A card moved to another stage leaves the list, and the counts change at once. Once that's saved, a message says where it went, such as "Moved Northwind renewal to Proposal". The focus goes to the next card, or to "Add deal" when none is left.
 
 - **PERF-3** A moved card and its totals update at once, without waiting for the server.
 
@@ -74,5 +74,5 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - The deal's name on each card is a link and the card's drag handle (Decision 18): Enter opens the deal, and Space picks the card up.
   - dnd-kit's keyboard sensor starts on Space only, so that Enter isn't taken. The arrow keys then move between columns and places, Space drops and Escape cancels.
   - Announcements read like this: "Picked up Northwind renewal. Proposal, position 3 of 12."
-  - The card menu is a second way to make every move, for anyone who finds it easier and for touch. After a move within the stage, the card's link keeps the focus and a message says its place, such as "Moved Northwind renewal to 2 of 12 in Proposal".
+  - The card menu is a second way to make every move, for anyone who finds it easier and for touch. After a move within the stage, the card's link keeps the focus and, once it's saved, a message says its place, such as "Moved Northwind renewal to 2 of 12 in Proposal".
   - A phone's stage buttons are a group called "Stage", with the chosen one pressed. A screen reader hears each one's name and count, such as "Proposal, 12 deals".

@@ -234,74 +234,98 @@ test('the pipeline shows its cards within 1 second, and a moved card and its tot
   expect(moved.middle, `a card moved by its menu took ${moved.middle} ms`).toBeLessThan(MOVE_LIMIT)
 })
 
-test.describe('on a phone', () => {
-  test.use(touchScreen('a phone'))
+/** The links of the tab bar or the rail, by touch. */
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
 
-  const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
-  const fromDashboard = async (page: Page) => {
-    await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
-  }
+async function fromDashboard(page: Page) {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+}
 
-  for (const { link, noun, total, search } of TABLES) {
-    test(`${link}: the cards show within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
-      const all = `Showing ${total} of ${total} ${noun}`
-      const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
-      const cards = `ul[aria-label="${link}"] > li`
-      await page.goto(`/${noun}`)
-      await allShown()
-      await fromDashboard(page)
+for (const screen of ['a phone', 'a tablet'] as const) {
+  test.describe(`the cards on ${screen}`, () => {
+    test.use(touchScreen(screen))
+    for (const { link, noun, total, search } of TABLES) {
+      test(`${link}: they show within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
+        const all = `Showing ${total} of ${total} ${noun}`
+        const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
+        const cards = `ul[aria-label="${link}"] > li`
+        await page.goto(`/${noun}`)
+        await allShown()
+        await fromDashboard(page)
 
-      const opened = await middleOfThree(
-        page,
-        () => tab(page, link).tap(),
-        { selector: cards },
-        () => fromDashboard(page),
-      )
-      note(`${link} page on a phone`, opened)
-      expect(opened.middle, `${link} showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
-
-      await tab(page, link).tap()
-      await allShown()
-      const box = page.getByRole('searchbox', { name: search })
-      const searched = await middleOfThree(
-        page,
-        () => box.fill('gr'),
-        { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
-        async () => {
-          await box.fill('')
-          await allShown()
-        },
-      )
-      note(`${link} search on a phone`, searched)
-      expect(searched.middle, `${link} search took ${searched.middle} ms`).toBeLessThan(TABLE_LIMIT)
-
-      const direction = page.getByRole('button', { name: /^Sort direction/ })
-      const sortTimes: number[] = []
-      for (let i = 0; i < 3; i++) {
-        const next = (await direction.textContent())!.includes('Ascending') ? 'Descending' : 'Ascending'
-        sortTimes.push(await timeIt(page, () => direction.tap(), { selector: 'main button', text: `Sort direction: ${next}` }))
-      }
-      const sorted = { middle: [...sortTimes].sort((a, b) => a - b)[1]!, times: sortTimes }
-      note(`${link} sort on a phone`, sorted)
-      expect(sorted.middle, `${link} sort took ${sorted.middle} ms`).toBeLessThan(TABLE_LIMIT)
-
-      const filter = page.getByLabel(/^(Stage|Status)$/)
-      if ((await filter.count()) > 0) {
-        const filtered = await middleOfThree(
+        const opened = await middleOfThree(
           page,
-          () => filter.selectOption({ index: 1 }),
+          () => tab(page, link).tap(),
+          { selector: cards },
+          () => fromDashboard(page),
+        )
+        note(`${link} page on ${screen}`, opened)
+        expect(opened.middle, `${link} showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+
+        await tab(page, link).tap()
+        await allShown()
+        const box = page.getByRole('searchbox', { name: search })
+        const searched = await middleOfThree(
+          page,
+          () => box.fill('gr'),
           { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
           async () => {
-            await filter.selectOption({ index: 0 })
+            await box.fill('')
             await allShown()
           },
         )
-        note(`${link} filter on a phone`, filtered)
-        expect(filtered.middle, `${link} filter took ${filtered.middle} ms`).toBeLessThan(TABLE_LIMIT)
-      }
-    })
-  }
+        note(`${link} search on ${screen}`, searched)
+        expect(searched.middle, `${link} search took ${searched.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+        const direction = page.getByRole('button', { name: /^Sort direction/ })
+        const sortTimes: number[] = []
+        for (let i = 0; i < 3; i++) {
+          const next = (await direction.textContent())!.includes('Ascending') ? 'Descending' : 'Ascending'
+          sortTimes.push(await timeIt(page, () => direction.tap(), { selector: 'main button', text: `Sort direction: ${next}` }))
+        }
+        const sorted = { middle: [...sortTimes].sort((a, b) => a - b)[1]!, times: sortTimes }
+        note(`${link} sort on ${screen}`, sorted)
+        expect(sorted.middle, `${link} sort took ${sorted.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+        // A dropdown on a phone, and a row of buttons on a tablet.
+        const dropdown = page.getByLabel(/^(Stage|Status)$/)
+        const buttons = page.getByRole('group', { name: /^Filter by/ }).getByRole('button')
+        const choose = (index: number) => (screen === 'a phone' ? dropdown.selectOption({ index }) : buttons.nth(index).tap())
+        if (link !== 'Organizations') {
+          const filtered = await middleOfThree(
+            page,
+            () => choose(1),
+            { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+            async () => {
+              await choose(0)
+              await allShown()
+            },
+          )
+          note(`${link} filter on ${screen}`, filtered)
+          expect(filtered.middle, `${link} filter took ${filtered.middle} ms`).toBeLessThan(TABLE_LIMIT)
+        }
+      })
+    }
+  })
+}
+
+test.describe('on a phone', () => {
+  test.use(touchScreen('a phone'))
+
+  test('the dashboard shows its figures and charts within 1 second', async ({ page }) => {
+    const charted = '[role="application"] .recharts-bar-rectangle'
+    const fromOrganizations = async () => {
+      await page.goto('/organizations')
+      await expect(page.locator(COUNT_LINE)).toHaveText('Showing 1,000 of 1,000 organizations')
+    }
+    await page.goto('/')
+    await expect(page.locator(charted).first()).toBeVisible()
+    await fromOrganizations()
+    const opened = await middleOfThree(page, () => tab(page, 'Dashboard').tap(), { selector: charted }, fromOrganizations)
+    note('dashboard page on a phone', opened)
+    expect(opened.middle, `the dashboard showed its figures in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+  })
 
   test('the pipeline shows a stage within 1 second, and another stage and a moved card at once', async ({ page, request }) => {
     const pipeline = await getJson<Pipeline>(request, '/api/pipeline')

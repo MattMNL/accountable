@@ -26,4 +26,4 @@ The pipeline's, the tables' and the charts' accessibility design are in [pipelin
 - **Full dates:** a time such as "2 hours ago" or "Dec 15, 3:30 PM" is a button that shows its full date, "Tuesday, December 15, 2026 at 3:30 PM", on hover, a tap or keyboard focus. Escape or a tap elsewhere closes it. The full date is always the button's description, so a screen reader reads it without opening anything.
 - **Text that's cut off:** only the desktop's tables cut long text off, after two lines. Its tooltip needs a pointer or the keyboard, so on a touch screen that wide, the record's page is where all of it shows.
 - **Time limits:** an error message stays until it's closed, so nobody has to read it in time (WCAG 2.2.1). A message that something was saved goes by itself, because the page shows the change too.
-- **Fixed parts:** the page scrolls a control that takes the focus clear of the tab bar (WCAG 2.4.11).
+- **Fixed parts:** the page scrolls a control that takes the focus clear of the tab bar, and messages that would cover it move to the other side of the screen (WCAG 2.4.11).

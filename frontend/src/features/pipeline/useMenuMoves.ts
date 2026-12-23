@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { keys } from '../../api/keys'
 import type { Deal, Pipeline } from '../../api/types'
-import { useToast } from '../../components/Toasts'
 import { formatNumber } from '../../lib/format'
 import { stageName } from '../../lib/meta'
 import { useMoveDeal } from './api'
@@ -34,15 +33,14 @@ export function useFocusOnceDrawn(boardRef: RefObject<HTMLElement | null>): (sel
 export type FocusAfterMove = (board: Pipeline, deal: Deal, to: Place) => string
 
 /** What a card's menu does to move the card (PIPE-4): within its stage, or to the top of another.
- * A message says where it went. The board and the phone's one stage both use this, and differ
- * only in where the focus goes next. */
+ * A message says where it went, once that's saved. The board and the phone's one stage both use
+ * this, and differ only in where the focus goes next. */
 export function useMenuMoves(
   focusOn: (selector: string | null) => void,
   focusAfter: FocusAfterMove,
 ): Pick<CardActions, 'moveTo' | 'moveWithin' | 'placeOf'> {
   const client = useQueryClient()
   const move = useMoveDeal()
-  const toast = useToast()
 
   return useMemo(() => {
     const board = () => client.getQueryData<Pipeline>(keys.pipeline())
@@ -51,9 +49,8 @@ export function useMenuMoves(
       const before = board()
       if (!before) return
       focusOn(focusAfter(before, deal, to))
-      const moved = await move(deal.id, to)
-      if (moved) toast(message)
-      else focusOn(null)
+      const moved = await move(deal.id, to, message)
+      if (!moved) focusOn(null)
     }
 
     const placeOf: CardActions['placeOf'] = (deal) => {
@@ -75,5 +72,5 @@ export function useMenuMoves(
         void moveCardTo(deal, { stage: place.stage, index }, `Moved ${deal.name} to ${where}`)
       },
     }
-  }, [client, move, toast, focusOn, focusAfter])
+  }, [client, move, focusOn, focusAfter])
 }

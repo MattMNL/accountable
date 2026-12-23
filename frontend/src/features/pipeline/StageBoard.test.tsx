@@ -168,6 +168,7 @@ describe('the pipeline on a phone (PIPE-8)', () => {
     renderPage('/pipeline?stage=proposal')
     await chooseFromMenu(user, 'Atlas renewal', 'Won')
     expect(await screen.findByText("Couldn't move Atlas renewal. It's back where it was.")).toBeInTheDocument()
+    expect(screen.queryByText(/^Moved /)).toBeNull()
     expect(cardNames()).toEqual(['Atlas renewal', 'Beacon licences', 'Cedar upgrade'])
   })
 
