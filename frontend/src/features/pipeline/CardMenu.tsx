@@ -1,10 +1,12 @@
-import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent } from 'react'
 import type { Deal } from '../../api/types'
 import buttonStyles from '../../components/Button.module.css'
-import { Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from '../../components/Menu'
+import { isTouch, Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from '../../components/Menu'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
-import { STAGES } from '../../lib/meta'
+import { STAGES, stageName } from '../../lib/meta'
+import { useScreen } from '../../lib/screen'
+import { DIRECTIONS, placeWithin } from './moves'
 import styles from './Pipeline.module.css'
 import type { CardActions } from './types'
 
@@ -28,12 +30,20 @@ const MORE = (
 )
 const OPENING_KEYS = ['Enter', ' ', 'ArrowDown']
 
-/** A card's ⋯ menu: Open, Edit, Move to the other stages, and Delete deal. Move to is a second
- * way to move a card, for anyone who finds it easier than dragging (PIPE-4).
+/** A drag starts from the card, not from its menu button, by mouse or by touch. */
+const startsNoDrag = {
+  onMouseDown: (event: SyntheticEvent) => event.stopPropagation(),
+  onTouchStart: (event: SyntheticEvent) => event.stopPropagation(),
+}
+
+/** A card's ⋯ menu: Open, Edit, the moves within its stage, Move to the other stages, and Delete
+ * deal. Its moves are a second way to do everything a drag does, for anyone who finds it easier,
+ * and the only way on a phone (PIPE-4).
  *
  * A board has hundreds of cards, and a menu costs as much to set up as the rest of its card, so
- * each card shows a plain button until the menu is wanted: when the pointer reaches the button,
- * or a press or key would open it (PERF-1). */
+ * each card shows a plain button until the menu is wanted: when the mouse reaches the button, or a
+ * press, tap or key would open it (PERF-1). A tap opens it as the finger lifts, so a swipe that
+ * starts on the button scrolls (Decision 40). */
 export const CardMenu = memo(function CardMenu({ deal, actions }: { deal: Deal; actions: CardActions }) {
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
@@ -55,14 +65,17 @@ export const CardMenu = memo(function CardMenu({ deal, actions }: { deal: Deal; 
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={false}
-        onPointerEnter={() => setReady(true)}
+        {...startsNoDrag}
+        // A finger reaches the button as it lands, and the button must stay until it lifts.
+        onPointerEnter={(event: PointerEvent) => {
+          if (!isTouch(event)) setReady(true)
+        }}
         onPointerDown={(event: PointerEvent) => {
-          // A drag starts from the card, not from its menu button.
-          event.stopPropagation()
-          if (event.button !== 0 || event.ctrlKey) return
+          if (isTouch(event) || event.button !== 0 || event.ctrlKey) return
           event.preventDefault()
           openNow(false)
         }}
+        onClick={() => openNow(false)}
         onKeyDown={(event: KeyboardEvent) => {
           if (!OPENING_KEYS.includes(event.key)) return
           event.preventDefault()
@@ -98,6 +111,7 @@ type ReadyProps = {
 
 function ReadyMenu({ deal, actions, label, open, onOpenChange, focusFirst, onFocusedFirst }: ReadyProps) {
   const trigger = useRef<HTMLButtonElement>(null)
+  const isPhone = useScreen() === 'phone'
   // A card moved to another column takes its place there, and the board gives it the focus.
   const moved = useRef(false)
 
@@ -125,44 +139,76 @@ function ReadyMenu({ deal, actions, label, open, onOpenChange, focusFirst, onFoc
       }}
     >
       <MenuTrigger asChild>
-        <button
-          ref={trigger}
-          type="button"
-          className={cx(buttonStyles.icon, styles.menuButton)}
-          aria-label={label}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
+        <button ref={trigger} type="button" className={cx(buttonStyles.icon, styles.menuButton)} aria-label={label} {...startsNoDrag}>
           {MORE}
         </button>
       </MenuTrigger>
       <MenuContent
         label={label}
+        // Its ten or so items don't fit above or below a card halfway down a phone.
+        side={isPhone ? 'left' : 'bottom'}
         onCloseAutoFocus={(event) => {
           if (moved.current) event.preventDefault()
         }}
       >
-        <MenuItem onSelect={() => actions.open(deal)}>Open</MenuItem>
-        <MenuItem onSelect={() => actions.edit(deal)}>Edit</MenuItem>
-        <MenuSeparator />
-        <MenuGroup label="Move to">
-          {STAGES.filter((stage) => stage.id !== deal.stage).map((stage) => (
-            <MenuItem
-              key={stage.id}
-              icon={<StageMarker stage={stage.id} size={12} />}
-              onSelect={() => {
-                moved.current = true
-                actions.moveTo(deal, stage.id)
-              }}
-            >
-              {stage.name}
-            </MenuItem>
-          ))}
-        </MenuGroup>
-        <MenuSeparator />
-        <MenuItem danger onSelect={() => actions.remove(deal)}>
-          Delete deal
-        </MenuItem>
+        <MenuItems
+          deal={deal}
+          actions={actions}
+          onMove={() => {
+            moved.current = true
+          }}
+        />
       </MenuContent>
     </Menu>
+  )
+}
+
+/** What's in an open menu. The card's place is looked up as the menu opens, and the moves that
+ * would change nothing are left out, such as "Move up" on the top card. */
+function MenuItems({ deal, actions, onMove }: { deal: Deal; actions: CardActions; onMove: () => void }) {
+  const [place] = useState(() => actions.placeOf(deal))
+  const directions = place ? DIRECTIONS.filter((direction) => placeWithin(place, direction.id) !== null) : []
+  return (
+    <>
+      <MenuItem onSelect={() => actions.open(deal)}>Open</MenuItem>
+      <MenuItem onSelect={() => actions.edit(deal)}>Edit</MenuItem>
+      <MenuSeparator />
+      {directions.length > 0 ? (
+        <>
+          <MenuGroup label={`In ${stageName(deal.stage)}`}>
+            {directions.map((direction) => (
+              <MenuItem
+                key={direction.id}
+                onSelect={() => {
+                  onMove()
+                  actions.moveWithin(deal, direction.id)
+                }}
+              >
+                {direction.label}
+              </MenuItem>
+            ))}
+          </MenuGroup>
+          <MenuSeparator />
+        </>
+      ) : null}
+      <MenuGroup label="Move to">
+        {STAGES.filter((stage) => stage.id !== deal.stage).map((stage) => (
+          <MenuItem
+            key={stage.id}
+            icon={<StageMarker stage={stage.id} size={12} />}
+            onSelect={() => {
+              onMove()
+              actions.moveTo(deal, stage.id)
+            }}
+          >
+            {stage.name}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem danger onSelect={() => actions.remove(deal)}>
+        Delete deal
+      </MenuItem>
+    </>
   )
 }

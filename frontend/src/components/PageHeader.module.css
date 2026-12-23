@@ -41,3 +41,28 @@
   gap: var(--space-3);
   flex: none;
 }
+
+/* What's on the right goes under the title when they don't both fit: on a tablet when the title
+   would get less than 260 px, and on a phone when it wouldn't fit on one line. */
+@media (width < 1280px) {
+  .head {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+  .text {
+    flex: 1 1 260px;
+  }
+  .actions {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+}
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .head {
+    gap: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .text {
+    flex-basis: auto;
+  }
+}

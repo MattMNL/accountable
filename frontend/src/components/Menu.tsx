@@ -1,23 +1,94 @@
 import { Check } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import type { ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
 import styles from './Menu.module.css'
 
-export const Menu = DropdownMenu.Root
-export const MenuTrigger = DropdownMenu.Trigger
+type OpenState = { isOpen: boolean; setOpen: (open: boolean) => void }
+
+const OpenContext = createContext<OpenState>({ isOpen: false, setOpen: () => {} })
+
+type MenuProps = {
+  children: ReactNode
+  modal?: boolean
+  /** Left out, the menu keeps its own state. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}
+
+/** A menu that opens from a button: a MenuTrigger, then the MenuContent. */
+export function Menu({ children, modal, open, onOpenChange }: MenuProps) {
+  const [ownOpen, setOwnOpen] = useState(false)
+  const isOpen = open ?? ownOpen
+  const state = useMemo<OpenState>(
+    () => ({
+      isOpen,
+      setOpen: (next) => {
+        setOwnOpen(next)
+        onOpenChange?.(next)
+      },
+    }),
+    [isOpen, onOpenChange],
+  )
+  return (
+    <OpenContext value={state}>
+      <DropdownMenu.Root modal={modal} open={isOpen} onOpenChange={state.setOpen}>
+        {children}
+      </DropdownMenu.Root>
+    </OpenContext>
+  )
+}
+
+/** Whether a press came from a finger or a pen, which also scroll, rather than from a mouse. */
+export function isTouch(event: { pointerType: string }): boolean {
+  return event.pointerType === 'touch' || event.pointerType === 'pen'
+}
+
+/** The button that opens the menu. A mouse opens it as it's pressed, as Radix does. A finger opens
+ * it as it lifts, so a swipe that starts on the button scrolls, and sliding off it cancels the
+ * press (A11Y-7). */
+export function MenuTrigger({ onPointerDown, onClick, ...props }: ComponentProps<typeof DropdownMenu.Trigger>) {
+  const { isOpen, setOpen } = useContext(OpenContext)
+  const openedByPress = useRef(false)
+  return (
+    <DropdownMenu.Trigger
+      {...props}
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        openedByPress.current = !isTouch(event)
+        // Radix opens the menu on any press that isn't prevented.
+        if (!openedByPress.current) event.preventDefault()
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!openedByPress.current) setOpen(!isOpen)
+        openedByPress.current = false
+      }}
+    />
+  )
+}
 
 type ContentProps = {
   children: ReactNode
   label?: string
+  /** Beside its button, a long menu can use the window's whole height. Under it, it can't. */
+  side?: 'bottom' | 'left'
   /** Runs before the focus goes back to the menu's button. Prevent it to put the focus elsewhere. */
   onCloseAutoFocus?: (event: Event) => void
 }
 
-export function MenuContent({ children, label, onCloseAutoFocus }: ContentProps) {
+export function MenuContent({ children, label, side = 'bottom', onCloseAutoFocus }: ContentProps) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content className={styles.content} align="end" sideOffset={4} aria-label={label} onCloseAutoFocus={onCloseAutoFocus}>
+      <DropdownMenu.Content
+        className={styles.content}
+        side={side}
+        align={side === 'left' ? 'start' : 'end'}
+        sideOffset={4}
+        collisionPadding={8}
+        aria-label={label}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         {children}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>

@@ -5,6 +5,7 @@ import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
 import { renderWithProviders } from '../../test/render'
+import { PHONE_SIZE, setWindowSize } from '../../test/screen'
 import { GlobalSearch } from './GlobalSearch'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -24,6 +25,9 @@ function Harness() {
   return (
     <>
       <p data-testid="where">{location.pathname}</p>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open the search
+      </button>
       <GlobalSearch open={open} onOpenChange={setOpen} />
     </>
   )
@@ -77,6 +81,22 @@ describe('GlobalSearch', () => {
     expect(await screen.findByText('Nothing matches “zebra”.')).toBeInTheDocument()
     expect(screen.queryByText('Type a name or an email.')).toBeNull()
     expect(screen.queryByRole('option')).toBeNull()
+  })
+
+  it('has a Close button that closes it and gives the focus back', async () => {
+    const { user } = setup()
+    const opener = screen.getByRole('button', { name: 'Open the search' })
+    await user.click(opener)
+    await user.click(within(screen.getByRole('dialog', { name: 'Search' })).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it("has a short prompt in its field on a phone, where the desktop's doesn't fit", async () => {
+    setWindowSize(...PHONE_SIZE)
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Open the search' }))
+    expect(screen.getByRole('combobox', { name: 'Search organizations, contacts and deals' })).toHaveAttribute('placeholder', 'Search')
   })
 
   it('opens a result with the arrow keys and Enter', async () => {

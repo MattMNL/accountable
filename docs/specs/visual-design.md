@@ -20,7 +20,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
 | `--on-primary` | Midnight `#073B4C` | Text on Sea Green, in both modes (6.40:1) |
 | `--on-strong` | white `#FFFFFF` | Text on the strong fills, `--raspberry-strong` and `--cerulean-strong`, in both modes (5.02:1) |
 | `--link` | `--cerulean-strong` `#0F789B` | Links (5.02:1 on white) |
-| `--danger-text` | `--raspberry-strong` `#C63B5C` | Red text and outlines: form errors and the Delete buttons' text |
+| `--danger-text` | `--raspberry-strong` `#C63B5C` | Red text and outlines: form errors and the Delete buttons' text. On hover a Delete button takes the Raspberry tint, with `--ink` text like every tint, because red on it is only 3.99:1 |
 | `--ink-on-dark-muted` | `#9FB4BA` | Labels and secondary text on Midnight (5.58:1) |
 | `--primary` | Sea Green `#06D6A0` | Primary buttons and the active nav item, with Midnight text (6.40:1); the New stage |
 | `--primary-text` | `#047E5E` | Sea Green as text or a thin line on light backgrounds (5.06:1) |
@@ -79,7 +79,7 @@ All three fonts are bundled through the Fontsource packages, so they work withou
 | Headline figures (the hero's four figures) | JetBrains Mono | 32 / 38 | 500 |
 | Chart panel headline figures | JetBrains Mono | 24 / 30 | 500 |
 | A card's value | JetBrains Mono | 18 / 24 | 500 |
-| Money, counts, percentages and dates in tables and cards | JetBrains Mono, tabular | 13 / 20 | 400–500 |
+| Money, counts, percentages and dates in tables and cards. A date in a sentence, such as "Follow up Dec 15", has the text's own font | JetBrains Mono, tabular | 13 / 20 | 400–500 |
 | Accent: the dashboard's date line ("Tuesday, December 15"), the pipeline's line above its title and empty states | Instrument Serif | 20 / 26 | 400 |
 
 Numbers are right-aligned in tables, so the digits line up. On cards they're under their label, aligned left like the other fields.

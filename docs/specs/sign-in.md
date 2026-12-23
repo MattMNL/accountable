@@ -39,7 +39,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 
 ## Screens
 
-- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable". On a phone the panel takes the screen's width, with 16 px on either side.
+- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable". On a phone the panel takes the screen's width, with 16 px on either side, up to 480 px when the phone is turned.
 - **Messages.**
 
   | When | What it says |

@@ -9,6 +9,7 @@ import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Pipeline } from './support/api'
 import { cardLink, expect, pickUpAndMove, test } from './support/fixtures'
 import { countRecords, seed } from './support/servers'
+import { touchScreen } from './support/screens'
 import { timeIt, type Done } from './support/timing'
 
 test.describe.configure({ mode: 'serial' })
@@ -231,4 +232,121 @@ test('the pipeline shows its cards within 1 second, and a moved card and its tot
   const moved = { middle: [...menuTimes].sort((a, b) => a - b)[1]!, times: menuTimes }
   note('card moved by its menu', moved)
   expect(moved.middle, `a card moved by its menu took ${moved.middle} ms`).toBeLessThan(MOVE_LIMIT)
+})
+
+test.describe('on a phone', () => {
+  test.use(touchScreen('a phone'))
+
+  const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name })
+  const fromDashboard = async (page: Page) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+  }
+
+  for (const { link, noun, total, search } of TABLES) {
+    test(`${link}: the cards show within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
+      const all = `Showing ${total} of ${total} ${noun}`
+      const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
+      const cards = `ul[aria-label="${link}"] > li`
+      await page.goto(`/${noun}`)
+      await allShown()
+      await fromDashboard(page)
+
+      const opened = await middleOfThree(
+        page,
+        () => tab(page, link).tap(),
+        { selector: cards },
+        () => fromDashboard(page),
+      )
+      note(`${link} page on a phone`, opened)
+      expect(opened.middle, `${link} showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+
+      await tab(page, link).tap()
+      await allShown()
+      const box = page.getByRole('searchbox', { name: search })
+      const searched = await middleOfThree(
+        page,
+        () => box.fill('gr'),
+        { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+        async () => {
+          await box.fill('')
+          await allShown()
+        },
+      )
+      note(`${link} search on a phone`, searched)
+      expect(searched.middle, `${link} search took ${searched.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+      const direction = page.getByRole('button', { name: /^Sort direction/ })
+      const sortTimes: number[] = []
+      for (let i = 0; i < 3; i++) {
+        const next = (await direction.textContent())!.includes('Ascending') ? 'Descending' : 'Ascending'
+        sortTimes.push(await timeIt(page, () => direction.tap(), { selector: 'main button', text: `Sort direction: ${next}` }))
+      }
+      const sorted = { middle: [...sortTimes].sort((a, b) => a - b)[1]!, times: sortTimes }
+      note(`${link} sort on a phone`, sorted)
+      expect(sorted.middle, `${link} sort took ${sorted.middle} ms`).toBeLessThan(TABLE_LIMIT)
+
+      const filter = page.getByLabel(/^(Stage|Status)$/)
+      if ((await filter.count()) > 0) {
+        const filtered = await middleOfThree(
+          page,
+          () => filter.selectOption({ index: 1 }),
+          { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+          async () => {
+            await filter.selectOption({ index: 0 })
+            await allShown()
+          },
+        )
+        note(`${link} filter on a phone`, filtered)
+        expect(filtered.middle, `${link} filter took ${filtered.middle} ms`).toBeLessThan(TABLE_LIMIT)
+      }
+    })
+  }
+
+  test('the pipeline shows a stage within 1 second, and another stage and a moved card at once', async ({ page, request }) => {
+    const pipeline = await getJson<Pipeline>(request, '/api/pipeline')
+    const deals = pipeline.columns.find((column) => column.stage === 'proposal')!.deals
+    await page.goto('/pipeline')
+    await expect(page.locator('[data-stage="new"] a[data-deal]').first()).toBeVisible()
+    await fromDashboard(page)
+    const opened = await middleOfThree(
+      page,
+      () => tab(page, 'Pipeline').tap(),
+      { selector: '[data-stage="new"] a[data-deal]' },
+      () => fromDashboard(page),
+    )
+    note('pipeline page on a phone', opened)
+    expect(opened.middle, `the stage showed its cards in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+
+    await tab(page, 'Pipeline').tap()
+    const stage = (name: string) => page.getByRole('group', { name: 'Stage' }).getByRole('button', { name: new RegExp(`^${name}, `) })
+    const chosen = await middleOfThree(
+      page,
+      () => stage('Proposal').tap(),
+      { selector: '[data-stage="proposal"] a[data-deal]' },
+      async () => {
+        await stage('New').tap()
+        await expect(page.locator('[data-stage="new"] a[data-deal]').first()).toBeVisible()
+      },
+    )
+    note('stage chosen on a phone', chosen)
+    expect(chosen.middle, `the other stage took ${chosen.middle} ms`).toBeLessThan(MOVE_LIMIT)
+
+    await stage('Proposal').tap()
+    const moveTimes: number[] = []
+    for (const [index, deal] of deals.slice(0, 3).entries()) {
+      await page.locator(`li:has(a[data-deal="${deal.id}"])`).getByRole('button').tap()
+      const answer = page.waitForResponse((response) => /\/api\/deals\/\d+\/move$/.test(response.url()))
+      moveTimes.push(
+        await timeIt(page, () => page.getByRole('menuitem', { name: 'Qualified' }).tap(), {
+          selector: '[data-stage="proposal"] h2 + span',
+          text: `^${deals.length - index - 1} deals$`,
+        }),
+      )
+      await answer
+    }
+    const moved = { middle: [...moveTimes].sort((a, b) => a - b)[1]!, times: moveTimes }
+    note('card moved on a phone', moved)
+    expect(moved.middle, `a moved card's totals took ${moved.middle} ms`).toBeLessThan(MOVE_LIMIT)
+  })
 })

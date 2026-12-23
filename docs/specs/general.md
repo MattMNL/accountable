@@ -25,7 +25,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 - **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard.
 - **NAV-2** A top bar on every page holds the global search (SRCH-1).
-- **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the stage a phone shows, and the browser's Back button works (Decision 11).
+- **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the stage a phone shows, and the browser's Back button works (Decision 11). A page that a link opens starts at its top, and Back returns to where you were on the page.
 
 ### Speed
 
@@ -54,11 +54,11 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 ## Screens
 
 - **Record pages.**
-  - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons.
+  - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge, with a dot between them, or only space on an upright phone, where they wrap) and the Edit and Delete buttons.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
   - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, which opens the full date (WHO-2, "Full dates" in [accessibility.md](accessibility.md)).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
-  - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it.
+  - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it, or ⌘+Enter on a Mac, and a hint says so on a computer.
   - On a tablet, Details and the linked records sit side by side, with the timeline under them across the full width.
   - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form, a deal's stage control, Details, the linked records and the timeline.
 

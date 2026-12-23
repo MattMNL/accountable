@@ -4,7 +4,8 @@ import type { Month } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
 import { niceScale } from '../../lib/chartScale'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
-import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { useIsUprightPhone } from '../../lib/screen'
+import { monthRows, monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { busiestMonths, dealsWonSummary, totalWon } from './summaries'
 
@@ -45,6 +46,7 @@ function WonTip({ active, payload }: TipProps) {
 const MUTED = 'var(--ink-muted)'
 
 function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const isUpright = useIsUprightPhone()
   const busiest = busiestMonths(rows)
   // Three steps in whole numbers, as in Mockup C.
   const scale = niceScale(Math.max(1, ...rows.map((row) => row.count)), 3, { integer: true })
@@ -59,7 +61,16 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
           desc={summary}
         >
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: MUTED }} tickMargin={6} height={28} interval={0} />
+          <XAxis
+            dataKey="label"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: MUTED }}
+            tickMargin={6}
+            height={28}
+            interval={0}
+            ticks={monthTicks(rows, isUpright)}
+          />
           <YAxis axisLine={false} tickLine={false} tick={{ fill: MUTED }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
           <Tooltip content={WonTip} cursor={{ fill: 'var(--page)' }} isAnimationActive={false} />
           <Bar dataKey="count" fill="var(--primary-text)" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>

@@ -103,6 +103,18 @@ describe('the user menu', () => {
     expect(menuButton()).toHaveFocus()
   })
 
+  it('opens on a tap when the finger lifts, and not as it lands, so a swipe can start on it (A11Y-7)', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<UserMenu />)
+    await user.pointer({ keys: '[TouchA>]', target: menuButton() })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await user.pointer({ keys: '[/TouchA]', target: menuButton() })
+    expect(screen.getByRole('menu', { name: 'TU, signed in as Test User' })).toBeInTheDocument()
+    await user.pointer({ keys: '[TouchA]', target: themeItem('Dark') })
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('ticks the saved theme on a new page load', async () => {
     localStorage.setItem('accountable-theme', 'dark')
     await renderAfterLoad()

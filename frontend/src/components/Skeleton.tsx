@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useScreen } from '../lib/screen'
 import styles from './Skeleton.module.css'
 
 /** True once `ms` have passed, so quick loads never flash a skeleton. */
@@ -46,7 +47,20 @@ export function SkeletonLines({ lines = 3, label = 'Loading' }: { lines?: number
   )
 }
 
+/** A table's rows while they load, or its cards on a phone and a tablet (TBL-7). */
 export function SkeletonRows({ rows = 8, columns = 5, label = 'Loading' }: { rows?: number; columns?: number; label?: string }) {
+  const isTable = useScreen() === 'desktop'
+  if (!isTable) {
+    return (
+      <Loading label={label}>
+        <div className={styles.cards}>
+          {Array.from({ length: rows }, (_, index) => (
+            <SkeletonBlock key={index} height={240} radius={12} />
+          ))}
+        </div>
+      </Loading>
+    )
+  }
   return (
     <Loading label={label}>
       <div className={styles.rows}>

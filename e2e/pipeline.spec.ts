@@ -311,13 +311,68 @@ test('"Move to" in a card\'s menu moves it to the top of that stage', async ({ p
     .getByRole('button', { name: `Actions for ${deal.name}` })
     .click()
   const menu = page.getByRole('menu', { name: `Actions for ${deal.name}` })
-  await expect(menu.getByRole('menuitem')).toHaveText(['Open', 'Edit', 'New', 'Proposal', 'Negotiation', 'Won', 'Lost', 'Delete deal'])
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Open',
+    'Edit',
+    'Move up',
+    'Move down',
+    'Move to top',
+    'Move to bottom',
+    'New',
+    'Proposal',
+    'Negotiation',
+    'Won',
+    'Lost',
+    'Delete deal',
+  ])
   await saved(page, () => menu.getByRole('menuitem', { name: 'Negotiation' }).click())
   await expect(toast(page, `Moved ${deal.name} to Negotiation`)).toBeVisible()
   await expect.poll(() => cardIds(page, 'Negotiation')).toEqual([deal.id, ...negotiation])
   await expect(cardLink(page, deal.id)).toBeFocused()
   expect(await getJson<Deal>(request, `/api/deals/${deal.id}`)).toMatchObject({ stage: 'negotiation', probability: 75 })
 })
+
+for (const [item, place] of [
+  ['Move up', () => 1],
+  ['Move down', () => 3],
+  ['Move to top', () => 0],
+  ['Move to bottom', (last: number) => last],
+] as const) {
+  for (const by of ['mouse', 'keyboard'] as const) {
+    test(`"${item}" in a card's menu, by ${by}, keeps the focus on the card, and it stays there after a refresh`, async ({
+      page,
+      request,
+    }) => {
+      const before = cards(await board(request), 'qualified')
+      const deal = before[2]!
+      const to = place(before.length - 1)
+      await openBoard(page)
+
+      const menuButton = card(page, deal.id).getByRole('button', { name: `Actions for ${deal.name}` })
+      const choice = page.getByRole('menuitem', { name: item, exact: true })
+      if (by === 'mouse') {
+        await menuButton.click()
+        await saved(page, () => choice.click())
+      } else {
+        await cardLink(page, deal.id).focus()
+        await page.keyboard.press('Tab')
+        await expect(menuButton).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('menuitem', { name: 'Open' })).toBeFocused()
+        while (!(await choice.evaluate((element) => element === document.activeElement))) await page.keyboard.press('ArrowDown')
+        await saved(page, () => page.keyboard.press('Enter'))
+      }
+
+      const expected = ids(before).filter((id) => id !== deal.id)
+      expected.splice(to, 0, deal.id)
+      await expect(toast(page, `Moved ${deal.name} to ${to + 1} of ${before.length} in Qualified`)).toBeVisible()
+      await expect(cardLink(page, deal.id)).toBeFocused()
+      expect(await cardIds(page, 'Qualified')).toEqual(expected)
+      await page.reload()
+      await expect.poll(() => cardIds(page, 'Qualified')).toEqual(expected)
+    })
+  }
+}
 
 test('the totals change before the server answers', async ({ page, request }) => {
   const pipeline = await board(request)

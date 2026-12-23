@@ -16,9 +16,13 @@ if (typeof window !== 'undefined') {
   }
   globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
   Element.prototype.scrollIntoView ??= function scrollIntoView() {}
+  window.scrollTo = () => {}
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.releasePointerCapture ??= () => {}
-  window.matchMedia ??= ((query: string) => ({
+  // jsdom's window is always 1024 × 768 px, which would get the tablet's layout. No media query
+  // matches here, so each test starts on a computer, in light mode. test/screen.ts gives it
+  // another size.
+  window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
     onchange: null,

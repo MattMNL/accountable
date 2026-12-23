@@ -117,18 +117,18 @@ function FollowUp({ entry, onDone }: { entry: Entry; onDone: Props['onDone'] }) 
   const today = !entry.done && due === todayISO()
   return (
     <div className={cx(styles.followUp, entry.done && styles.done)}>
-      <span className={styles.check}>
-        <Checkbox.Root id={id} className={styles.box} checked={entry.done} onCheckedChange={(checked) => onDone(entry, checked === true)}>
-          <Checkbox.Indicator>
-            <Check size={14} strokeWidth={3} aria-hidden="true" />
-          </Checkbox.Indicator>
-        </Checkbox.Root>
+      <Checkbox.Root id={id} className={styles.box} checked={entry.done} onCheckedChange={(checked) => onDone(entry, checked === true)}>
+        <Checkbox.Indicator className={styles.tick}>
+          <Check size={14} strokeWidth={3} aria-hidden="true" />
+        </Checkbox.Indicator>
+      </Checkbox.Root>
+      <div className={styles.followUpText}>
         <label htmlFor={id}>Done</label>
-      </span>
-      <span className={styles.due}>
-        Follow up <DateText value={due} />
-      </span>
-      {entry.is_overdue ? <OverduePill /> : today ? <TodayPill /> : null}
+        <span className={styles.due}>
+          Follow up <DateText value={due} isInSentence />
+        </span>
+        {entry.is_overdue ? <OverduePill /> : today ? <TodayPill /> : null}
+      </div>
     </div>
   )
 }

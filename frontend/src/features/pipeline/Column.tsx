@@ -2,7 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Plus } from 'lucide-react'
-import { memo, useMemo, type KeyboardEventHandler, type PointerEventHandler } from 'react'
+import { memo, useMemo, type KeyboardEventHandler, type MouseEventHandler, type TouchEventHandler } from 'react'
 import type { Deal, PipelineColumn, StageId } from '../../api/types'
 import { Money } from '../../components/Money'
 import { StageMarker } from '../../components/StageMarker'
@@ -52,31 +52,7 @@ export const Column = memo(function Column({ column, cards: all, highlighted, li
       aria-labelledby={headingId}
       data-stage={stage}
     >
-      <header className={styles.head}>
-        <div className={styles.title}>
-          <StageMarker stage={stage} />
-          <h2 id={headingId}>{name}</h2>
-          <span className={styles.count}>
-            {formatNumber(column.count)}
-            <span className="sr-only">{column.count === 1 ? ' deal' : ' deals'}</span>
-          </span>
-          <button type="button" className={styles.add} onClick={() => onAdd(stage)} aria-label={`Add deal to ${name}`}>
-            {ADD_ICON}
-            Add deal
-          </button>
-        </div>
-        <p className={styles.totals}>
-          <Money value={column.value} />
-          {' · '}
-          {isClosed(stage) ? (
-            'Closed in the last 30 days'
-          ) : (
-            <>
-              Expected <Money value={column.expected} />
-            </>
-          )}
-        </p>
-      </header>
+      <ColumnHead column={column} headingId={headingId} onAdd={onAdd} />
       {cards.length > 0 ? (
         <SortableContext id={stage} items={ids} strategy={verticalListSortingStrategy}>
           <ol className={styles.cards} aria-label={`${name} deals`}>
@@ -90,13 +66,49 @@ export const Column = memo(function Column({ column, cards: all, highlighted, li
   )
 })
 
+type HeadProps = { column: PipelineColumn; headingId: string; onAdd: (stage: StageId) => void }
+
+/** The top of a stage: its marker, name, count and totals, and its Add deal button. A column on the
+ * board has it, and so does the one stage a phone shows (PIPE-8). */
+export function ColumnHead({ column, headingId, onAdd }: HeadProps) {
+  const { stage } = column
+  const name = stageName(stage)
+  return (
+    <header className={styles.head}>
+      <div className={styles.title}>
+        <StageMarker stage={stage} />
+        <h2 id={headingId}>{name}</h2>
+        <span className={styles.count}>
+          {formatNumber(column.count)}
+          <span className="sr-only">{column.count === 1 ? ' deal' : ' deals'}</span>
+        </span>
+        <button type="button" className={styles.add} onClick={() => onAdd(stage)} aria-label={`Add deal to ${name}`} data-add-deal="">
+          {ADD_ICON}
+          Add deal
+        </button>
+      </div>
+      <p className={styles.totals}>
+        <Money value={column.value} />
+        {' · '}
+        {isClosed(stage) ? (
+          'Closed in the last 30 days'
+        ) : (
+          <>
+            Expected <Money value={column.expected} />
+          </>
+        )}
+      </p>
+    </header>
+  )
+}
+
 // A board has hundreds of cards, so none of them watches its own size or animates into a new
 // place after a drop: both would measure and draw every card that moved up or down (PERF-3).
 const NO_RESIZE_OBSERVER = { disabled: true }
 const noLayoutAnimation = () => false
 
-/** A card the board can drag. A pointer drag starts anywhere on the card after 5 px, and the
- * keyboard only from the deal's link (Decision 18). */
+/** A card the board can drag. A mouse or a finger can start anywhere on the card (Decision 40), and
+ * the keyboard only on the deal's link (Decision 18). */
 const SortableCard = memo(function SortableCard({ deal, actions }: { deal: Deal; actions: CardActions }) {
   const { setNodeRef, setActivatorNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({
     id: deal.id,
@@ -104,7 +116,8 @@ const SortableCard = memo(function SortableCard({ deal, actions }: { deal: Deal;
     animateLayoutChanges: noLayoutAnimation,
   })
   const onKeyDown = listeners?.onKeyDown as KeyboardEventHandler | undefined
-  const onPointerDown = listeners?.onPointerDown as PointerEventHandler | undefined
+  const onMouseDown = listeners?.onMouseDown as MouseEventHandler | undefined
+  const onTouchStart = listeners?.onTouchStart as TouchEventHandler | undefined
   const describedBy = attributes['aria-describedby']
   const moved = CSS.Translate.toString(transform)
   // dnd-kit draws every card again at each step of a drag and twice after a drop. A card whose
@@ -119,11 +132,11 @@ const SortableCard = memo(function SortableCard({ deal, actions }: { deal: Deal;
         ref={setNodeRef}
         className={cx(styles.slot, isDragging && styles.gap)}
         style={{ transform: moved, transition }}
-        onPointerDown={onPointerDown}
+        {...{ onMouseDown, onTouchStart }}
       >
         {card}
       </li>
     ),
-    [setNodeRef, isDragging, moved, transition, onPointerDown, card],
+    [setNodeRef, isDragging, moved, transition, onMouseDown, onTouchStart, card],
   )
 })

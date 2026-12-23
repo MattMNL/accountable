@@ -8,7 +8,9 @@ export function ByWhom({ name, at }: { name: string; at: string }) {
   return (
     <>
       {name}
-      <MomentText value={at} className={styles.when} />
+      <span className={styles.when}>
+        <MomentText value={at} />
+      </span>
     </>
   )
 }

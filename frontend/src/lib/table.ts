@@ -49,6 +49,16 @@ function present(value: Value): CellValue {
   return value === null || value === '' ? undefined : value
 }
 
+/** Whether a row has anything in a column. A card leaves out a field with nothing in it (TBL-7). */
+export function hasValue<TRow extends RowData>(spec: ColumnSpec<TRow>, row: TRow): boolean {
+  return present(spec.value(row)) != null
+}
+
+/** What a column shows for a row, in the table's cell or under its label on a card. */
+export function cellContent<TRow extends RowData>(spec: ColumnSpec<TRow>, row: TRow): ReactNode {
+  return spec.cell ? spec.cell(row) : (spec.value(row) ?? '')
+}
+
 export function compareText(a: string, b: string): number {
   return collator.compare(a, b)
 }

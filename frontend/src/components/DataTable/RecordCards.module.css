@@ -1,0 +1,81 @@
+/* The cards that take the table's place on a phone and a tablet (TBL-7). The space between them is
+   the same as GAP in RecordCards.tsx, which works out which are in view. An empty marker, rather
+   than none, keeps this a list for Safari's screen reader. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  list-style: '';
+}
+
+.nothing {
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  overflow-wrap: anywhere;
+}
+.name {
+  font: var(--text-panel-title);
+}
+.card a {
+  display: inline-block;
+  min-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.card a:hover {
+  color: var(--link);
+}
+
+/* Two columns of fields where each gets at least 130 px */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(130px, calc((100% - var(--space-3)) / 2)), 1fr));
+  gap: var(--space-3);
+}
+.fields dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.fields dd {
+  margin-top: 2px;
+}
+.number {
+  font: var(--text-number);
+  font-variant-numeric: tabular-nums;
+}
+
+/* At the foot, so the buttons line up on two cards side by side */
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+.actions button {
+  flex: 1;
+  height: var(--touch-height);
+}
+.actions .delete {
+  color: var(--danger-text);
+}
+.actions .delete:hover {
+  background: var(--tint-raspberry);
+  color: var(--ink);
+}
+
+@media (768px <= width < 1280px) and (height >= 500px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

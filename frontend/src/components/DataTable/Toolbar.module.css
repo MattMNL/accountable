@@ -1,0 +1,60 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex: none;
+}
+.end {
+  margin-left: auto;
+}
+.choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.choices:empty {
+  display: none;
+}
+.wide {
+  row-gap: var(--space-4);
+}
+.wide .choices {
+  flex-basis: 100%;
+}
+
+.sortBy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (width < 1280px) {
+  .choices {
+    flex-basis: 100%;
+  }
+  .toolbar .direction {
+    height: var(--touch-height);
+  }
+}
+
+/* On a phone the search box has the full width, with the filter and "Sort by" side by side under
+   it and the direction beneath them, or beside them when the phone is turned */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .toolbar > label {
+    width: 100%;
+  }
+  .choices {
+    align-items: flex-end;
+  }
+  .sortBy {
+    display: contents;
+  }
+  .choices > *,
+  .sortBy > * {
+    flex: 1 1 auto;
+  }
+}

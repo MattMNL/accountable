@@ -18,6 +18,7 @@ import { StageLabel } from '../../components/StageMarker'
 import { formatPercent } from '../../lib/format'
 import { stageName } from '../../lib/meta'
 import { useRecordId } from '../../lib/useRecordId'
+import { LogActivityLink } from '../activities/LogActivityForm'
 import { Timeline } from '../activities/Timeline'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useDeal } from './api'
@@ -76,6 +77,7 @@ function DealRecord({ deal }: { deal: Deal }) {
             <Button variant="secondaryDanger" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => remove.ask(deal)}>
               Delete
             </Button>
+            <LogActivityLink />
           </>
         }
       />

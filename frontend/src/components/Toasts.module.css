@@ -36,7 +36,9 @@
 }
 .title {
   flex: 1;
+  min-width: 0;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .close {
   display: inline-flex;
@@ -54,6 +56,24 @@
 }
 .toast :focus-visible {
   outline-color: var(--focus-ring-on-inverse);
+}
+
+@media (width < 1280px) {
+  .close {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Across the phone's screen, just above the tab bar */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .viewport {
+    right: var(--margin-right);
+    bottom: calc(var(--tab-bar-height) + var(--space-2));
+    left: var(--margin-left);
+    width: auto;
+    max-width: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

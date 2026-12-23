@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { GlobalSearch } from '../../features/search/GlobalSearch'
+import { useStartAtTop } from '../../lib/useStartAtTop'
 import { PageErrorBoundary } from '../PageErrorBoundary'
 import { ServerDownBanner } from '../ServerDownBanner'
 import styles from './AppShell.module.css'
@@ -34,6 +35,7 @@ export function AppShell() {
  * address here, so a change of address doesn't draw the whole shell again. */
 function CurrentPage() {
   const { pathname } = useLocation()
+  useStartAtTop()
   return (
     <PageErrorBoundary resetKey={pathname}>
       <Outlet />

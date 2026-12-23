@@ -90,6 +90,7 @@
   --text-title: 600 28px/34px var(--font-sans);
   --text-panel-title: 600 16px/22px var(--font-sans);
   --text-body: 400 14px/20px var(--font-sans);
+  --text-field: 400 14px/20px var(--font-sans);
   --text-label: 500 12px/16px var(--font-sans);
   --text-hero-figure: 500 32px/38px var(--font-mono);
   --text-headline: 500 24px/30px var(--font-mono);
@@ -112,8 +113,20 @@
   --content-margin: 32px;
   --sidebar-width: 232px;
   --topbar-height: 80px;
+  --tab-bar-height: 0px;
   --row-height: 44px;
   --column-width: 264px;
+  /* What a thumb needs, for the parts that must be that tall on a phone and a tablet */
+  --touch-height: 44px;
+
+  /* The room that a phone's notch, rounded corners and home bar take. It's zero without them. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* The page's margins, at least as wide as that room */
+  --margin-left: max(var(--content-margin), var(--safe-left));
+  --margin-right: max(var(--content-margin), var(--safe-right));
 
   --r-panel: 12px;
   --r-card: 10px;
@@ -124,6 +137,7 @@
   --shadow-panel: 0 1px 2px rgba(7, 59, 76, 0.05);
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
   --shadow-nav: 0 1px 3px rgba(7, 59, 76, 0.08);
+  --shadow-tab-bar: 0 -1px 6px rgba(7, 59, 76, 0.08);
   --shadow-lifted: 0 16px 32px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
   --shadow-menu: 0 12px 32px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.08);
   --shadow-dialog: 0 24px 64px rgba(7, 59, 76, 0.24), 0 2px 8px rgba(7, 59, 76, 0.1);
@@ -188,6 +202,7 @@
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-nav: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-tab-bar: 0 -1px 6px rgba(0, 0, 0, 0.4);
   --shadow-lifted: 0 16px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
   --shadow-menu: 0 0 0 1px rgba(205, 216, 219, 0.16), 0 12px 32px rgba(0, 0, 0, 0.6);
   --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -199,4 +214,27 @@
   /* The caret in Sea Mist, and in the muted ink when it's disabled. */
   --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23CDD8DB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --caret-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FA9B1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* The tablet's and the phone's own sizes (Decision 38). The desktop's are above. Text in fields is
+   16 px, because Safari on an iPhone zooms the page in when a field's text is smaller. */
+@media (width < 1280px) {
+  :root {
+    --text-field: 400 16px/24px var(--font-sans);
+    --panel-padding: 24px;
+    --hero-padding: 28px;
+    --content-margin: 24px;
+    --sidebar-width: 96px;
+  }
+}
+
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  :root {
+    --panel-padding: 20px;
+    --hero-padding: 20px;
+    --gap: 16px;
+    --content-margin: 16px;
+    --topbar-height: 68px;
+    --tab-bar-height: calc(56px + var(--safe-bottom));
+  }
 }

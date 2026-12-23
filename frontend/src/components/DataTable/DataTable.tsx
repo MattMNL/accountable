@@ -1,14 +1,16 @@
 import { useTable, type RowData } from '@tanstack/react-table'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react'
-import { memo, useMemo, useRef, type ReactNode } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 import { useRouteLinks } from '../../lib/useRouteLinks'
 import type { Noun } from '../../lib/format'
-import { features, showingLine, tableOptions, toColumnDefs, type ColumnSpec, type SortState } from '../../lib/table'
+import { useScreen } from '../../lib/screen'
+import { cellContent, features, showingLine, tableOptions, toColumnDefs, type ColumnSpec, type SortState } from '../../lib/table'
 import buttonStyles from '../Button.module.css'
 import { EmptyState } from '../EmptyState'
 import styles from './DataTable.module.css'
+import { RecordCards } from './RecordCards'
 import { useRowTooltip, type RowTipHandlers } from './RowTooltip'
 
 type Props<TRow extends RowData> = {
@@ -40,10 +42,11 @@ const ROW_HEIGHT = 44
 const EDIT_ICON = <Pencil size={16} aria-hidden="true" />
 const DELETE_ICON = <Trash2 size={16} aria-hidden="true" />
 
-/** A real table, sorted and searched in the browser, that draws only the rows in view. Spacer
- * rows above and below stand in for the others, so the markup stays a table. */
+/** A list of records, sorted and searched in the browser: a table on a computer, and cards on a
+ * phone and a tablet (TBL-7). Both show the same rows, from the same columns. */
 export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   const { label, noun, rows, total, columns, search, sort, onSortChange, getRowId, rowName, onEdit, onDelete, empty } = props
+  const layout = useScreen()
   const defs = useMemo(() => toColumnDefs(columns), [columns])
   const sorting = useMemo(() => [sort], [sort])
 
@@ -63,21 +66,16 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   })
 
   const shown = table.getRowModel().rows
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const tableRef = useRef<HTMLTableElement>(null)
-  // Rows are keyed by their place in the view, so a search or a sort updates the rows already
-  // drawn rather than taking them down and drawing new ones (PERF-1).
-  const virtualizer = useVirtualizer({
-    count: shown.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
-    overscan: 4,
-    useFlushSync: false,
-  })
+  // The table and the cards look their rows up one at a time. As a prop, the whole array would cost
+  // a third of a sort's time: React's development build, the one people run, compares what changed
+  // in every prop, three levels deep (PERF-1).
+  const recordAt = useCallback((index: number) => shown[index]?.original, [shown])
 
   // The latest handlers, so the rows can keep the same functions and skip drawing again.
   const latest = useRef({ onEdit, onDelete })
-  latest.current = { onEdit, onDelete }
+  useLayoutEffect(() => {
+    latest.current = { onEdit, onDelete }
+  }, [onEdit, onDelete])
   const canEdit = Boolean(onEdit)
   const canDelete = Boolean(onDelete)
   const actions = useMemo(
@@ -88,13 +86,6 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
     [canEdit, canDelete],
   )
 
-  useRouteLinks(tableRef, 'a[data-table-link]', total > 0)
-  const tips = useRowTooltip(scrollRef, total > 0)
-  const items = virtualizer.getVirtualItems()
-  const { before, after } = spacing(items, virtualizer.getTotalSize())
-  const hasActions = Boolean(onEdit || onDelete)
-  const columnCount = columns.length + (hasActions ? 1 : 0)
-
   if (total === 0) {
     return (
       <div className={styles.wrap}>
@@ -103,10 +94,95 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
     )
   }
 
+  const count = (
+    <p className={styles.count} aria-live="polite">
+      {showingLine(shown.length, total, noun)}
+    </p>
+  )
+  const nothing = shown.length === 0 ? <EmptyState message={noMatch(noun, search, total, rows.length)} /> : null
+
+  // The count comes before the cards: under a list as long as the page, no one would see it.
+  if (layout !== 'desktop') {
+    return (
+      <div className={styles.wrap}>
+        {count}
+        <RecordCards
+          label={label}
+          recordCount={shown.length}
+          recordAt={recordAt}
+          columns={columns}
+          across={layout === 'tablet' ? 2 : 1}
+          rowName={rowName}
+          onEdit={actions.edit}
+          onDelete={actions.remove}
+          nothing={nothing}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className={styles.wrap}>
+      <RowsTable
+        label={label}
+        recordCount={shown.length}
+        recordAt={recordAt}
+        columns={columns}
+        sort={sort}
+        onSort={(id) => table.getColumn(id)?.toggleSorting()}
+        rowName={rowName}
+        onEdit={actions.edit}
+        onDelete={actions.remove}
+        nothing={nothing}
+      />
+      {count}
+    </div>
+  )
+}
+
+type TableProps<TRow extends RowData> = {
+  label: string
+  /** How many rows there are to show, filtered and searched. */
+  recordCount: number
+  /** The row at a place, counted from 0, in the order they're sorted. */
+  recordAt: (index: number) => TRow | undefined
+  columns: readonly ColumnSpec<TRow>[]
+  sort: SortState
+  /** Sorts by a column, or turns its order round when it's the one sorted by. */
+  onSort: (columnId: string) => void
+  rowName: (row: TRow) => string
+  onEdit?: (row: TRow) => void
+  onDelete?: (row: TRow) => void
+  /** What to say under the headings when there are no rows to show. */
+  nothing: ReactNode
+}
+
+/** A real table that draws only the rows in view. Spacer rows above and below stand in for the
+ * others, so the markup stays a table. */
+function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
+  const { label, recordCount, recordAt, columns, sort, onSort, rowName, onEdit, onDelete, nothing } = props
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  // Rows are keyed by their place in the view, so a search or a sort updates the rows already
+  // drawn rather than taking them down and drawing new ones (PERF-1).
+  const virtualizer = useVirtualizer({
+    count: recordCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 4,
+    useFlushSync: false,
+  })
+  useRouteLinks(tableRef, 'a[data-table-link]', true)
+  const tips = useRowTooltip(scrollRef, true)
+  const items = virtualizer.getVirtualItems()
+  const { before, after } = spacing(items, virtualizer.getTotalSize())
+  const hasActions = Boolean(onEdit || onDelete)
+  const columnCount = columns.length + (hasActions ? 1 : 0)
+
+  return (
+    <>
       <div ref={scrollRef} className={styles.panel}>
-        <table ref={tableRef} className={styles.table} aria-rowcount={shown.length + 1}>
+        <table ref={tableRef} className={styles.table} aria-rowcount={recordCount + 1}>
           <caption className="sr-only">{label}</caption>
           <colgroup>
             {columns.map((column) => (
@@ -116,20 +192,19 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
           </colgroup>
           <thead>
             <tr aria-rowindex={1}>
-              {table.getHeaderGroups()[0]?.headers.map((header, index) => {
-                const spec = columns[index]
-                const direction = header.column.getIsSorted()
-                const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown
+              {columns.map((column) => {
+                const isSorted = column.id === sort.id
+                const Icon = !isSorted ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp
                 return (
                   <th
-                    key={header.id}
+                    key={column.id}
                     scope="col"
-                    className={cx(spec?.kind === 'number' && styles.num)}
-                    aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
+                    className={cx(column.kind === 'number' && styles.num)}
+                    aria-sort={!isSorted ? undefined : sort.desc ? 'descending' : 'ascending'}
                   >
-                    <button type="button" className={styles.sort} onClick={header.column.getToggleSortingHandler()}>
-                      {spec?.header}
-                      <Icon size={14} aria-hidden="true" className={direction ? undefined : styles.unsorted} />
+                    <button type="button" className={styles.sort} onClick={() => onSort(column.id)}>
+                      {column.header}
+                      <Icon size={14} aria-hidden="true" className={isSorted ? undefined : styles.unsorted} />
                     </button>
                   </th>
                 )
@@ -144,17 +219,17 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
           <tbody>
             <SpacerRow height={before} columnCount={columnCount} />
             {items.map((item) => {
-              const row = shown[item.index]
-              if (!row) return null
+              const record = recordAt(item.index)
+              if (!record) return null
               return (
                 <Row
                   key={item.key}
                   rowIndex={item.index + 2}
-                  record={row.original}
-                  name={rowName(row.original)}
+                  record={record}
+                  name={rowName(record)}
                   columns={columns}
-                  onEdit={actions.edit}
-                  onDelete={actions.remove}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
                   tipHandlers={tips.handlers}
                 />
               )
@@ -162,13 +237,10 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
             <SpacerRow height={after} columnCount={columnCount} />
           </tbody>
         </table>
-        {shown.length === 0 ? <EmptyState message={noMatch(noun, search, total, rows.length)} /> : null}
+        {nothing}
       </div>
       {tips.tooltip}
-      <p className={styles.count} aria-live="polite">
-        {showingLine(shown.length, total, noun)}
-      </p>
-    </div>
+    </>
   )
 }
 
@@ -230,10 +302,6 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
     </tr>
   )
 }) as <TRow extends RowData>(props: RowProps<TRow>) => ReactNode
-
-function cellContent<TRow extends RowData>(spec: ColumnSpec<TRow>, record: TRow): ReactNode {
-  return spec.cell ? spec.cell(record) : (spec.value(record) ?? '')
-}
 
 /** The height of the rows above and below those in view, which aren't drawn. */
 function spacing(items: VirtualItem[], totalSize: number): { before: number; after: number } {

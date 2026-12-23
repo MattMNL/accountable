@@ -1,11 +1,13 @@
-// Accessibility (A11Y-1 to A11Y-6): axe on every page and the states that matter, and the
+// Accessibility (A11Y-1 to A11Y-8): axe on every page and the states that matter, and the
 // focus visible on every control, in light and dark mode; the main tasks done with the keyboard
-// alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning.
+// alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning. axe
+// runs at a phone's and a tablet's size too, where the focus also never goes behind a bar.
 
 import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
 import { expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
+import { touchScreen } from './support/screens'
 
 test.beforeAll(() => reseed())
 
@@ -14,6 +16,21 @@ async function records(request: Parameters<typeof getJson>[0]) {
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
   const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id && d.stage === 'proposal')!
   return { organization, contact, deal }
+}
+
+/** Every kind of page, with a heading that shows once its data has loaded. */
+async function everyPage(request: Parameters<typeof getJson>[0]): Promise<[path: string, heading: string][]> {
+  const { organization, contact, deal } = await records(request)
+  return [
+    ['/', 'Recent activity'],
+    ['/pipeline', 'Pipeline'],
+    ['/deals', 'Deals'],
+    ['/contacts', 'Contacts'],
+    ['/organizations', 'Organizations'],
+    [`/organizations/${organization.id}`, organization.name],
+    [`/contacts/${contact.id}`, contact.name],
+    [`/deals/${deal.id}`, deal.name],
+  ]
 }
 
 /** Presses Tab until `target` has the focus, as someone with only a keyboard would. */
@@ -49,6 +66,30 @@ async function focusRingShows(page: Page): Promise<string | null> {
   })
 }
 
+/** Says what has the focus when something else that stays in place, such as the tab bar, covers any
+ * of it (WCAG 2.4.11 asks that it's not all covered; this is stricter). */
+async function focusIsHidden(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const focused = document.activeElement as HTMLElement | null
+    if (!focused || focused === document.body || focused.closest('nav')) return null
+    const box = focused.getBoundingClientRect()
+    if (box.height === 0) return null
+    const bars = [...document.querySelectorAll<HTMLElement>('nav, [role="dialog"] form > :last-child')].filter(
+      (element) => /fixed|sticky/.test(getComputedStyle(element).position) && !element.contains(focused),
+    )
+    // Something taller than the space that's left, such as a chart, can't be shown whole.
+    const isCovered = bars.some((bar) => {
+      const edge = bar.getBoundingClientRect()
+      const covers = edge.width > window.innerWidth / 2 && box.bottom > edge.top + 1 && box.top < edge.bottom
+      return covers && box.height < edge.top
+    })
+    const isOutside = box.bottom < 0 || box.top > window.innerHeight
+    if (!isCovered && !isOutside) return null
+    const name = focused.getAttribute('aria-label') ?? focused.textContent?.trim().slice(0, 40) ?? ''
+    return `${focused.tagName.toLowerCase()} "${name}"`
+  })
+}
+
 // The checks that depend on colour run in both modes (GEN-6, A11Y-2, A11Y-3).
 for (const mode of ['light', 'dark'] as const) {
   test.describe(`in ${mode} mode`, () => {
@@ -57,18 +98,7 @@ for (const mode of ['light', 'dark'] as const) {
     })
 
     test('axe finds no WCAG AA problems on any page', async ({ page, request }) => {
-      const { organization, contact, deal } = await records(request)
-      const pages: [string, string][] = [
-        ['/', 'Recent activity'],
-        ['/pipeline', 'Pipeline'],
-        ['/deals', 'Deals'],
-        ['/contacts', 'Contacts'],
-        ['/organizations', 'Organizations'],
-        [`/organizations/${organization.id}`, organization.name],
-        [`/contacts/${contact.id}`, contact.name],
-        [`/deals/${deal.id}`, deal.name],
-      ]
-      for (const [path, heading] of pages) {
+      for (const [path, heading] of await everyPage(request)) {
         await page.goto(path)
         await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
         await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
@@ -135,6 +165,112 @@ for (const mode of ['light', 'dark'] as const) {
         }
       }
       expect([...new Set(missing)], 'controls without a visible focus ring').toEqual([])
+    })
+  })
+}
+
+for (const screen of ['a phone', 'a tablet'] as const) {
+  for (const mode of ['light', 'dark'] as const) {
+    test.describe(`on ${screen}, in ${mode} mode`, () => {
+      test.use(touchScreen(screen))
+      test.beforeEach(async ({ page }) => {
+        if (mode === 'dark') await openInDarkMode(page)
+      })
+
+      test('axe finds no WCAG AA problems on any page', async ({ page, request }) => {
+        for (const [path, heading] of await everyPage(request)) {
+          await page.goto(path)
+          await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
+          await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+          await expectNoAxeProblems(page, `${path} on ${screen}`)
+        }
+      })
+
+      test('axe finds no problems in the menus, the forms, the delete question, the search, a full date or the tables of the charts', async ({
+        page,
+        request,
+      }) => {
+        const { deal } = await records(request)
+        await page.goto('/pipeline?stage=proposal')
+        await page.getByRole('button', { name: 'TU, signed in as Test User' }).tap()
+        await expect(page.getByRole('menu', { name: 'TU, signed in as Test User' })).toBeVisible()
+        await expectNoAxeProblems(page, `the user menu on ${screen}`)
+        await page.keyboard.press('Escape')
+        await page.locator(`li:has(a[data-deal="${deal.id}"])`).getByRole('button').tap()
+        await expect(page.getByRole('menu', { name: `Actions for ${deal.name}` })).toBeVisible()
+        await expectNoAxeProblems(page, `a card's menu on ${screen}`)
+        await page.keyboard.press('Escape')
+
+        for (const [path, open] of [
+          ['/deals', 'Add deal'],
+          ['/contacts', 'Add contact'],
+          ['/organizations', 'Add organization'],
+        ] as const) {
+          await page.goto(path)
+          await page.getByRole('button', { name: open, exact: true }).tap()
+          const form = page.getByRole('dialog', { name: open })
+          await form.getByRole('button', { name: open }).tap()
+          // With its messages about what's missing
+          await expect(form.locator('[aria-invalid="true"]').first()).toBeVisible()
+          await expectNoAxeProblems(page, `the ${open} form on ${screen}`)
+        }
+
+        await page.goto(`/deals/${deal.id}`)
+        await page.getByRole('button', { name: 'Delete', exact: true }).tap()
+        await expect(page.getByRole('alertdialog')).toBeVisible()
+        await expectNoAxeProblems(page, `the delete question on ${screen}`)
+        await page.keyboard.press('Escape')
+        await page
+          .getByRole('button', { name: /[AP]M$/ })
+          .first()
+          .tap()
+        await expect(page.getByRole('tooltip')).toBeVisible()
+        await expectNoAxeProblems(page, `a full date on ${screen}`)
+
+        await page.getByRole('button', { name: /^Search/ }).tap()
+        const search = page.getByRole('dialog', { name: 'Search' })
+        await search.getByRole('combobox').fill('a')
+        await expect(search.getByRole('option').first()).toBeVisible()
+        await expectNoAxeProblems(page, `the search on ${screen}`)
+        await page.keyboard.press('Escape')
+
+        await page.goto('/')
+        const showTable = page.getByRole('button', { name: 'Show as table' })
+        await expect(showTable).toHaveCount(4)
+        while ((await showTable.count()) > 0) await showTable.first().tap()
+        await expect(page.getByRole('table')).toHaveCount(4)
+        await expectNoAxeProblems(page, `the charts' tables on ${screen}`)
+      })
+    })
+  }
+
+  test.describe(`with a keyboard on ${screen}`, () => {
+    test.use(touchScreen(screen))
+
+    test('the focus is always visible, and never behind the tab bar or the buttons of a form', async ({ page, request }) => {
+      const { contact, deal } = await records(request)
+      const problems: string[] = []
+      const tabThrough = async (where: string, times: number) => {
+        // Down the page, then back up part of the way.
+        for (let i = 0; i < times; i++) {
+          await page.keyboard.press(i < times * 0.75 ? 'Tab' : 'Shift+Tab')
+          const ring = await focusRingShows(page)
+          if (ring) problems.push(`no ring: ${ring}`)
+          const hidden = await focusIsHidden(page)
+          if (hidden) problems.push(`hidden: ${hidden} in ${where}`)
+        }
+      }
+      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        await tabThrough(path, 48)
+      }
+      await page.goto('/deals')
+      await page.getByRole('button', { name: 'Add deal' }).tap()
+      await expect(page.getByRole('dialog', { name: 'Add deal' })).toBeVisible()
+      await tabThrough('the Add deal form', 14)
+      expect([...new Set(problems)]).toEqual([])
     })
   })
 }

@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../test/render'
 import { useToast } from './Toasts'
 
@@ -14,6 +14,9 @@ function Saver() {
       <button type="button" onClick={() => toast("Couldn't save. Try again.", 'error')}>
         Fail
       </button>
+      <button type="button" onClick={() => toast("Couldn't move the deal. Try again.", 'error')}>
+        Fail to move
+      </button>
     </>
   )
 }
@@ -22,7 +25,16 @@ function messages(): HTMLElement {
   return screen.getByRole('region', { name: /^Notifications/ })
 }
 
+/** The text of each message on the page, oldest first. */
+function shown(): (string | null)[] {
+  return [...messages().querySelectorAll('[data-tone]')].map((toast) => toast.textContent)
+}
+
 describe('the toasts', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('show a message that screen readers hear, and Dismiss closes it', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Saver />)
@@ -45,6 +57,37 @@ describe('the toasts', () => {
     renderWithProviders(<Saver />)
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(messages().querySelectorAll('[data-tone]')).toHaveLength(3)
+  })
+
+  it('keep an error when newer messages come, and let the saved ones make room', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Saver />)
+    await user.click(screen.getByRole('button', { name: 'Fail' }))
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Fail to move' }))
+    expect(shown()).toEqual(["Couldn't save. Try again.", 'Contact added', "Couldn't move the deal. Try again."])
+  })
+
+  it('show the same error once, in the newest place', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Saver />)
+    for (const name of ['Fail', 'Fail to move', 'Fail']) await user.click(screen.getByRole('button', { name }))
+    expect(shown()).toEqual(["Couldn't move the deal. Try again.", "Couldn't save. Try again."])
+  })
+
+  it('let a saved message go by itself, and keep an error until it is closed', () => {
+    vi.useFakeTimers()
+    renderWithProviders(<Saver />)
+    fireEvent.click(screen.getByRole('button', { name: 'Fail' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(shown()).toEqual(["Couldn't save. Try again.", 'Contact added'])
+    act(() => vi.advanceTimersByTime(6_000))
+    expect(shown()).toEqual(["Couldn't save. Try again."])
+    act(() => vi.advanceTimersByTime(60 * 60_000))
+    expect(shown()).toEqual(["Couldn't save. Try again."])
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(shown()).toEqual([])
   })
 
   it('do nothing for a page drawn without them', () => {

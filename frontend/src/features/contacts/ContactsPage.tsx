@@ -4,11 +4,12 @@ import { TableLink } from '../../components/DataTable/TableLink'
 import type { Contact } from '../../api/types'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable/DataTable'
+import { SortBy } from '../../components/DataTable/SortBy'
+import { TableHeader } from '../../components/DataTable/TableHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { FilterButtons } from '../../components/FilterButtons'
 import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
-import { PageHeader } from '../../components/PageHeader'
 import { StatusPill } from '../../components/Pill'
 import { SearchBox } from '../../components/SearchBox'
 import { SkeletonRows } from '../../components/Skeleton'
@@ -43,7 +44,7 @@ const COLUMNS: ColumnSpec<Contact>[] = [
   },
   { id: 'job_title', header: 'Job title', kind: 'text', value: (c) => c.job_title, wraps: true, width: '14.3%' },
   { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, wraps: true, width: '19.5%' },
-  { id: 'phone', header: 'Phone', kind: 'text', value: (c) => c.phone, width: '10.5%' },
+  { id: 'phone', header: 'Phone', kind: 'text', value: (c) => c.phone, width: '10.5%', wraps: true },
   {
     id: 'status',
     header: 'Status',
@@ -82,12 +83,14 @@ export function ContactsPage() {
 
   return (
     <div className={layout.tablePage}>
-      <PageHeader title="Contacts" facts={contacts.data ? formatCount(all.length, NOUN) : undefined} />
-      <div className={layout.toolbar}>
-        <SearchBox label="Search contacts" value={table.search} onChange={table.setSearch} />
-        <FilterButtons label="Filter by status" options={options} value={table.filter} onChange={table.setFilter} />
-        <div className={layout.toolbarEnd}>{add}</div>
-      </div>
+      <TableHeader
+        title="Contacts"
+        facts={contacts.data ? formatCount(all.length, NOUN) : undefined}
+        add={add}
+        search={<SearchBox label="Search contacts" value={table.search} onChange={table.setSearch} />}
+        filter={<FilterButtons label="Filter by status" name="Status" options={options} value={table.filter} onChange={table.setFilter} />}
+        sortBy={<SortBy columns={COLUMNS} sort={table.sort} onSortChange={table.setSort} />}
+      />
       {contacts.isPending ? (
         <SkeletonRows columns={6} label="Loading contacts" />
       ) : contacts.isError ? (

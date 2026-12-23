@@ -47,8 +47,22 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+/* Two by two where the four don't fit in one row */
+@media (width < 500px) {
+  .typeRow {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .type span {
+    width: 100%;
+    height: 40px;
+  }
+}
 
 .log {
+  /* Room above it when the phone's "Log activity" link goes to it */
+  scroll-margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -66,6 +80,12 @@
   font: var(--text-label);
   font-weight: 400;
   color: var(--ink-muted);
+}
+/* A phone and a tablet need no hint about keys. */
+@media (width < 1280px) {
+  .shortcut {
+    display: none;
+  }
 }
 
 .list {
@@ -129,11 +149,10 @@
 
 .followUp {
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-2);
   margin-top: var(--space-2);
-  padding: 4px 10px 4px 6px;
+  padding: 6px var(--space-3) 6px var(--space-2);
   border-radius: var(--r-control);
   background: var(--page);
   font-size: 13px;
@@ -142,19 +161,26 @@
   text-decoration: line-through;
   color: var(--ink-muted);
 }
-.check {
-  display: inline-flex;
+/* What's beside the checkbox. It wraps in line with "Done", and is as tall as a pill either way. */
+.followUpText {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-height: 22px;
+  line-height: 20px;
+}
+.followUpText label {
   font-weight: 600;
   cursor: pointer;
 }
 .box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 20px;
   height: 20px;
+  margin: 1px 0;
   padding: 0;
   border: 1.5px solid var(--neutral-mark);
   border-radius: 5px;
@@ -164,6 +190,43 @@
 .box[data-state='checked'] {
   background: var(--checkbox-checked);
   border-color: var(--checkbox-checked);
+}
+/* Not on a line of text, which Safari places higher in the box than Chrome does. */
+.tick {
+  display: grid;
+}
+
+/* On an upright phone the details have the full width under the description, not only what the
+   Edit and Delete buttons leave. */
+@media (width < 500px) {
+  .entry {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 0 14px;
+    align-items: start;
+  }
+  .body {
+    display: contents;
+  }
+  .icon {
+    grid-row: 1 / span 2;
+  }
+  /* Its first line is level with the middle of the icon and the buttons. */
+  .text {
+    padding: var(--space-2) 0 var(--space-1);
+  }
+  .entry > .actions {
+    grid-area: 1 / 3;
+    margin-top: 4px;
+  }
+  .meta,
+  .followUp {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+  .meta {
+    margin-top: 0;
+  }
 }
 
 .more {

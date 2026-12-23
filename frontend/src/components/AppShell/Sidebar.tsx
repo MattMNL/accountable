@@ -10,7 +10,8 @@ const LINKS = [
   { to: '/organizations', label: 'Organizations', icon: Building2, end: false },
 ]
 
-/** The wordmark and the main links (NAV-1). */
+/** The wordmark and the main links (NAV-1): a sidebar on a computer, a rail on a tablet and a tab bar
+ * at the bottom on a phone. It's one set of links, first on the page, and the CSS moves it. */
 export function Sidebar() {
   return (
     <aside className={styles.sidebar}>

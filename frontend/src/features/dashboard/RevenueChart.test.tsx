@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Month } from '../../api/types'
 import { giveElementsHeight } from '../../test/layout'
 import { renderWithProviders } from '../../test/render'
+import { PHONE_SIZE, setWindowSize } from '../../test/screen'
 import { RevenueChart } from './RevenueChart'
 
 // The chart only draws at a size, which jsdom doesn't lay out.
@@ -46,6 +47,18 @@ describe('RevenueChart', () => {
     renderWithProviders(<RevenueChart months={MONTHS} />)
     expect(screen.getByText('$91,000', { selector: 'text' })).toBeInTheDocument()
     expect(screen.queryByText('$80,000', { selector: 'text' })).toBeNull()
+  })
+
+  it('names every month, or every third on an upright phone, with the latest value above the end of its line', () => {
+    const months = () => screen.getAllByText(/^[A-Z][a-z]{2}$/, { selector: 'tspan' }).map((label) => label.textContent)
+    const latest = () => screen.getByText('$91,000', { selector: 'text' })
+    const resize = setWindowSize(844, 390)
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    expect(months()).toHaveLength(12)
+    expect(latest()).toHaveAttribute('text-anchor', 'start')
+    resize(...PHONE_SIZE)
+    expect(months()).toEqual(['Mar', 'Jun', 'Sep', 'Dec'])
+    expect(latest()).toHaveAttribute('text-anchor', 'end')
   })
 
   it("shows the first month's revenue and deals when the chart has the focus, and the next with the right arrow key", async () => {

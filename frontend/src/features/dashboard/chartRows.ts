@@ -20,3 +20,9 @@ export function tipRow<Row>(active: boolean | undefined, payload: ReadonlyArray<
 
 /** What Recharts passes a tooltip of ours. */
 export type TipProps = TooltipContentProps<TooltipValueType, string | number>
+
+/** The months a chart names along the bottom: all of them, or on an upright phone every third,
+ * counted back from the newest. */
+export function monthTicks(rows: readonly MonthRow[], everyThird: boolean): string[] {
+  return rows.filter((_row, index) => !everyThird || (rows.length - 1 - index) % 3 === 0).map((row) => row.label)
+}

@@ -17,6 +17,7 @@ import { RecordNotFound } from '../../components/RecordNotFound'
 import { SkeletonLines } from '../../components/Skeleton'
 import { StageLabel } from '../../components/StageMarker'
 import { useRecordId } from '../../lib/useRecordId'
+import { LogActivityLink } from '../activities/LogActivityForm'
 import { Timeline } from '../activities/Timeline'
 import { DealForm } from '../deals/DealForm'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
@@ -84,6 +85,7 @@ function ContactRecord({ contact }: { contact: ContactDetail }) {
             <Button variant="secondaryDanger" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => remove.ask(contact)}>
               Delete
             </Button>
+            <LogActivityLink />
           </>
         }
       />
@@ -134,7 +136,7 @@ function ContactRecord({ contact }: { contact: ContactDetail }) {
                       <div className={layout.listSub}>
                         <StageLabel stage={deal.stage} />
                         <span>
-                          Closes <DateText value={deal.close_date} />
+                          Closes <DateText value={deal.close_date} isInSentence />
                         </span>
                         {deal.is_late ? <LatePill /> : null}
                       </div>

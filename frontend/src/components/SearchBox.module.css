@@ -22,8 +22,15 @@
   border: 0;
   background: transparent;
   color: var(--ink);
+  font: var(--text-field);
   outline: none;
 }
 .input::placeholder {
   color: var(--ink-muted);
+}
+
+@media (width < 1280px) {
+  .box {
+    height: var(--touch-height);
+  }
 }

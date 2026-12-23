@@ -2,7 +2,7 @@
 .page {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: var(--space-6);
 }
 .panel {
@@ -40,4 +40,14 @@
 .local strong {
   font-family: var(--font-mono);
   font-weight: 500;
+}
+
+/* On a phone the panel takes the screen's width, up to what a form needs when it's turned */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .page {
+    padding: max(var(--space-4), var(--safe-top)) var(--margin-right) max(var(--space-4), var(--safe-bottom)) var(--margin-left);
+  }
+  .panel {
+    width: min(480px, 100%);
+  }
 }

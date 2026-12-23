@@ -159,3 +159,10 @@ th[aria-sort] .sort {
   color: var(--ink-muted);
   padding-left: var(--space-1);
 }
+
+/* Above the cards, lined up with them */
+@media (width < 1280px) {
+  .count {
+    padding-left: 0;
+  }
+}

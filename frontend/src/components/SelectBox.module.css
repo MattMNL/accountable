@@ -1,0 +1,46 @@
+/* A small labelled dropdown for a list's toolbar, with the search box's white ground. Its caret is
+   the form fields' own, so it looks the same in every browser. */
+.box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.label {
+  flex: none;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.select {
+  appearance: none;
+  min-width: 0;
+  height: var(--touch-height);
+  padding: 0 calc(var(--space-3) + 16px + var(--space-2)) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--r-control);
+  background-color: var(--panel);
+  background-image: var(--caret);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 16px;
+  box-shadow: var(--shadow-panel);
+  color: var(--ink);
+  font: var(--text-field);
+}
+
+/* On a phone the name goes above, so two of them fit side by side */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .box {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+}
+
+/* With Windows' contrast themes, the browser's own caret follows the theme's colours. */
+@media (forced-colors: active) {
+  .select {
+    appearance: auto;
+    background-image: none;
+  }
+}

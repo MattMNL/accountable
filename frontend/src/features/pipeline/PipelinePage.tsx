@@ -10,19 +10,23 @@ import { Loading, SkeletonBlock } from '../../components/Skeleton'
 import { cx } from '../../lib/cx'
 import { formatNumber } from '../../lib/format'
 import { STAGE_IDS } from '../../lib/meta'
+import { useScreen } from '../../lib/screen'
 import { DealForm } from '../deals/DealForm'
 import type { DealDefaults } from '../deals/schema'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useBoardData, usePipeline } from './api'
 import { Board } from './Board'
 import styles from './Pipeline.module.css'
-import type { CardActions } from './types'
+import { StageBoard } from './StageBoard'
+import type { PageActions } from './types'
 
 const ADD_ICON = <Plus size={16} aria-hidden="true" />
 
-/** The pipeline (PIPE-1 to PIPE-7): the open deals and those closed in the last 30 days, as a
- * board of six columns, with the open deals' totals in the header. */
+/** The pipeline (PIPE-1 to PIPE-8): the open deals and those closed in the last 30 days, as a
+ * board of six columns, or one stage at a time on a phone, with the open deals' totals in the
+ * header. The forms sit outside the part that changes with the screen (GEN-7). */
 export function PipelinePage() {
+  const isPhone = useScreen() === 'phone'
   const pipeline = usePipeline()
   const data = useBoardData() ?? pipeline.data
   const navigate = useNavigate()
@@ -32,7 +36,7 @@ export function PipelinePage() {
 
   const onAdd = useCallback((stage: StageId) => setAdding({ open: true, defaults: { stage } }), [])
   const { ask } = remove
-  const actions = useMemo<Omit<CardActions, 'moveTo'>>(
+  const actions = useMemo<PageActions>(
     () => ({
       open: (deal) => navigate(`/deals/${deal.id}`),
       edit: (deal) => setEditing({ open: true, deal }),
@@ -69,18 +73,23 @@ export function PipelinePage() {
                 </div>
               </dl>
             ) : null}
-            <Button variant="primary" icon={ADD_ICON} className={styles.addDeal} onClick={() => setAdding({ open: true, defaults: {} })}>
-              Add deal
-            </Button>
+            {/* A phone's stage has its own. */}
+            {isPhone ? null : (
+              <Button variant="primary" icon={ADD_ICON} className={styles.addDeal} onClick={() => setAdding({ open: true, defaults: {} })}>
+                Add deal
+              </Button>
+            )}
           </>
         }
       />
       {pipeline.isError ? (
         <LoadProblem what="pipeline" error={pipeline.error} />
-      ) : data ? (
-        <Board pipeline={data} actions={actions} onAdd={onAdd} />
+      ) : !data ? (
+        <BoardSkeleton stages={isPhone ? STAGE_IDS.slice(0, 1) : STAGE_IDS} />
+      ) : isPhone ? (
+        <StageBoard pipeline={data} actions={actions} onAdd={onAdd} />
       ) : (
-        <BoardSkeleton />
+        <Board pipeline={data} actions={actions} onAdd={onAdd} />
       )}
       <DealForm open={adding.open} onOpenChange={(open) => setAdding((current) => ({ ...current, open }))} defaults={adding.defaults} />
       <DealForm open={editing.open} onOpenChange={(open) => setEditing((current) => ({ ...current, open }))} deal={editing.deal} />
@@ -89,11 +98,11 @@ export function PipelinePage() {
   )
 }
 
-function BoardSkeleton() {
+function BoardSkeleton({ stages }: { stages: readonly StageId[] }) {
   return (
     <Loading label="Loading the pipeline">
       <div className={styles.board}>
-        {STAGE_IDS.map((stage) => (
+        {stages.map((stage) => (
           <div key={stage} className={cx(styles.column, styles[stage])}>
             <div className={styles.head}>
               <SkeletonBlock width="60%" height={20} />

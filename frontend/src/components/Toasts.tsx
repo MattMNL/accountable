@@ -10,13 +10,28 @@ type Show = (message: string, tone?: Tone) => void
 
 const ToastContext = createContext<Show>(() => {})
 
+/** How many messages show at once. */
+const MOST = 3
+
 let nextId = 1
 
-/** Short messages in the corner, such as "Contact added", which screen readers also hear. */
+/** The messages with a new one added. The oldest saved messages make room for it, but never an
+ * error, which stays until it's closed. The same error again takes the earlier one's place. */
+function withMessage(current: Item[], added: Item): Item[] {
+  const isRepeat = (item: Item) => added.tone === 'error' && item.tone === 'error' && item.message === added.message
+  const kept = current.filter((item) => !isRepeat(item))
+  const surplus = Math.max(0, kept.length + 1 - MOST)
+  const dropped = kept.filter((item) => item.tone === 'success').slice(0, surplus)
+  return [...kept.filter((item) => !dropped.includes(item)), added]
+}
+
+/** Short messages in the corner, or just above the tab bar on a phone, such as "Contact added",
+ * which screen readers also hear. A saved message goes by itself; an error stays until it's
+ * closed, so nobody has to read it in time. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Item[]>([])
   const show = useCallback<Show>((message, tone = 'success') => {
-    setItems((current) => [...current.slice(-2), { id: nextId++, message, tone }])
+    setItems((current) => withMessage(current, { id: nextId++, message, tone }))
   }, [])
   const remove = useCallback((id: number) => setItems((current) => current.filter((item) => item.id !== id)), [])
   const value = useMemo(() => show, [show])
@@ -31,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             className={cx(styles.toast, styles[item.tone])}
             data-tone={item.tone}
             type={item.tone === 'error' ? 'foreground' : 'background'}
-            duration={item.tone === 'error' ? 8000 : 5000}
+            duration={item.tone === 'error' ? Infinity : 5000}
             onOpenChange={(open) => {
               if (!open) window.setTimeout(() => remove(item.id), 200)
             }}

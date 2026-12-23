@@ -1,12 +1,10 @@
-import { Tooltip } from 'radix-ui'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import type { TimelineEntry } from '../../api/types'
-import buttonStyles from '../../components/Button.module.css'
+import { MomentText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
 import panelStyles from '../../components/Panel.module.css'
 import { cx } from '../../lib/cx'
-import { formatAgo, formatFullMoment } from '../../lib/dates'
 import { recordPath } from '../../lib/paths'
 import { EntryIcon, EntryText } from '../activities/TimelineEntry'
 import styles from './Dashboard.module.css'
@@ -52,18 +50,9 @@ function Entry({ entry }: { entry: TimelineEntry }) {
           {entry.organization ? ` · ${entry.organization.name}` : null}
         </p>
       </div>
-      <Tooltip.Root>
-        {/* Radix's own trigger, a button, so the keyboard can reach the full date too. */}
-        <Tooltip.Trigger className={styles.when}>
-          <time dateTime={entry.recorded_at}>{formatAgo(entry.recorded_at)}</time>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className={buttonStyles.tooltip} sideOffset={4}>
-            {formatFullMoment(entry.recorded_at)}
-            <Tooltip.Arrow className={buttonStyles.arrow} />
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
+      <span className={styles.activityWhen}>
+        <MomentText value={entry.recorded_at} ago />
+      </span>
     </li>
   )
 }

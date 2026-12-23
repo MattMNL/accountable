@@ -51,15 +51,16 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   - A header with the title and the count.
   - A toolbar with the search box, the status filter on Contacts or the stage filter on Deals as a row of buttons with counts, and the Add button on the right.
   - The table sits in a panel with headings that stay in view.
-  - Names, organizations, job titles, emails, websites, industries and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
+  - Names, organizations, job titles, emails, phone numbers, websites, industries and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
   - Edit and Delete are icon buttons on every row, always visible in muted ink, each with a name for screen readers and a tooltip.
 - **Cards** (TBL-7).
   - Each card is a white panel, black in dark mode. The name comes first, in semibold, as the link to its page. Then come the other columns in the table's order, each with its label in muted ink, in two columns when the card is wide enough. A stage has its marker, a status its pill and a late deal its Late pill, as in the table. A field with no value is left out.
   - Text wraps for as long as it needs and is never cut off.
   - Edit and Delete are at the foot, as buttons with those words. A screen reader hears the record's name too, such as "Edit Halcyon Bank".
-  - On a tablet the toolbar is the table's, with "Sort by" on the filter's line, or under it when they don't fit.
+  - On a tablet the toolbar is the table's, with the Add button beside the search box and "Sort by" on the filter's line, or under it when they don't fit.
   - On a phone the Add button is beside the title, or under it when they don't fit. The search box comes next, across the full width. Under it the filter is a dropdown called "Stage" or "Status", beside "Sort by", because Deals' eight buttons would fill half a small screen. Each choice shows its count, such as "Open (24)".
-  - The direction button says "Ascending" or "Descending", with an arrow.
+  - The direction button says "Ascending" or "Descending", with an arrow. Choosing another column keeps the direction. On an upright phone that's too narrow for all three, the button goes under the two dropdowns.
+  - The count line, such as "Showing 12 of 60 deals", is above the cards.
 - **Forms.** New and edited records open in a dialog. On a phone it fills the screen, with its fields in one column and its buttons always in view at the bottom.
   - Labels are always visible, and required fields are marked "Required".
   - Errors appear under the field, and saving moves the focus to the first one.

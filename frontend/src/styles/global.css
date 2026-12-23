@@ -10,6 +10,14 @@ body {
   margin: 0;
 }
 
+/* Safari would otherwise enlarge some of the text on a phone that's turned. A control that takes
+   the focus is scrolled clear of the phone's tab bar, which stays in place (A11Y-2). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-4));
+}
+
 body {
   background: var(--page);
   color: var(--ink);
@@ -67,16 +75,18 @@ a:hover {
 
 .skip-link {
   position: absolute;
-  left: 16px;
-  top: -48px;
+  left: max(16px, var(--safe-left));
+  top: 0;
   z-index: 100;
   padding: 8px 12px;
   border-radius: var(--r-control);
   background: var(--inverse);
   color: var(--on-inverse);
+  transform: translateY(-100%);
 }
 .skip-link:focus {
   top: 12px;
+  transform: none;
 }
 
 .sr-only {

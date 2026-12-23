@@ -111,3 +111,57 @@
   font-weight: 400;
   color: var(--ink-muted);
 }
+
+/* A keyboard has Escape, so a computer shows the key hints in place of the Close button */
+.field .close {
+  display: none;
+}
+
+@media (width < 1280px) {
+  .field {
+    padding-right: var(--space-3);
+  }
+  .field .close {
+    display: inline-flex;
+    height: 40px;
+  }
+  .foot {
+    display: none;
+  }
+  .itemName,
+  .itemDetail {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The phone's screen, all of it, with the field at the top. The room under the results lets the
+   last one scroll clear of the on-screen keyboard, which Safari draws over the page. */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .content {
+    top: 0;
+    right: 0;
+    left: 0;
+    transform: none;
+    width: auto;
+    height: 100dvh;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .field {
+    flex: none;
+    padding-left: var(--space-4);
+  }
+  .list {
+    flex: 1;
+    max-height: none;
+    padding-bottom: 50dvh;
+    overscroll-behavior: contain;
+  }
+}

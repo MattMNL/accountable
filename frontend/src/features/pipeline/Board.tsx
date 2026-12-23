@@ -6,7 +6,8 @@ import {
   DragOverlay,
   KeyboardCode,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type Active,
@@ -22,8 +23,7 @@ import {
 } from '@dnd-kit/core'
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import type { Deal, Pipeline, PipelineColumn, StageId } from '../../api/types'
-import { useToast } from '../../components/Toasts'
-import { STAGE_IDS, stageName } from '../../lib/meta'
+import { STAGE_IDS } from '../../lib/meta'
 import { useRouteLinks } from '../../lib/useRouteLinks'
 import { useMoveDeal } from './api'
 import { cancelled, dropped, INSTRUCTIONS, movedOver, pickedUp, type Spot } from './announcements'
@@ -31,11 +31,12 @@ import { Column, columnId } from './Column'
 import { DealCard } from './DealCard'
 import { columnOf, layoutOf, moveInLayout, type Layout, type Place } from './moves'
 import styles from './Pipeline.module.css'
-import type { CardActions } from './types'
+import type { CardActions, PageActions } from './types'
+import { cardSelector, useFocusOnceDrawn, useMenuMoves, type FocusAfterMove } from './useMenuMoves'
 
 type Props = {
   pipeline: Pipeline
-  actions: Omit<CardActions, 'moveTo'>
+  actions: PageActions
   onAdd: (stage: StageId) => void
 }
 
@@ -89,14 +90,21 @@ const DROP_ANIMATION: DropAnimation = {
   sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0' } }, className: { dragOverlay: styles.dropping } }),
 }
 
+/** A mouse drags after 5 px. A finger also scrolls the board, so it drags only once it has held a
+ * card still for 250 ms, and one that moves sooner scrolls (Decision 40). */
+const MOUSE_OPTIONS = { activationConstraint: { distance: 5 } }
+const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } }
+
+/** A card moved by its menu keeps the focus, wherever it goes. */
+const followTheCard: FocusAfterMove = (_board, deal, to) => cardSelector(deal.id, to.stage)
+
 /** The cards each column draws first: more than a tall window shows. */
 export const FIRST_CARDS = 12
 
 /** The board (PIPE-1 to PIPE-6): a column for each stage, and cards that move between and within
- * them by pointer, by keyboard and by their menu. */
+ * them by mouse, by touch, by keyboard and by their menu. */
 export function Board({ pipeline, actions, onAdd }: Props) {
   const move = useMoveDeal()
-  const toast = useToast()
   const boardRef = useRef<HTMLDivElement>(null)
   useRouteLinks(boardRef, 'a[data-board-link]', true)
 
@@ -114,21 +122,13 @@ export function Board({ pipeline, actions, onAdd }: Props) {
   // After a keyboard drop or cancel, and a move by the menu, the card's link has the focus again
   // once the card is in its column. (dnd-kit's own focus return looks for the link the drag
   // started from, which a move to another column has replaced.)
-  const focusCard = useRef<{ id: number; stage: StageId } | null>(null)
-  useEffect(() => {
-    const target = focusCard.current
-    if (target === null) return
-    const link = boardRef.current?.querySelector<HTMLElement>(`[data-stage="${target.stage}"] a[data-deal="${target.id}"]`)
-    if (!link) return
-    focusCard.current = null
-    if (document.activeElement !== link) link.focus()
-  })
+  const focusOn = useFocusOnceDrawn(boardRef)
   const endDrag = useCallback(
     (state: Drag, place: Place) => {
-      if (state.byKeyboard) focusCard.current = { id: state.id, stage: place.stage }
+      if (state.byKeyboard) focusOn(cardSelector(state.id, place.stage))
       setDrag(null)
     },
-    [setDrag],
+    [setDrag, focusOn],
   )
 
   // A dropped card stays where it was dropped until the board's data has it there too. The
@@ -178,17 +178,8 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     return ids.length === column.deals.length && ids.every((id, index) => id === column.deals[index]?.id) ? undefined : ids
   }
 
-  // --- Moving by the menu: the card goes to the top of the stage and keeps the focus ---------
-  const moveTo = useCallback(
-    async (deal: Deal, stage: StageId) => {
-      focusCard.current = { id: deal.id, stage }
-      const moved = await move(deal.id, { stage, index: 0 })
-      if (moved) toast(`Moved ${deal.name} to ${stageName(stage)}`)
-      else focusCard.current = null
-    },
-    [move, toast],
-  )
-  const cardActions = useMemo<CardActions>(() => ({ ...actions, moveTo: (deal, stage) => void moveTo(deal, stage) }), [actions, moveTo])
+  const menuMoves = useMenuMoves(focusOn, followTheCard)
+  const cardActions = useMemo<CardActions>(() => ({ ...actions, ...menuMoves }), [actions, menuMoves])
 
   // --- Dragging ---------------------------------------------------------------------------------
   const collisionDetection = useCallback<CollisionDetection>((args) => {
@@ -222,9 +213,12 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     return { x: rect.left, y: rect.top }
   }, [])
 
-  const pointerOptions = useMemo(() => ({ activationConstraint: { distance: 5 } }), [])
   const keyboardOptions = useMemo(() => ({ keyboardCodes: KEYS, coordinateGetter }), [coordinateGetter])
-  const sensors = useSensors(useSensor(PointerSensor, pointerOptions), useSensor(KeyboardSensor, keyboardOptions))
+  const sensors = useSensors(
+    useSensor(MouseSensor, MOUSE_OPTIONS),
+    useSensor(TouchSensor, TOUCH_OPTIONS),
+    useSensor(KeyboardSensor, keyboardOptions),
+  )
 
   function spot(state: Drag, place: Place): Spot {
     return { name: state.name, stage: place.stage, position: place.index + 1, count: state.layout[place.stage].length }

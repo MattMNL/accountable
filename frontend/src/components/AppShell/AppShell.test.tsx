@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
 import { renderWithProviders } from '../../test/render'
+import { PHONE_SIZE, setWindowSize, TABLET_SIZE } from '../../test/screen'
 import { AppShell } from './AppShell'
 
 function renderShell(route = '/pipeline') {
@@ -36,6 +37,18 @@ describe('AppShell', () => {
     ).toEqual(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
     expect(within(nav).getByRole('link', { name: 'Pipeline' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each([
+    ['a phone', PHONE_SIZE],
+    ['a tablet', TABLET_SIZE],
+  ])('keeps one set of five links on %s, with the open page marked', (_name, [width, height]) => {
+    setWindowSize(width, height)
+    renderShell()
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
+    expect(links.filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)).toEqual(['Pipeline'])
   })
 
   it('goes to another page from the main links', async () => {

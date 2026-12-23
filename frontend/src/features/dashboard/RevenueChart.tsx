@@ -4,7 +4,8 @@ import type { Month } from '../../api/types'
 import { MiniTable, TableToggle } from '../../components/ChartPanel'
 import { niceScale } from '../../lib/chartScale'
 import { formatAxisMoney, formatCount, formatMoney, formatNumber } from '../../lib/format'
-import { monthRows, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { useIsUprightPhone } from '../../lib/screen'
+import { monthRows, monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { revenueSummary, totalWon } from './summaries'
 
@@ -54,7 +55,13 @@ const GREEN = 'var(--primary)'
 const HERO = 'var(--hero)'
 const MUTED = 'var(--ink-on-dark-muted)'
 
+// The last month's value sits beside its point, or above it on an upright phone, which has no room
+// beside the line.
+const MARGIN = { top: 16, right: 76, bottom: 0, left: 0 }
+const UPRIGHT_MARGIN = { top: 28, right: 8, bottom: 0, left: 0 }
+
 function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const isUpright = useIsUprightPhone()
   const last = rows.length - 1
   const most = Math.max(0, ...rows.map((row) => row.value))
   // Round steps, four of them, as in Mockup C. With nothing won yet the axis still runs to $1K.
@@ -62,7 +69,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   return (
     <div className={styles.chart}>
       <ResponsiveContainer width="100%" height={250}>
-        <ComposedChart data={rows} margin={{ top: 16, right: 76, bottom: 0, left: 0 }} title="Revenue won per month" desc={summary}>
+        <ComposedChart data={rows} margin={isUpright ? UPRIGHT_MARGIN : MARGIN} title="Revenue won per month" desc={summary}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid-on-dark)" />
           {/* "band" puts each month in the middle of its own slot, set in from both ends. */}
           <XAxis
@@ -74,6 +81,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
             tickMargin={6}
             height={28}
             interval={0}
+            ticks={monthTicks(rows, isUpright)}
           />
           <YAxis
             axisLine={false}
@@ -101,7 +109,18 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
               dataKey="value"
               content={({ x, y, index, value }) =>
                 index === last ? (
-                  <text x={Number(x) + 10} y={Number(y) + 4} fill="var(--ink-on-dark)" className="mono" fontSize={12}>
+                  <text
+                    x={Number(x) + (isUpright ? 6 : 10)}
+                    y={Number(y) + (isUpright ? -12 : 4)}
+                    textAnchor={isUpright ? 'end' : 'start'}
+                    fill="var(--ink-on-dark)"
+                    // An edge in the hero's own colour, so the line stays clear of the figure.
+                    stroke={HERO}
+                    strokeWidth={4}
+                    paintOrder="stroke"
+                    className="mono"
+                    fontSize={12}
+                  >
                     {formatMoney(Number(value))}
                   </text>
                 ) : null

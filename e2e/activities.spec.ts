@@ -58,8 +58,9 @@ test("a deal's activities and stage changes show on its timeline, and its activi
   const moved = timelineEntries(page).first()
   await expect(moved).toContainText('Moved from Qualified to Proposal')
   // Entries the app makes can't be edited or deleted.
-  await expect(moved.getByRole('button')).toHaveCount(0)
+  await expect(moved.getByRole('button', { name: /edit|delete/i })).toHaveCount(0)
   await expect(timelineEntries(page).nth(1).getByRole('button', { name: 'Edit this call' })).toBeVisible()
+  await expect(timelineEntries(page).nth(1).getByRole('button', { name: 'Delete this call' })).toBeVisible()
 
   // On the main contact's timeline it names the deal; the stage change isn't there.
   await page.goto(`/contacts/${deal.main_contact_id}`)

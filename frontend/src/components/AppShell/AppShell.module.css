@@ -1,12 +1,12 @@
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .content {
   min-width: 0;
-  padding: 0 var(--content-margin) 0 var(--space-2);
+  padding: var(--safe-top) var(--margin-right) 0 var(--space-2);
 }
 
 .main {
@@ -24,7 +24,7 @@
   align-self: start;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   padding: var(--space-7) var(--space-4);
 }
 
@@ -99,12 +99,89 @@
   box-shadow: var(--shadow-panel);
   cursor: text;
 }
-.search span {
+.search > span {
   flex: 1;
   text-align: left;
 }
 .search:hover {
   color: var(--ink);
+}
+
+/* The tablet's rail: the sidebar's links, each with its name under its icon, and no wordmark
+   (NAV-1). The search needs no hint about keys, on a tablet or a phone. */
+@media (width < 1280px) {
+  .sidebar {
+    padding: var(--space-4) var(--space-1);
+  }
+  .wordmark,
+  .search kbd {
+    display: none;
+  }
+  .nav {
+    margin-top: 0;
+  }
+  .navLink {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    height: auto;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-1);
+    font: var(--text-label);
+  }
+}
+
+/* The phone's tab bar, fixed along the bottom, with the page ending above it (NAV-1). It scrolls
+   sideways when the names don't fit, as with text at 200% on a phone (A11Y-8). */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .app {
+    display: block;
+  }
+  .content {
+    padding: var(--safe-top) var(--margin-right) 0 var(--margin-left);
+  }
+  .main {
+    padding-bottom: calc(var(--tab-bar-height) + var(--gap));
+  }
+  .sidebar {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    height: var(--tab-bar-height);
+    overflow-x: auto;
+    padding: 0 max(var(--space-1), var(--safe-right)) var(--safe-bottom) max(var(--space-1), var(--safe-left));
+    background: var(--panel);
+    box-shadow: var(--shadow-tab-bar);
+  }
+  .nav {
+    flex-direction: row;
+    align-items: center;
+    justify-content: safe center;
+    gap: 0;
+    height: 100%;
+  }
+  /* As wide as its name needs, with the room that's left shared out: "Organizations" fits at 320 px */
+  .navLink {
+    flex: 1 1 auto;
+    max-width: 120px;
+    min-height: 48px;
+    gap: 2px;
+    padding: var(--space-1) 2px;
+    white-space: nowrap;
+  }
+  .navLink[aria-current='page'] {
+    background: var(--page);
+    box-shadow: none;
+  }
+  .search {
+    flex: 1;
+  }
+  .searchKinds {
+    display: none;
+  }
 }
 
 /* The user menu's button: the initials in a circle, as dark as the hero (NAV-4) */

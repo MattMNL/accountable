@@ -1,7 +1,7 @@
 import { useState, type FocusEvent, type KeyboardEvent } from 'react'
 
-/** Which row of a small chart has its tooltip: the one under the pointer, or, once the chart has
- * the focus, the one chosen with the arrow keys. The chart is one stop for Tab, as Recharts'
+/** Which row of a small chart has its tooltip: the one under the pointer, the one tapped, or, once
+ * the chart has the focus, the one chosen with the arrow keys. The chart is one stop for Tab, as Recharts'
  * charts are. */
 export function useActiveRow(count: number) {
   const [active, setActive] = useState<number | null>(null)
@@ -39,6 +39,7 @@ export function useActiveRow(count: number) {
       if (!focused) setActive(null)
     },
   }
-  const rowProps = (index: number) => ({ onMouseEnter: () => setActive(index) })
+  // Safari on an iPhone sends a tap's mouse events only to something that takes a click.
+  const rowProps = (index: number) => ({ onMouseEnter: () => setActive(index), onClick: () => setActive(index) })
   return { active, chartProps, rowProps }
 }

@@ -4,8 +4,10 @@ import { Dialog } from 'radix-ui'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { RecordKind, SearchHit } from '../../api/types'
+import { Button } from '../../components/Button'
 import { useReturnFocus } from '../../components/useReturnFocus'
 import { recordPath } from '../../lib/paths'
+import { useScreen } from '../../lib/screen'
 import { useDebounced } from '../../lib/useDebounced'
 import { useSearch } from './api'
 import styles from './GlobalSearch.module.css'
@@ -26,7 +28,8 @@ export function isSearchShortcut(event: KeyboardEvent): boolean {
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 /** The top bar's search (SRCH-1): Ctrl+K or ⌘K opens it from anywhere, results come 150 ms
- * after the last key, grouped by kind, and the arrow keys and Enter open one. */
+ * after the last key, grouped by kind, and the arrow keys and Enter open one. On a tablet and a
+ * phone a Close button takes the place of the key hints, and on a phone it fills the screen. */
 export function GlobalSearch({ open, onOpenChange }: Props) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -60,6 +63,7 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
   const search = useSearch(settled)
   const query = text.trim()
   const results = query && search.data ? search.data : null
+  const isPhone = useScreen() === 'phone'
   const count = results ? GROUPS.reduce((sum, group) => sum + results[group.key].length, 0) : 0
 
   function choose(hit: SearchHit) {
@@ -68,10 +72,15 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
   }
 
   return (
-    <Command shouldFilter={false} label={LABEL} loop>
+    <Command className={styles.panel} shouldFilter={false} label={LABEL} loop>
       <div className={styles.field}>
         <Search size={18} aria-hidden="true" />
-        <Command.Input className={styles.input} value={text} onValueChange={setText} placeholder={LABEL} />
+        <Command.Input className={styles.input} value={text} onValueChange={setText} placeholder={isPhone ? 'Search' : LABEL} />
+        <Dialog.Close asChild>
+          <Button variant="subtle" className={styles.close}>
+            Close
+          </Button>
+        </Dialog.Close>
       </div>
       <Command.List className={styles.list}>
         {!query ? <p className={styles.message}>Type a name or an email.</p> : null}

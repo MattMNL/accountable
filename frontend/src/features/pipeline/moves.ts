@@ -30,6 +30,23 @@ export function isClosed(stage: StageId): boolean {
 /** A place on the board. `index` counts the column's cards without the one being moved. */
 export type Place = { stage: StageId; index: number }
 
+/** The moves a card's menu has within its stage, in the menu's order (PIPE-4). */
+export const DIRECTIONS = [
+  { id: 'up', label: 'Move up' },
+  { id: 'down', label: 'Move down' },
+  { id: 'top', label: 'Move to top' },
+  { id: 'bottom', label: 'Move to bottom' },
+] as const
+
+export type Direction = (typeof DIRECTIONS)[number]['id']
+
+/** The place a move within a stage takes a card to, or null when the card is there already. */
+export function placeWithin({ index, count }: { index: number; count: number }, direction: Direction): number | null {
+  const last = count - 1
+  const target = { up: index - 1, down: index + 1, top: 0, bottom: last }[direction]
+  return target === index || target < 0 || target > last ? null : target
+}
+
 /** What the move endpoint takes: the card goes just before `before_id`, or just after
  * `after_id`, or to the top of an empty column (Decision 1). */
 export type MoveBody = { stage: StageId; before_id: number | null; after_id: number | null }

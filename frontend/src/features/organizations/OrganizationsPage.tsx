@@ -4,10 +4,11 @@ import { TableLink } from '../../components/DataTable/TableLink'
 import type { Organization } from '../../api/types'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable/DataTable'
+import { SortBy } from '../../components/DataTable/SortBy'
+import { TableHeader } from '../../components/DataTable/TableHeader'
 import { EmptyState } from '../../components/EmptyState'
 import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
-import { PageHeader } from '../../components/PageHeader'
 import { SearchBox } from '../../components/SearchBox'
 import { SkeletonRows } from '../../components/Skeleton'
 import { formatCount, formatMoney, noun } from '../../lib/format'
@@ -75,11 +76,13 @@ export function OrganizationsPage() {
 
   return (
     <div className={layout.tablePage}>
-      <PageHeader title="Organizations" facts={organizations.data ? formatCount(rows.length, NOUN) : undefined} />
-      <div className={layout.toolbar}>
-        <SearchBox label="Search organizations" value={table.search} onChange={table.setSearch} />
-        <div className={layout.toolbarEnd}>{add}</div>
-      </div>
+      <TableHeader
+        title="Organizations"
+        facts={organizations.data ? formatCount(rows.length, NOUN) : undefined}
+        add={add}
+        search={<SearchBox label="Search organizations" value={table.search} onChange={table.setSearch} />}
+        sortBy={<SortBy columns={COLUMNS} sort={table.sort} onSortChange={table.setSort} />}
+      />
       {organizations.isPending ? (
         <SkeletonRows label="Loading organizations" />
       ) : organizations.isError ? (

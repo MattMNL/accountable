@@ -30,6 +30,15 @@
 .toggle {
   flex: none;
 }
+/* On an upright phone it goes under the summary, as in the hero, so the title gets the width. */
+@media (width < 500px) {
+  .head {
+    flex-direction: column;
+  }
+  .toggle {
+    margin-left: calc(-1 * var(--space-2));
+  }
+}
 
 .miniTable {
   width: 100%;

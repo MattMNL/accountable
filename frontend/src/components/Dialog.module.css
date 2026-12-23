@@ -12,7 +12,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
   padding: var(--panel-padding);
   border-radius: var(--r-dialog);
@@ -85,5 +85,51 @@
   from {
     opacity: 0;
     transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+
+/* A little wider on a tablet, where the text in its fields is larger */
+@media (768px <= width < 1280px) and (height >= 500px) {
+  .content:not(.narrow) {
+    width: min(600px, calc(100vw - 48px));
+  }
+}
+
+/* On a phone a form fills the screen, clear of the notch, and its buttons stay in view at the
+   bottom. A question, which is narrow, stays in the middle, 16 px from either side. */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .content:not(.narrow) {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-height: none;
+    /* A field that takes the focus scrolls clear of the buttons (A11Y-2). */
+    scroll-padding-bottom: calc(84px + var(--safe-bottom));
+    padding: calc(var(--space-4) + var(--safe-top)) var(--margin-right) 0 var(--margin-left);
+    border-radius: 0;
+    transform: none;
+  }
+  .content:not(.narrow) > form {
+    flex: 1;
+  }
+  .content:not(.narrow) .footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    padding: var(--space-4) 0 max(var(--space-4), var(--safe-bottom));
+    background: var(--panel);
+  }
+  .content:not(.narrow) .close {
+    top: calc(var(--space-3) + var(--safe-top));
+    right: calc(var(--margin-right) - 5px);
+  }
+  .narrow {
+    width: min(440px, calc(100vw - 32px));
+  }
+  /* With reduced motion the animation has no length, so naming it does nothing. */
+  .content:not(.narrow)[data-state='open'] {
+    animation-name: fade;
   }
 }

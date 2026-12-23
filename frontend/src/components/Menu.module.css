@@ -1,7 +1,11 @@
 .content {
   z-index: 50;
   min-width: 196px;
+  max-width: var(--radix-dropdown-menu-content-available-width);
+  max-height: var(--radix-dropdown-menu-content-available-height);
   padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--r-card);
   background: var(--panel);
   box-shadow: var(--shadow-menu);
@@ -10,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 32px;
+  min-height: 32px;
   padding: 0 10px;
   border-radius: 6px;
   font-size: 13px;
@@ -52,4 +56,14 @@
   height: 1px;
   margin: 6px 4px;
   background: var(--divider);
+}
+
+@media (width < 1280px) {
+  .item {
+    min-height: var(--touch-height);
+    font: var(--text-body);
+  }
+  .danger {
+    font-weight: 600;
+  }
 }

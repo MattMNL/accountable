@@ -1,0 +1,202 @@
+// The phone's layout (GEN-3, GEN-7, TBL-7, PIPE-8), by tapping only: the main tasks of every
+// page, each done once at 390 × 844, and a form that's kept when the phone is turned.
+
+import type { Page } from '@playwright/test'
+import { getJson, type Contact, type Deal, type Pipeline } from './support/api'
+import { cardIds, cardLink, expect, reseed, SIGNED_OUT, test, toast } from './support/fixtures'
+import { SCREENS, touchScreen } from './support/screens'
+import { TEST_USER } from './support/servers'
+import { countLine } from './support/tables'
+
+test.use(touchScreen('a phone'))
+test.beforeEach(() => reseed())
+
+function tab(page: Page, name: string) {
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
+}
+
+/** The names on the cards of a list page, top to bottom. */
+function cardNames(page: Page, list: string) {
+  return page.getByRole('list', { name: list, exact: true }).getByRole('heading', { level: 2 })
+}
+
+test.describe('signed out', () => {
+  test.use({ storageState: SIGNED_OUT })
+
+  test('sign in, visit every page, search, change the theme and sign out', async ({ page, request }) => {
+    const contact = (await getJson<Contact[]>(request, '/api/contacts'))[0]!
+    await page.goto('/')
+    await page.getByLabel(/^Email/).tap()
+    await page.keyboard.type(TEST_USER.email)
+    await page.getByLabel(/^Password/).tap()
+    await page.keyboard.type(TEST_USER.password)
+    await page.getByRole('button', { name: 'Sign in' }).tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
+
+    for (const name of ['Pipeline', 'Deals', 'Contacts', 'Organizations', 'Dashboard']) {
+      await tab(page, name).tap()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+      await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
+    }
+
+    await page.getByRole('button', { name: /^Search/ }).tap()
+    const search = page.getByRole('dialog', { name: 'Search' })
+    await expect(search.getByRole('combobox')).toBeFocused()
+    await search.getByRole('button', { name: 'Close' }).tap()
+    await expect(search).toBeHidden()
+    await page.getByRole('button', { name: /^Search/ }).tap()
+    await page.keyboard.type(contact.name)
+    await search
+      .getByRole('option', { name: new RegExp(contact.name) })
+      .first()
+      .tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(contact.name)
+
+    const user = page.getByRole('button', { name: 'TU, signed in as Test User' })
+    await user.tap()
+    await page.getByRole('menuitemradio', { name: 'Dark' }).tap()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.getByRole('menu')).toBeHidden()
+    await user.tap()
+    await page.getByRole('menuitem', { name: 'Sign out' }).tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+  })
+})
+
+test('add, edit, sort, filter, search and delete a contact', async ({ page, request }) => {
+  const contacts = await getJson<Contact[]>(request, '/api/contacts')
+  await page.goto('/contacts')
+  await page.getByRole('button', { name: 'Add contact' }).tap()
+  let form = page.getByRole('dialog', { name: 'Add contact' })
+  await form.getByLabel(/^First name/).tap()
+  await page.keyboard.type('Aaliyah')
+  await form.getByLabel(/^Last name/).tap()
+  await page.keyboard.type('Zimmer')
+  await form.getByRole('button', { name: 'Add contact' }).tap()
+  await expect(toast(page, 'Contact added')).toBeVisible()
+  await expect(countLine(page)).toHaveText(`Showing ${contacts.length + 1} of ${contacts.length + 1} contacts`)
+
+  // Search, with the address keeping it.
+  await page.getByRole('searchbox', { name: 'Search contacts' }).tap()
+  await page.keyboard.type('Zimmer')
+  await expect(cardNames(page, 'Contacts')).toHaveText(['Aaliyah Zimmer'])
+  await expect(page).toHaveURL(/q=Zimmer/)
+
+  await page.getByRole('button', { name: 'Edit Aaliyah Zimmer' }).tap()
+  form = page.getByRole('dialog', { name: 'Edit Aaliyah Zimmer' })
+  await form.getByLabel(/^Job title/).tap()
+  await page.keyboard.type('Head of Buying')
+  await form.getByRole('button', { name: 'Save' }).tap()
+  await expect(toast(page, 'Contact saved')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Contacts', exact: true })).toContainText('Head of Buying')
+
+  await page.getByRole('button', { name: 'Delete Aaliyah Zimmer' }).tap()
+  const question = page.getByRole('alertdialog', { name: 'Delete Aaliyah Zimmer?' })
+  await question.getByRole('button', { name: 'Delete contact' }).tap()
+  await expect(toast(page, 'Contact deleted')).toBeVisible()
+  await expect(cardNames(page, 'Contacts')).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search contacts' }).fill('')
+
+  // The filter is a dropdown with the counts, beside Sort by and its direction.
+  const customers = contacts.filter((contact) => contact.status === 'customer')
+  await page.getByLabel('Status', { exact: true }).selectOption({ label: `Customer (${customers.length})` })
+  await expect(countLine(page)).toHaveText(`Showing ${customers.length} of ${contacts.length} contacts`)
+  await page.getByLabel('Sort by').selectOption({ label: 'Name' })
+  const byName = customers.map((contact) => contact.name).sort(new Intl.Collator('en', { sensitivity: 'base' }).compare)
+  await expect(cardNames(page, 'Contacts').first()).toHaveText(byName[0]!)
+  await page.getByRole('button', { name: 'Sort direction: Ascending' }).tap()
+  await expect(cardNames(page, 'Contacts').first()).toHaveText(byName.at(-1)!)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sort direction: Descending' })).toBeVisible()
+  await expect(cardNames(page, 'Contacts').first()).toHaveText(byName.at(-1)!)
+})
+
+test("change a card's stage and its place, and find both after a refresh", async ({ page, request }) => {
+  const pipeline = await getJson<Pipeline>(request, '/api/pipeline')
+  const cards = (stage: string) => pipeline.columns.find((column) => column.stage === stage)!.deals
+  const [first, second, third] = cards('proposal') as [Deal, Deal, Deal]
+  const choose = async (deal: Deal, item: string) => {
+    await page
+      .getByRole('button', { name: `Actions for ${deal.name}` })
+      .and(page.locator(`li:has(a[data-deal="${deal.id}"]) button`))
+      .tap()
+    // Every item shows at once: a menu cut short would look as if it were all there.
+    const menu = page.getByRole('menu')
+    await expect.poll(() => menu.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
+    const saved = page.waitForResponse((response) => /\/api\/deals\/\d+\/move$/.test(response.url()))
+    await page.getByRole('menuitem', { name: item, exact: true }).tap()
+    expect((await saved).status()).toBe(200)
+  }
+
+  await page.goto('/pipeline')
+  await expect(page.getByRole('region', { name: 'New', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: `Proposal, ${cards('proposal').length} deals` }).tap()
+  await expect(page).toHaveURL(/stage=proposal/)
+  await expect(page.locator('section[data-stage]')).toHaveCount(1)
+
+  await choose(first, 'Move down')
+  await expect(toast(page, `Moved ${first.name} to 2 of ${cards('proposal').length} in Proposal`)).toBeVisible()
+  await expect(cardLink(page, first.id)).toBeFocused()
+  await choose(third, 'Won')
+  await expect(toast(page, `Moved ${third.name} to Won`)).toBeVisible()
+  await expect(cardLink(page, third.id)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: `Won, ${cards('won').length + 1} deals` })).toBeVisible()
+
+  await page.reload()
+  const rest = cards('proposal')
+    .slice(3)
+    .map((deal) => deal.id)
+  await expect.poll(() => cardIds(page, 'Proposal')).toEqual([second.id, first.id, ...rest])
+  await page.getByRole('button', { name: /^Won, / }).tap()
+  await expect.poll(async () => (await cardIds(page, 'Won'))[0]).toBe(third.id)
+
+  // Back from the deal's page returns to the stage.
+  await cardLink(page, third.id).tap()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(third.name)
+  await page.goBack()
+  await expect(page.getByRole('region', { name: 'Won', exact: true })).toBeVisible()
+})
+
+test('log a call from the link at the top of the page, open its full date, and mark a follow-up done', async ({ page, request }) => {
+  const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
+  await page.goto(`/contacts/${contact.id}`)
+  await page.getByRole('link', { name: 'Log activity' }).tap()
+  const form = page.getByRole('form', { name: 'Log activity' })
+  await expect(form.getByLabel(/^Description/)).toBeInViewport()
+  await form.getByText('Call', { exact: true }).tap()
+  await form.getByLabel(/^Description/).tap()
+  await page.keyboard.type('Called about the renewal')
+  await form.getByRole('button', { name: 'Log activity' }).tap()
+  await expect(toast(page, 'Activity logged')).toBeVisible()
+  const entry = page.getByRole('list', { name: 'Timeline entries' }).locator(':scope > li').first()
+  await expect(entry).toContainText('Called about the renewal')
+
+  const when = entry.getByRole('button', { name: /[AP]M$/ })
+  await when.tap()
+  await expect(page.getByRole('tooltip')).toHaveText(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M$/)
+  await entry.getByText('Called about the renewal').tap()
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+
+  await tab(page, 'Dashboard').tap()
+  const followUp = page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').first()
+  await followUp.getByRole('button', { name: 'Mark done' }).tap()
+  await expect(followUp.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expect(followUp).toContainText('Done')
+})
+
+test('turning the phone keeps an open form and what is typed in it, and the page behind it', async ({ page }) => {
+  await page.goto('/deals?stage=open&sort=value&dir=desc')
+  const address = page.url()
+  await page.getByRole('button', { name: 'Add deal' }).tap()
+  const form = page.getByRole('dialog', { name: 'Add deal' })
+  await form.getByLabel(/^Name/).fill('Harbour expansion')
+  await form.getByLabel(/^Value/).fill('45000')
+  for (const size of [SCREENS['a turned phone'], SCREENS['a tablet'], SCREENS['a phone']]) {
+    await page.setViewportSize(size)
+    await expect(form.getByLabel(/^Name/)).toHaveValue('Harbour expansion')
+    await expect(form.getByLabel(/^Value/)).toHaveValue('45000')
+    // The buttons stay in view.
+    await expect(form.getByRole('button', { name: 'Add deal' })).toBeInViewport({ ratio: 1 })
+  }
+  expect(page.url()).toBe(address)
+})

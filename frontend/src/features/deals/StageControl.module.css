@@ -39,6 +39,7 @@
   outline-offset: 1px;
 }
 .wrap {
+  container-type: inline-size;
   margin-bottom: var(--gap);
 }
 .label {
@@ -46,4 +47,24 @@
   font: var(--text-label);
   color: var(--ink-muted);
   margin-bottom: var(--space-2);
+}
+
+/* Where six don't fit side by side: two rows of three, with each marker above its name
+   (Decision 9). */
+@container (width < 760px) {
+  .group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage {
+    flex-direction: column;
+    gap: 2px;
+    height: 52px;
+    padding: var(--space-1);
+    font-size: 13px;
+    line-height: 16px;
+  }
+  /* Won's tick is 14 px and a dot is 10 px, so each has the same height and the names line up. */
+  .stage > [aria-hidden='true'] {
+    margin: auto 0;
+  }
 }

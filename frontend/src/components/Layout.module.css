@@ -2,22 +2,18 @@
 .tablePage {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--topbar-height) - 40px);
+  height: calc(100dvh - var(--topbar-height) - 40px);
   min-height: 480px;
 }
 .tablePage > header {
   flex: none;
 }
-.toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  flex: none;
-}
-.toolbarEnd {
-  margin-left: auto;
+/* The cards that take the table's place scroll with the page (Decision 39). */
+@media (width < 1280px) {
+  .tablePage {
+    height: auto;
+    min-height: 0;
+  }
 }
 
 /* Record pages: details and linked records on the left, the timeline on the right. */
@@ -38,6 +34,41 @@
   flex-direction: column;
   gap: var(--gap);
   min-width: 0;
+}
+/* On a phone, the way down to the "Log activity" form, which is below the other panels. */
+.logLink {
+  display: none;
+}
+
+/* On a tablet, Details beside the linked records, above the timeline. */
+@media (width < 1280px) {
+  .record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .side > :only-child {
+    grid-column: span 2;
+  }
+  /* An organization has two panels of linked records, one under the other. */
+  .side > :first-child:nth-last-child(3) {
+    grid-row: span 2;
+  }
+  .side > :first-child:nth-last-child(3) ~ * {
+    grid-column: 2;
+  }
+}
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .side {
+    display: flex;
+    align-items: stretch;
+  }
+  .logLink {
+    display: inline-flex;
+  }
 }
 
 .details {
@@ -111,9 +142,18 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
+  /* A website or a name wider than a small phone goes onto a second line. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dot::before {
   content: '·';
   margin-right: 12px;
   color: var(--ink-muted);
+}
+/* The facts wrap here, and a dot would be left at the start of a line. */
+@media (width < 500px) {
+  .dot::before {
+    content: none;
+  }
 }

@@ -152,7 +152,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
                       <div className={layout.listSub}>
                         <StageLabel stage={deal.stage} />
                         <span>
-                          Closes <DateText value={deal.close_date} />
+                          Closes <DateText value={deal.close_date} isInSentence />
                         </span>
                         {deal.is_late ? <LatePill /> : null}
                       </div>

@@ -3,7 +3,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--topbar-height));
+  height: calc(100dvh - var(--topbar-height));
   min-height: 560px;
   margin-bottom: -48px;
 }
@@ -137,8 +137,13 @@
   font-size: 13px;
 }
 
+/* A hold picks a card up (Decision 40), so it doesn't bring up Safari's preview of the link or
+   select the text. */
 .slot {
   position: relative;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 /* Where the dragged card will land. */
 .gap > * {
@@ -227,9 +232,8 @@
   gap: 6px;
   min-width: 0;
   margin-right: auto;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* A long name goes onto a second line beside its date, and is never cut off. */
+  overflow-wrap: anywhere;
 }
 .nobody {
   color: var(--ink-muted);
@@ -250,6 +254,100 @@
   font-family: var(--font-mono);
   color: var(--ink-muted);
   white-space: nowrap;
+}
+
+@media (width < 1280px) {
+  /* The figures go under the title, and wrap when they don't fit side by side. */
+  .figures {
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin-right: var(--space-3);
+  }
+  /* A card's menu, with room for a finger */
+  .menuButton {
+    top: 4px;
+    right: 4px;
+    width: var(--touch-height);
+    height: var(--touch-height);
+  }
+  .value {
+    padding-right: var(--touch-height);
+  }
+  .add {
+    height: 36px;
+  }
+}
+
+/* The phone shows one stage, across its full width, and the page scrolls (PIPE-8). */
+@media (width < 768px), (width < 1280px) and (height < 500px) {
+  .page {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin-bottom: 0;
+  }
+  .board {
+    overflow: visible;
+  }
+  .column {
+    width: 100%;
+  }
+  .cards {
+    overflow: visible;
+  }
+  .card {
+    cursor: auto;
+  }
+}
+
+/* The phone's stage buttons: two rows of three, or one row when it's turned */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  padding: var(--space-1);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.stageButton {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.stageButton[aria-pressed='true'] {
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-weight: 600;
+}
+.stageButton[aria-pressed='true'] svg {
+  color: var(--on-inverse);
+}
+.stageButton:focus-visible {
+  outline-offset: 1px;
+}
+.stageCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--text-number);
+}
+@media (width < 500px) {
+  .stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

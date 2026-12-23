@@ -59,8 +59,10 @@
   color: var(--danger-text);
   box-shadow: var(--shadow-panel);
 }
+/* Red on the tint falls short of AA's 4.5:1, so the text takes the ink, as on every tint (A11Y-3). */
 .secondaryDanger:hover:not(:disabled) {
   background: var(--tint-raspberry);
+  color: var(--ink);
 }
 .danger:hover:not(:disabled) {
   background: var(--danger-hover);

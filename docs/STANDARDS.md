@@ -47,6 +47,7 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 
 - Semantic HTML before ARIA: a native `button`, `a`, `table` or `label` first, and ARIA only when no element does the job. Never a `div` with a click handler.
 - Every colour, spacing, radius, shadow and font size comes from a variable in `styles/tokens.css`. No hex codes or pixel values in component CSS unless necessary.
+- Desktop is the default, and smaller screens only add rules, after it in the same file. A media query for a layout's size uses one of the four in `lib/screen.ts`, written out in full, because CSS can't read a variable there: `(width < 768px), (width < 1280px) and (height < 500px)` for a phone, `(width < 500px)` for a phone held upright, `(768px <= width < 1280px) and (height >= 500px)` for a tablet, and `(width < 1280px)` for both. `styles/breakpoints.test.ts` checks them. Use `useScreen` only where the layouts draw something different, and never put a form or a search box inside that part.
 - Styles live in a `.module.css` file beside the component. No `style` attributes unless necessary, and global class names only in `global.css`.
 - Keyboard and screen reader first. Every control works by keyboard with visible focus, every input has a label, and new UI is checked with axe and by hand with a screen reader.
 

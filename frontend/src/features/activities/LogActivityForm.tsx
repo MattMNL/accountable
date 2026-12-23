@@ -2,14 +2,29 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, type KeyboardEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
+import buttonStyles from '../../components/Button.module.css'
 import form from '../../components/Form.module.css'
+import layout from '../../components/Layout.module.css'
 import { useToast } from '../../components/Toasts'
+import { cx } from '../../lib/cx'
 import { isMac } from '../../lib/platform'
 import { showServerErrors } from '../../lib/serverErrors'
 import { ActivityFields } from './ActivityFields'
 import styles from './Activity.module.css'
 import { useLogActivity, type LogOn } from './api'
 import { ACTIVITY_FIELDS, activitySchema, newActivityDefaults, type ActivityInput, type ActivityValues } from './schema'
+
+const FORM_ID = 'log-activity'
+
+/** Goes to the "Log activity" form, for the top of a contact's or deal's page on a phone, where
+ * the form is below the other panels. */
+export function LogActivityLink() {
+  return (
+    <a href={`#${FORM_ID}`} className={cx(buttonStyles.button, buttonStyles.secondary, layout.logLink)}>
+      Log activity
+    </a>
+  )
+}
 
 /** The "Log activity" form at the top of a contact's or deal's timeline. Ctrl+Enter saves. */
 export function LogActivityForm({ logOn }: { logOn: LogOn }) {
@@ -47,7 +62,7 @@ export function LogActivityForm({ logOn }: { logOn: LogOn }) {
   }
 
   return (
-    <form className={styles.log} onSubmit={submit} noValidate aria-label="Log activity">
+    <form id={FORM_ID} tabIndex={-1} className={styles.log} onSubmit={submit} noValidate aria-label="Log activity">
       <ActivityFields values={values} rows={2} onKeyDown={handleKeyDown} />
       {problem ? (
         <p role="alert" className={form.problem}>

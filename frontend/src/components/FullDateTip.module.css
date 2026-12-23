@@ -1,0 +1,12 @@
+/* A button that looks like the text around it. The padding makes it 24 px tall, and the margin
+   keeps the lines where they were. */
+.date {
+  margin: -3px 0;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+  cursor: default;
+}

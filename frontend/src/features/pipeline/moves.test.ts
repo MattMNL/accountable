@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest'
 import type { Deal, Pipeline, StageId } from '../../api/types'
 import { STAGE_IDS } from '../../lib/meta'
 import { makeDeal } from '../../test/records'
-import { boardTotals, expectedRevenue, layoutOf, moveCard, moveInLayout, placement, shareCards, totals } from './moves'
+import {
+  boardTotals,
+  DIRECTIONS,
+  expectedRevenue,
+  layoutOf,
+  moveCard,
+  moveInLayout,
+  placement,
+  placeWithin,
+  shareCards,
+  totals,
+  type Direction,
+} from './moves'
 
 const TODAY = '2026-12-15'
 
@@ -171,5 +183,37 @@ describe('shareCards', () => {
     expect(column(shared, 'qualified').deals[1]).not.toBe(column(old, 'new').deals[0])
     expect(column(shared, 'won')).toBe(column(old, 'won'))
     expect(shared.totals).toEqual(next.totals)
+  })
+})
+
+describe('placeWithin, a move within a stage (PIPE-4)', () => {
+  const start = board({ proposal: [1, 2, 3, 4].map((id) => deal(id, 'proposal', 1_000, 50)) })
+
+  /** Moves a card the way its menu does, and says where every card is and what's sent. */
+  function moveWithin(id: number, direction: Direction) {
+    const index = ids(start, 'proposal').indexOf(id)
+    const to = placeWithin({ index, count: 4 }, direction)
+    const moved = to === null ? null : moveCard(start, id, { stage: 'proposal', index: to }, TODAY)
+    return moved && { order: ids(moved.board, 'proposal'), body: moved.body }
+  }
+
+  it.each<[Direction, number[], object]>([
+    ['up', [1, 3, 2, 4], { stage: 'proposal', before_id: 2, after_id: null }],
+    ['down', [1, 2, 4, 3], { stage: 'proposal', before_id: null, after_id: 4 }],
+    ['top', [3, 1, 2, 4], { stage: 'proposal', before_id: 1, after_id: null }],
+    ['bottom', [1, 2, 4, 3], { stage: 'proposal', before_id: null, after_id: 4 }],
+  ])('moves the third of four cards %s', (direction, order, body) => {
+    expect(moveWithin(3, direction)).toEqual({ order, body })
+  })
+
+  it('sends nothing for a card that is there already', () => {
+    expect(moveWithin(1, 'up')).toBeNull()
+    expect(moveWithin(1, 'top')).toBeNull()
+    expect(moveWithin(4, 'down')).toBeNull()
+    expect(moveWithin(4, 'bottom')).toBeNull()
+  })
+
+  it('has nowhere to go for the only card in its stage', () => {
+    expect(DIRECTIONS.filter(({ id }) => placeWithin({ index: 0, count: 1 }, id) !== null)).toEqual([])
   })
 })

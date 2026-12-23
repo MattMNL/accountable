@@ -1,10 +1,12 @@
-// Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, the user
-// menu sits at the top bar's right (NAV-4), and
-// screenshots of the dashboard and the pipeline go with the report, to compare with Mockup C's.
+// Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, and the user
+// menu sits at the top bar's right (NAV-4). On phones and tablets, upright and turned, the same holds
+// on every page, all the text can be read, and nothing ends under the tab bar. Screenshots of the
+// dashboard and the pipeline go with the report, to compare with Mockup C's.
 
 import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
-import { expect, test } from './support/fixtures'
+import { expect, openInDarkMode, test } from './support/fixtures'
+import { PHONES, SCREENS, TABLETS, touchScreen } from './support/screens'
 
 /** Whatever scrolls sideways: the page itself, or any box inside it. The board, the box that
  * holds the pipeline's columns, is meant to. */
@@ -51,27 +53,144 @@ function cutOffText(page: Page) {
   )
 }
 
+/** Every kind of page, with its heading. */
+async function everyPage(request: Parameters<typeof getJson>[0]): Promise<[path: string, heading: string][]> {
+  const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
+  const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
+  const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id)!
+  return [
+    ['/', 'Dashboard'],
+    ['/pipeline', 'Pipeline'],
+    ['/deals', 'Deals'],
+    ['/contacts', 'Contacts'],
+    ['/organizations', 'Organizations'],
+    [`/organizations/${organization.id}`, organization.name],
+    [`/contacts/${contact.id}`, contact.name],
+    [`/deals/${deal.id}`, deal.name],
+  ]
+}
+
+async function openPage(page: Page, path: string, heading: string) {
+  await page.goto(path)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+  await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+}
+
+/** The words on the page, or in an open dialog, that can't be read in full: they reach outside the
+ * window or outside a box that hides what doesn't fit. A dropdown's words are measured, because the
+ * browser cuts them off without saying so. Whatever's in the board can be scrolled to. */
+function unreadableText(page: Page) {
+  return page.evaluate(() => {
+    const root: Element = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.body
+    const SKIPPED = '.sr-only, [hidden], [aria-hidden="true"], script, style, noscript, select, [data-stage]'
+
+    /** The boxes around some words, up to the root. */
+    const boxesAround = (element: Element): Element[] =>
+      element === root || !element.parentElement ? [] : [element, ...boxesAround(element.parentElement)]
+
+    const cutsOff = (box: Element, words: DOMRect) => {
+      const { overflowX, overflowY } = getComputedStyle(box)
+      const edge = box.getBoundingClientRect()
+      const sideways = /hidden|clip/.test(overflowX) && (words.left < edge.left - 1 || words.right > edge.right + 1)
+      const upright = /hidden|clip/.test(overflowY) && (words.top < edge.top - 1 || words.bottom > edge.bottom + 1)
+      return sideways || upright
+    }
+
+    const problemWith = (node: Node): string[] => {
+      const parent = node.parentElement
+      const text = node.textContent?.trim()
+      if (!parent || !text || parent.closest(SKIPPED)) return []
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const words = range.getBoundingClientRect()
+      if (words.width === 0) return []
+      if (words.left < -1 || words.right > window.innerWidth + 1) return [`"${text}" reaches outside the window`]
+      return boxesAround(parent).some((box) => cutsOff(box, words)) ? [`"${text}" is cut off`] : []
+    }
+
+    const pen = document.createElement('canvas').getContext('2d')!
+    const isDropdownCut = (select: HTMLSelectElement) => {
+      const style = getComputedStyle(select)
+      pen.font = style.font
+      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return pen.measureText(select.selectedOptions[0]?.text ?? '').width > room + 1
+    }
+
+    const nodes: Node[] = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) nodes.push(walker.currentNode)
+    const dropdowns = [...root.querySelectorAll('select')].filter(isDropdownCut)
+    return [...nodes.flatMap(problemWith), ...dropdowns.map((select) => `"${select.selectedOptions[0]?.text}" is cut off in its dropdown`)]
+  })
+}
+
+/** What the tab bar covers once the page is scrolled to its end. */
+function underTheTabBar(page: Page) {
+  return page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    const bar = document.querySelector('nav[aria-label="Main"]')!.getBoundingClientRect()
+    return [...document.querySelectorAll<HTMLElement>('main *')]
+      .filter((element) => !element.closest('.sr-only, [aria-hidden="true"]') && element.getBoundingClientRect().height > 0)
+      .filter((element) => element.getBoundingClientRect().bottom > bar.top + 1)
+      .map((element) => `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 40)}"`)
+  })
+}
+
+for (const name of [...PHONES, ...TABLETS]) {
+  const { width, height } = SCREENS[name]
+  test.describe(`on ${name}, ${width} × ${height}`, () => {
+    test.use(touchScreen(name))
+    const isPhone = (PHONES as readonly string[]).includes(name)
+
+    test('every page fits: nothing scrolls sideways but the board, all the text can be read, and nothing is under the tab bar', async ({
+      page,
+      request,
+    }) => {
+      for (const [path, heading] of await everyPage(request)) {
+        await openPage(page, path, heading)
+        expect(await sidewaysScrollers(page), `sideways scrolling on ${path}`).toEqual([])
+        expect(await unreadableText(page), `text that can't be read on ${path}`).toEqual([])
+        if (isPhone) await expect.poll(() => underTheTabBar(page), { message: `under the tab bar on ${path}` }).toEqual([])
+      }
+
+      // The board scrolls sideways on a tablet, and a phone has one stage across its width.
+      await openPage(page, '/pipeline', 'Pipeline')
+      await expect(page.locator('section[data-stage]')).toHaveCount(isPhone ? 1 : 6)
+      if (!isPhone) {
+        const board = page.locator(':has(> section[data-stage])')
+        expect(await board.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+      }
+    })
+
+    test('the forms and the delete question fit, with their buttons in view', async ({ page, request }) => {
+      const deal = (await getJson<Deal[]>(request, '/api/deals'))[0]!
+      for (const [path, open, dialog, save] of [
+        ['/deals', 'Add deal', 'Add deal', 'Add deal'],
+        ['/contacts', 'Add contact', 'Add contact', 'Add contact'],
+        ['/organizations', 'Add organization', 'Add organization', 'Add organization'],
+        [`/deals/${deal.id}`, 'Delete', `Delete ${deal.name}?`, 'Delete deal'],
+      ] as const) {
+        await page.goto(path)
+        await page.getByRole('button', { name: open, exact: true }).tap()
+        const box = page.getByRole(open === 'Delete' ? 'alertdialog' : 'dialog', { name: dialog })
+        await expect(box.getByRole('button', { name: save })).toBeVisible()
+        expect(await sidewaysScrollers(page), `sideways scrolling in "${dialog}"`).toEqual([])
+        expect(await unreadableText(page), `text that can't be read in "${dialog}"`).toEqual([])
+        if (isPhone) {
+          await expect(box.getByRole('button', { name: save })).toBeInViewport({ ratio: 1 })
+          if (open !== 'Delete') await expect.poll(async () => (await box.boundingBox())!).toEqual({ x: 0, y: 0, width, height })
+        }
+      }
+    })
+  })
+}
+
 test.describe('at 1280 px wide', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
   test('nothing scrolls sideways except the board', async ({ page, request }) => {
-    const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
-    const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
-    const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id)!
-    const pages: [string, string][] = [
-      ['/', 'Dashboard'],
-      ['/pipeline', 'Pipeline'],
-      ['/deals', 'Deals'],
-      ['/contacts', 'Contacts'],
-      ['/organizations', 'Organizations'],
-      [`/organizations/${organization.id}`, organization.name],
-      [`/contacts/${contact.id}`, contact.name],
-      [`/deals/${deal.id}`, deal.name],
-    ]
-    for (const [path, heading] of pages) {
-      await page.goto(path)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
-      await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+    for (const [path, heading] of await everyPage(request)) {
+      await openPage(page, path, heading)
       expect(await sidewaysScrollers(page), `sideways scrolling on ${path}`).toEqual([])
     }
 
@@ -160,3 +279,24 @@ test('screenshots of the dashboard and the pipeline, to compare with Mockup C', 
   await expect(page.locator('[data-stage="lost"] a[data-deal]').first()).toBeVisible()
   await test.info().attach('pipeline', { body: await page.screenshot(), contentType: 'image/png' })
 })
+
+for (const name of ['a phone', 'a tablet'] as const) {
+  test.describe(`on ${name}`, () => {
+    test.use(touchScreen(name))
+    for (const mode of ['light', 'dark'] as const) {
+      test(`screenshots of the dashboard and the pipeline in ${mode} mode`, async ({ page }) => {
+        if (mode === 'dark') await openInDarkMode(page)
+        for (const [path, heading, drawn] of [
+          ['/', 'Dashboard', '[role="application"] .recharts-bar-rectangle'],
+          ['/pipeline', 'Pipeline', '[data-stage] a[data-deal]'],
+        ] as const) {
+          await openPage(page, path, heading)
+          await expect(page.locator(drawn).first()).toBeVisible()
+          await test
+            .info()
+            .attach(`${heading.toLowerCase()} on ${name}, ${mode}`, { body: await page.screenshot(), contentType: 'image/png' })
+        }
+      })
+    }
+  })
+}

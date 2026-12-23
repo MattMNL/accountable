@@ -20,6 +20,16 @@
   padding: 0 var(--space-4);
 }
 
+.cards {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (768px <= width < 1280px) and (height >= 500px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .block {
     animation: pulse 1.4s ease-in-out infinite;

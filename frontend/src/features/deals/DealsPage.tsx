@@ -4,12 +4,13 @@ import { TableLink } from '../../components/DataTable/TableLink'
 import type { Deal } from '../../api/types'
 import { Button } from '../../components/Button'
 import { DataTable } from '../../components/DataTable/DataTable'
+import { SortBy } from '../../components/DataTable/SortBy'
+import { TableHeader } from '../../components/DataTable/TableHeader'
 import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
 import { FilterButtons } from '../../components/FilterButtons'
 import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
-import { PageHeader } from '../../components/PageHeader'
 import { LatePill } from '../../components/Pill'
 import { SearchBox } from '../../components/SearchBox'
 import { SkeletonRows } from '../../components/Skeleton'
@@ -111,20 +112,24 @@ export function DealsPage() {
 
   return (
     <div className={layout.tablePage}>
-      <PageHeader title="Deals" facts={deals.data ? formatCount(all.length, NOUN) : undefined} />
-      <div className={layout.toolbar}>
-        <SearchBox label="Search deals" value={table.search} onChange={table.setSearch} />
-        <div className={layout.toolbarEnd}>{add}</div>
-      </div>
-      <div className={layout.toolbar}>
-        <FilterButtons
-          label="Filter by stage"
-          options={options}
-          value={table.filter}
-          onChange={table.setFilter}
-          marker={(id) => (id === 'all' || id === 'open' ? null : <StageMarker stage={id} size={12} />)}
-        />
-      </div>
+      <TableHeader
+        title="Deals"
+        facts={deals.data ? formatCount(all.length, NOUN) : undefined}
+        add={add}
+        search={<SearchBox label="Search deals" value={table.search} onChange={table.setSearch} />}
+        filter={
+          <FilterButtons
+            label="Filter by stage"
+            name="Stage"
+            options={options}
+            value={table.filter}
+            onChange={table.setFilter}
+            marker={(id) => (id === 'all' || id === 'open' ? null : <StageMarker stage={id} size={12} />)}
+          />
+        }
+        sortBy={<SortBy columns={COLUMNS} sort={table.sort} onSortChange={table.setSort} />}
+        isFilterWide
+      />
       {deals.isPending ? (
         <SkeletonRows columns={7} label="Loading deals" />
       ) : deals.isError ? (

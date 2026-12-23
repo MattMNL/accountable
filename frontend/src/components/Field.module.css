@@ -41,6 +41,7 @@
   border-radius: var(--r-control);
   background: var(--panel);
   color: var(--ink);
+  font: var(--text-field);
 }
 .control:focus-visible {
   outline-offset: 1px;
@@ -67,7 +68,19 @@ textarea.control {
   padding: var(--space-2) var(--space-3);
   min-height: 88px;
   resize: vertical;
-  line-height: 20px;
+}
+/* Safari on an iPhone and an iPad, the only browser with -webkit-touch-callout, gives a date field
+   that has its own look a least width and content-box sizing, whatever the CSS says. Its padding
+   and border then made it wider than the form, which scrolled sideways. Without that look it's as
+   wide as the other fields, and its date is moved to the left like their text. */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'].control,
+  input[type='datetime-local'].control {
+    appearance: none;
+  }
+  .control::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
 /* Chromium browsers draw the native caret against the right edge, whatever the padding. So the
    select draws its own, inset like a date field's calendar icon, the same in every browser. */
