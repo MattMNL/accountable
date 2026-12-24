@@ -1,7 +1,7 @@
 """Request and response models.
 
-Every message here is the one the user reads (Decision 4). Validators raise ValueError
-with those words, and validation_errors() turns Pydantic's errors into {field: message}.
+Validators raise Invalid with one of errors.py's problems (Decision 4), and validation_errors()
+turns Pydantic's errors into {field: problem}.
 """
 
 import re
@@ -12,71 +12,58 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, BeforeValidator, PlainSerializer, ValidationInfo
 
-from accountable import meta
+from accountable import errors, meta
+from accountable.errors import Invalid, Problem
 
-CHOOSE = "Choose one from the list."
-WEBSITE_MESSAGE = "Enter a web address like company.com."
-EMAIL_MESSAGE = "Enter an email like name@company.com."
-VALUE_MESSAGE = "Enter a whole number of dollars from $0 to $100,000,000."
-PROBABILITY_MESSAGE = "Enter a whole percentage from 0 to 100."
-FIXED_PROBABILITY_MESSAGE = "Won and Lost have a fixed probability."
-DATE_MESSAGE = "Enter a date."
-DATETIME_MESSAGE = "Enter a date and time."
-ONE_RECORD_MESSAGE = "Log the activity on a contact or a deal."
-
-
-def too_long(limit: int) -> str:
-    return f"Use {limit:,} characters or fewer."
-
-
-# A field's own message, used when a value is missing or of the wrong type.
-FIELD_MESSAGES: dict[str, str] = {
-    "name": "Enter a name.",
-    "first_name": "Enter a first name.",
-    "last_name": too_long(60),
-    "website": WEBSITE_MESSAGE,
-    "industry": CHOOSE,
-    "notes": too_long(5000),
-    "email": EMAIL_MESSAGE,
-    "phone": too_long(60),
-    "job_title": too_long(120),
-    "organization_id": "Choose an organization.",
-    "main_contact_id": "Choose a contact from the list.",
-    "status": CHOOSE,
-    "stage": CHOOSE,
-    "type": CHOOSE,
-    "value": VALUE_MESSAGE,
-    "probability": PROBABILITY_MESSAGE,
-    "close_date": DATE_MESSAGE,
-    "follow_up_on": DATE_MESSAGE,
-    "occurred_at": DATETIME_MESSAGE,
-    "description": "Enter a description.",
-    "done": "Choose done or not done.",
-    "contact_id": ONE_RECORD_MESSAGE,
-    "deal_id": ONE_RECORD_MESSAGE,
-    "before_id": "Choose a card on the board.",
-    "after_id": "Choose a card on the board.",
+# A field's own problem, used when a value is missing or of the wrong type.
+FIELD_PROBLEMS: dict[str, Problem] = {
+    "name": errors.ENTER_NAME,
+    "first_name": errors.ENTER_FIRST_NAME,
+    "last_name": errors.too_long(60),
+    "website": errors.ENTER_WEBSITE,
+    "industry": errors.CHOOSE_FROM_LIST,
+    "notes": errors.too_long(5000),
+    "email": errors.ENTER_EMAIL,
+    "phone": errors.too_long(60),
+    "job_title": errors.too_long(120),
+    "organization_id": errors.CHOOSE_ORGANIZATION,
+    "main_contact_id": errors.CHOOSE_LISTED_CONTACT,
+    "status": errors.CHOOSE_FROM_LIST,
+    "stage": errors.CHOOSE_FROM_LIST,
+    "type": errors.CHOOSE_FROM_LIST,
+    "value": errors.ENTER_VALUE,
+    "probability": errors.ENTER_PROBABILITY,
+    "close_date": errors.ENTER_DATE,
+    "follow_up_on": errors.ENTER_DATE,
+    "occurred_at": errors.ENTER_DATE_AND_TIME,
+    "description": errors.ENTER_DESCRIPTION,
+    "done": errors.CHOOSE_DONE,
+    "contact_id": errors.CHOOSE_ONE_RECORD,
+    "deal_id": errors.CHOOSE_ONE_RECORD,
+    "before_id": errors.CHOOSE_CARD,
+    "after_id": errors.CHOOSE_CARD,
 }
 
 
-def message_for(field: str) -> str:
-    return FIELD_MESSAGES.get(field, "Check this value.")
+def problem_for(field: str | None) -> Problem:
+    return FIELD_PROBLEMS.get(field or "", errors.CHECK_VALUE)
 
 
-def validation_errors(errors: Sequence[Any]) -> dict[str, str]:
-    """Pydantic's errors as {field: message}, one message per field."""
-    out: dict[str, str] = {}
-    for err in errors:
+def validation_errors(found: Sequence[Any]) -> dict[str, Problem]:
+    """Pydantic's errors as {field: problem}, one problem per field."""
+    out: dict[str, Problem] = {}
+    for err in found:
         loc = [str(part) for part in err.get("loc", ()) if part not in ("body", "query", "path")]
         field = loc[0] if loc else "form"
         if field in out:
             continue
+        refused = err.get("ctx", {}).get("error")
         if field == "form":
-            out[field] = "Send the details as a JSON object."
-        elif err.get("type") == "value_error":
-            out[field] = str(err.get("msg", "")).removeprefix("Value error, ")
+            out[field] = errors.SEND_OBJECT
+        elif isinstance(refused, Invalid):
+            out[field] = refused.problem
         else:
-            out[field] = message_for(field)
+            out[field] = problem_for(field)
     return out
 
 
@@ -88,9 +75,7 @@ def _clean(value: Any, field: str) -> str | None:
         return None
     if isinstance(value, str):
         return value.strip() or None
-    # Not a TypeError: Pydantic turns a ValueError into a 422 with this message, and lets a
-    # TypeError escape as a 500.
-    raise ValueError(message_for(field))
+    raise Invalid(problem_for(field))
 
 
 def required_text(limit: int) -> BeforeValidator:
@@ -98,9 +83,9 @@ def required_text(limit: int) -> BeforeValidator:
         field = info.field_name or ""
         text = _clean(value, field)
         if text is None:
-            raise ValueError(message_for(field))
+            raise Invalid(problem_for(field))
         if len(text) > limit:
-            raise ValueError(too_long(limit))
+            raise Invalid(errors.too_long(limit))
         return text
 
     return BeforeValidator(check)
@@ -110,7 +95,7 @@ def optional_text(limit: int) -> BeforeValidator:
     def check(value: Any, info: ValidationInfo) -> str | None:
         text = _clean(value, info.field_name or "")
         if text is not None and len(text) > limit:
-            raise ValueError(too_long(limit))
+            raise Invalid(errors.too_long(limit))
         return text
 
     return BeforeValidator(check)
@@ -124,7 +109,7 @@ def _website(value: Any, info: ValidationInfo) -> str | None:
         text = "https://" + text
     host = urlsplit(text).hostname or ""
     if len(text) > 300 or re.search(r"\s", text) or not re.fullmatch(r"[^.]+(\.[^.]+)+", host):
-        raise ValueError(WEBSITE_MESSAGE)
+        raise Invalid(errors.ENTER_WEBSITE)
     return text
 
 
@@ -136,7 +121,7 @@ def _email(value: Any, info: ValidationInfo) -> str | None:
     if text is None:
         return None
     if len(text) > 254 or not EMAIL_PATTERN.match(text):
-        raise ValueError(EMAIL_MESSAGE)
+        raise Invalid(errors.ENTER_EMAIL)
     return text
 
 
@@ -158,7 +143,7 @@ def whole(low: int, high: int, *, optional: bool) -> BeforeValidator:
             return None
         number = _to_whole(value)
         if number is None or not low <= number <= high:
-            raise ValueError(message_for(info.field_name or ""))
+            raise Invalid(problem_for(info.field_name))
         return number
 
     return BeforeValidator(check)
@@ -169,9 +154,9 @@ def choice(values: list[str], *, optional: bool) -> BeforeValidator:
         if value is None or value == "":
             if optional:
                 return None
-            raise ValueError(message_for(info.field_name or ""))
+            raise Invalid(problem_for(info.field_name))
         if value not in values:
-            raise ValueError(CHOOSE)
+            raise Invalid(errors.CHOOSE_FROM_LIST)
         return str(value)
 
     return BeforeValidator(check)
@@ -182,10 +167,10 @@ def _record_id(optional: bool) -> Callable[[Any, ValidationInfo], int | None]:
         if value is None or value == "":
             if optional:
                 return None
-            raise ValueError(message_for(info.field_name or ""))
+            raise Invalid(problem_for(info.field_name))
         number = _to_whole(value)
         if number is None or number < 1:
-            raise ValueError(message_for(info.field_name or ""))
+            raise Invalid(problem_for(info.field_name))
         return number
 
     return check
@@ -196,28 +181,28 @@ def _date(optional: bool) -> Callable[[Any, ValidationInfo], date | None]:
         if value is None or value == "":
             if optional:
                 return None
-            raise ValueError(message_for(info.field_name or ""))
+            raise Invalid(problem_for(info.field_name))
         if isinstance(value, date) and not isinstance(value, datetime):
             return value
         try:
             return date.fromisoformat(str(value).strip())
         except ValueError:
-            raise ValueError(message_for(info.field_name or "")) from None
+            raise Invalid(problem_for(info.field_name)) from None
 
     return check
 
 
 def _datetime(value: Any, info: ValidationInfo) -> datetime:
-    message = message_for(info.field_name or "")
+    problem = problem_for(info.field_name)
     if isinstance(value, datetime):
         moment = value
     elif isinstance(value, str) and value.strip():
         try:
             moment = datetime.fromisoformat(value.strip())
         except ValueError:
-            raise ValueError(message) from None
+            raise Invalid(problem) from None
     else:
-        raise ValueError(message)
+        raise Invalid(problem)
     if moment.tzinfo is not None:
         moment = moment.astimezone(UTC).replace(tzinfo=None)
     return moment.replace(microsecond=0)
@@ -226,7 +211,7 @@ def _datetime(value: Any, info: ValidationInfo) -> datetime:
 def _bool(value: Any, info: ValidationInfo) -> bool:
     if isinstance(value, bool):
         return value
-    raise ValueError(message_for(info.field_name or ""))
+    raise Invalid(problem_for(info.field_name))
 
 
 Name = Annotated[str, required_text(120)]

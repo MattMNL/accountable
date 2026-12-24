@@ -7,12 +7,10 @@ from typing import Any
 
 from sqlalchemy import Connection, func, insert, select, update
 
-from accountable import clock, rules, users
+from accountable import clock, errors, rules, users
 from accountable.changes import differing
 from accountable.db import contacts, organizations
 from accountable.errors import Duplicate, FieldErrors, NotFound
-
-ORGANIZATION_MISSING = "Choose an organization from the list."
 
 
 def full_name(first_name: str, last_name: str | None) -> str:
@@ -46,7 +44,7 @@ def list_contacts(conn: Connection, *, organization_id: int | None = None) -> li
 def get_contact(conn: Connection, contact_id: int) -> dict[str, Any]:
     row = conn.execute(_query().where(contacts.c.id == contact_id)).first()
     if row is None:
-        raise NotFound("Contact")
+        raise NotFound(errors.CONTACT_NOT_FOUND)
     return _shape(row)
 
 
@@ -63,7 +61,7 @@ def _check_unique_email(conn: Connection, email: str | None, contact_id: int | N
         name = full_name(existing.first_name, existing.last_name)
         raise Duplicate(
             field="email",
-            message=f"Another contact already uses this email: {name}.",
+            problem=errors.email_in_use(name),
             kind="contact",
             record_id=existing.id,
             name=name,
@@ -75,7 +73,7 @@ def _check_organization(conn: Connection, organization_id: int | None) -> None:
         return
     found = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
     if found is None:
-        raise FieldErrors({"organization_id": ORGANIZATION_MISSING})
+        raise FieldErrors({"organization_id": errors.CHOOSE_LISTED_ORGANIZATION})
 
 
 def create_contact(conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None) -> int:

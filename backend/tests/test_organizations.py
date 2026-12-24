@@ -19,7 +19,7 @@ def test_add_and_edit(client: TestClient) -> None:
 def test_required_and_length_messages(client: TestClient) -> None:
     missing = client.post("/api/organizations", json={})
     assert missing.status_code == 422
-    assert missing.json() == {"errors": {"name": "Enter a name."}}
+    assert missing.json()["errors"] == {"name": "Enter a name."}
 
     blank = client.post("/api/organizations", json={"name": "   "})
     assert blank.json()["errors"]["name"] == "Enter a name."
@@ -35,7 +35,7 @@ def test_required_and_length_messages(client: TestClient) -> None:
 def test_a_text_field_sent_as_a_number_gets_its_message_not_a_server_error(client: TestClient) -> None:
     wrong = client.post("/api/organizations", json={"name": 42})
     assert wrong.status_code == 422
-    assert wrong.json() == {"errors": {"name": "Enter a name."}}
+    assert wrong.json()["errors"] == {"name": "Enter a name."}
 
     org = make_org(client)
     cleared = client.patch(f"/api/organizations/{org['id']}", json={"name": None})

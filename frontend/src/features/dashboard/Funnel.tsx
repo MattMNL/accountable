@@ -1,9 +1,11 @@
 import { Fragment } from 'react'
+import { Trans } from 'react-i18next'
 import type { FunnelStep } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
-import { formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { formatCount, formatMoney, formatNumber, formatPercent } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { stageName } from '../../lib/meta'
 import styles from './Dashboard.module.css'
 import { funnelHeadline, funnelSummary } from './summaries'
@@ -12,28 +14,29 @@ import { useActiveRow } from './useActiveRow'
 /** The funnel of deals added in the last 12 months (DASH-5): centred bars in the stages'
  * colours, joined by bands that say what share of the value carried on. */
 export function Funnel({ funnel, className }: { funnel: FunnelStep[]; className?: string }) {
+  const t = useText()
   const summary = funnelSummary(funnel)
   return (
     <ChartPanel
-      title="Funnel, deals added in the last 12 months"
+      title={t('funnel.title')}
       headline={funnelHeadline(funnel) ?? undefined}
       summary={summary}
       className={className}
       chart={<Bars funnel={funnel} summary={summary} />}
       table={
         <MiniTable
-          caption="Funnel, deals added in the last 12 months"
+          caption={t('funnel.title')}
           columns={[
-            { header: 'Stage reached' },
-            { header: 'Deals', numeric: true },
-            { header: 'Value', numeric: true },
-            { header: 'Carried on', numeric: true },
+            { header: t('funnel.reached') },
+            { header: t('pages.deals'), numeric: true },
+            { header: t('fields.value'), numeric: true },
+            { header: t('funnel.carriedOn'), numeric: true },
           ]}
           rows={funnel.map((step) => [
             stageName(step.stage),
             formatNumber(step.count),
             formatMoney(step.value),
-            step.carried === null ? '' : `${step.carried}%`,
+            step.carried === null ? '' : formatPercent(step.carried),
           ])}
         />
       }
@@ -47,10 +50,11 @@ function share(value: number, largest: number): number {
 }
 
 function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
+  const t = useText()
   const { active, chartProps, rowProps } = useActiveRow(funnel.length)
   const largest = Math.max(1, funnel[0]?.value ?? 0)
   return (
-    <div className={styles.funnel} role="group" aria-label={`Funnel of value reaching each stage. ${summary}`} {...chartProps}>
+    <div className={styles.funnel} role="group" aria-label={t('funnel.chart', { summary })} {...chartProps}>
       {funnel.map((step, index) => {
         const width = share(step.value, largest)
         const previous = funnel[index - 1]
@@ -68,7 +72,11 @@ function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
                 />
                 {step.carried !== null ? (
                   <p className={styles.bandText}>
-                    <span className="mono">{step.carried}%</span> carried on
+                    <Trans
+                      i18nKey="funnel.carried"
+                      values={{ percent: formatPercent(step.carried) }}
+                      components={{ percent: <span className="mono" /> }}
+                    />
                   </p>
                 ) : null}
               </div>
@@ -86,7 +94,11 @@ function Bars({ funnel, summary }: { funnel: FunnelStep[]; summary: string }) {
               <span className={styles.funnelValue}>{formatMoney(step.value)}</span>
               {active === index ? (
                 <span className={styles.tooltip} aria-hidden="true">
-                  {stageName(step.stage)}: {formatMoney(step.value)} from {formatCount(step.count, 'deal')}
+                  {t('funnel.tip', {
+                    stage: stageName(step.stage),
+                    value: formatMoney(step.value),
+                    deals: formatCount(step.count, 'deal'),
+                  })}
                 </span>
               ) : null}
             </div>

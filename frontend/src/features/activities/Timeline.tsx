@@ -9,6 +9,7 @@ import { Panel } from '../../components/Panel'
 import { SkeletonLines } from '../../components/Skeleton'
 import { useToast } from '../../components/Toasts'
 import { deleteActivityQuestion } from '../../lib/deletes'
+import { useText } from '../../lib/language'
 import styles from './Activity.module.css'
 import { ActivityDialog } from './ActivityDialog'
 import { deleteActivity, useSetDone, useTimeline, type LogOn } from './api'
@@ -24,6 +25,7 @@ type Props = {
 
 /** A record's timeline, newest first, 50 at a time (TL-1 to TL-4). */
 export function Timeline({ kind, id, logOn }: Props) {
+  const t = useText()
   const timeline = useTimeline(kind, id)
   const client = useQueryClient()
   const toast = useToast()
@@ -33,16 +35,16 @@ export function Timeline({ kind, id, logOn }: Props) {
   const entries = timeline.data?.pages.flatMap((page) => page.entries) ?? []
 
   return (
-    <Panel title="Timeline">
+    <Panel title={t('timeline.title')}>
       {logOn ? <LogActivityForm logOn={logOn} /> : null}
       {timeline.isPending ? (
-        <SkeletonLines lines={4} label="Loading the timeline" />
+        <SkeletonLines lines={4} label={t('loading.timeline')} />
       ) : timeline.isError ? (
         <LoadProblem what="timeline" error={timeline.error} />
       ) : entries.length === 0 ? (
-        <EmptyState message="Nothing logged yet." compact />
+        <EmptyState message={t('timeline.nothing')} compact />
       ) : (
-        <ol className={styles.list} aria-label="Timeline entries">
+        <ol className={styles.list} aria-label={t('timeline.entries')}>
           {entries.map((entry) => (
             <TimelineEntry
               key={entry.key}
@@ -58,7 +60,7 @@ export function Timeline({ kind, id, logOn }: Props) {
       {timeline.hasNextPage ? (
         <div className={styles.more}>
           <Button variant="subtle" onClick={() => void timeline.fetchNextPage()} disabled={timeline.isFetchingNextPage}>
-            Show more
+            {t('actions.showMore')}
           </Button>
         </div>
       ) : null}
@@ -70,7 +72,7 @@ export function Timeline({ kind, id, logOn }: Props) {
           question={deleteActivityQuestion(deleting.type)}
           onConfirm={async () => {
             await deleteActivity(client, deleting.id)
-            toast('Activity deleted')
+            toast(t('delete.activity.done'))
           }}
         />
       ) : null}

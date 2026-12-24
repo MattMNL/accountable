@@ -158,5 +158,6 @@ export type Dashboard = {
   late_count: number
 }
 
-/** The 409 reply's existing record, so a form can link to it. */
+/** The 409 reply's existing record, so a form can link to it. The client makes its message a problem, for
+ * `problemText`. */
 export type Duplicate = Ref & { field: string; message: string }

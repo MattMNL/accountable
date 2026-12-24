@@ -6,6 +6,7 @@ import type { ContactImpact, DealImpact, OrganizationImpact, RecordKind } from '
 import { ConfirmDelete } from '../../components/ConfirmDelete'
 import { useToast } from '../../components/Toasts'
 import { deleteQuestion, type DeleteTarget } from '../../lib/deletes'
+import { useText } from '../../lib/language'
 import { apiPath } from '../../lib/paths'
 
 type Impact = OrganizationImpact | ContactImpact | DealImpact
@@ -14,6 +15,7 @@ type Target = { id: number; name: string }
 /** Asks before deleting a record, with the counts of what goes with it (DEL-1), then deletes
  * it and says so. `onDeleted` runs before the lists refresh, so a record page can leave first. */
 export function useDeleteRecord(kind: RecordKind, onDeleted?: (id: number) => void) {
+  useText()
   const client = useQueryClient()
   const toast = useToast()
   const [target, setTarget] = useState<Target | null>(null)

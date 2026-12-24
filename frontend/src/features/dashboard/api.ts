@@ -4,6 +4,7 @@ import { api, errorMessage } from '../../api/client'
 import { keys, refreshAfterChange } from '../../api/keys'
 import type { Activity, Dashboard, FollowUp } from '../../api/types'
 import { useToast } from '../../components/Toasts'
+import { t } from '../../lib/language'
 import { followUpCounts, followUpList, withMark, type FollowUpCounts, type Mark } from './marks'
 
 /** The dashboard's figures, fetched again on every visit (DASH-8). Until that fetch is back,
@@ -45,7 +46,7 @@ export function useFollowUps(data: Dashboard | undefined): FollowUpsState {
         if (mark) next.set(item.id, { ...mark, done: !done })
         return next
       })
-      toast(`Couldn't save that follow-up. ${errorMessage(error)}`, 'error')
+      toast(t('followUps.saveFailed', { problem: errorMessage(error) }), 'error')
     },
     onSettled: () => {
       void refreshAfterChange(client, 'activity')

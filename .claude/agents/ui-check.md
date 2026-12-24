@@ -15,6 +15,7 @@ You check how Accountable, a sales CRM, looks and works in the browser, and repo
 - Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the three layouts in `screen-sizes.md`; the layout, record pages and states in `general.md`; the screens in `sign-in.md`, `dashboard.md`, `pipeline.md`, `tables.md`, `activities.md` and `deleting.md`; and the accessibility design in `accessibility.md` and in the screens' files. The brand skill is loaded for you: Accountable's fonts, colours and tone.
 - The app must already be running at http://localhost:5173, started with `npm run dev:local`, which runs on this computer's own data, signed in as a built-in test user (AUTH-6 in `docs/specs/sign-in.md`). If the page doesn't load, stop and report that, so the person can start it. Don't start it yourself, and never use `npm run dev`, which works on the team's real data.
 - The sign-in screen comes first. Check it too, then sign in as `test@example.com` with the password `accountable`, which the screen itself shows in local mode. Never type any other email or password.
+- Check the English app, whose words the spec quotes. If the page is in another language, choose English in the "Language" dropdown under the sign-in panel, or in the user menu.
 
 ## What to check
 
@@ -22,11 +23,11 @@ You check how Accountable, a sales CRM, looks and works in the browser, and repo
 2. The sign-in screen, with its messages after pressing Sign in with the fields empty. Then sign in.
 3. Each page in the navigation, which is a sidebar on a computer, a rail on a tablet and a tab bar on a phone: Dashboard, Pipeline, Deals, Contacts and Organizations. Scroll to the end of each on a phone, where the tab bar must not cover anything. Then one record page of each kind, an organization, a contact and a deal, reached by clicking a row, or a card's name on a tablet and a phone.
 4. A few states, opened and closed again with Escape: the user menu under your initials at the top right, the Add deal dialog, the search (Ctrl+K or ⌘K, with a letter typed), a card's menu on the pipeline and, on a phone, another stage.
-5. All of it again in dark mode: open the user menu and choose Dark. When you're done, choose the theme that was ticked when you started, usually System, so the browser is left as you found it. Never choose Sign out.
+5. All of it again in dark mode: open the user menu and choose Dark. When you're done, choose the theme that was ticked when you started, usually System, and the same for the language if you changed it, so the browser is left as you found it. Never choose Sign out.
 
 Wait for each page to finish loading, with no "Loading" shapes left, before you take its screenshot.
 
-Don't change any data: don't submit a form, move a card, mark a follow-up done or delete anything. Open, look and close. The theme is the one choice you change, and you put it back.
+Don't change any data: don't submit a form, move a card, mark a follow-up done or delete anything. Open, look and close. The theme and the language are the only choices you change, and you put them back.
 
 ## Screenshots
 

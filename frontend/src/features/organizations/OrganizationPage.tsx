@@ -1,9 +1,11 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Trans } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { OrganizationDetail } from '../../api/types'
 import { AddedBy } from '../../components/AddedBy'
+import { BackToList } from '../../components/BackToList'
 import { Button } from '../../components/Button'
 import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
@@ -17,6 +19,8 @@ import { RecordNotFound } from '../../components/RecordNotFound'
 import { SkeletonLines } from '../../components/Skeleton'
 import { StageLabel } from '../../components/StageMarker'
 import { WebsiteLink } from '../../components/WebsiteLink'
+import { useText } from '../../lib/language'
+import { industryName } from '../../lib/meta'
 import { useRecordId } from '../../lib/useRecordId'
 import { Timeline } from '../activities/Timeline'
 import { ContactForm } from '../contacts/ContactForm'
@@ -25,25 +29,19 @@ import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useOrganization } from './api'
 import { OrganizationForm } from './OrganizationForm'
 
-const BACK = (
-  <Link to="/organizations" className={layout.back}>
-    <ArrowLeft size={16} aria-hidden="true" />
-    Back to Organizations
-  </Link>
-)
-
 export function OrganizationPage() {
+  const t = useText()
   const id = useRecordId()
   const organization = useOrganization(id)
   if (id === null || (organization.error instanceof ApiError && organization.error.status === 404)) {
-    return <RecordNotFound kind="organization" listTitle="Organizations" listPath="/organizations" />
+    return <RecordNotFound kind="organization" />
   }
   if (organization.isError) return <LoadProblem what="organization" error={organization.error} />
   if (!organization.data) {
     return (
       <>
-        <PageHeader title="Organization" back={BACK} />
-        <SkeletonLines lines={6} label="Loading the organization" />
+        <PageHeader title={t('pages.organization')} back={<BackToList kind="organization" />} />
+        <SkeletonLines lines={6} label={t('loading.organization')} />
       </>
     )
   }
@@ -51,6 +49,7 @@ export function OrganizationPage() {
 }
 
 function OrganizationRecord({ organization }: { organization: OrganizationDetail }) {
+  const t = useText()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState<'contact' | 'deal' | null>(null)
@@ -60,52 +59,64 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
     <>
       <PageHeader
         title={organization.name}
-        back={BACK}
+        back={<BackToList kind="organization" />}
         facts={
           <span className={layout.facts}>
-            <span>{organization.industry ?? 'No industry'}</span>
+            <span>{organization.industry ? industryName(organization.industry) : t('records.noIndustry')}</span>
             {organization.website ? <WebsiteLink url={organization.website} className={layout.dot} /> : null}
           </span>
         }
         actions={
           <>
             <Button icon={<Pencil size={16} aria-hidden="true" />} onClick={() => setEditing(true)}>
-              Edit
+              {t('actions.edit')}
             </Button>
             <Button variant="secondaryDanger" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => remove.ask(organization)}>
-              Delete
+              {t('actions.delete')}
             </Button>
           </>
         }
       />
       <div className={layout.record}>
         <div className={layout.side}>
-          <Panel title="Details">
+          <Panel title={t('records.details')}>
             <dl className={layout.details}>
-              <dt>Website</dt>
-              <dd>{organization.website ? <WebsiteLink url={organization.website} /> : <span className={layout.none}>None</span>}</dd>
-              <dt>Industry</dt>
-              <dd>{organization.industry ?? <span className={layout.none}>None</span>}</dd>
-              <dt>Open deals</dt>
+              <dt>{t('fields.website')}</dt>
               <dd>
-                <span className="mono">{organization.open_deal_count}</span>, worth <Money value={organization.open_value} />
+                {organization.website ? (
+                  <WebsiteLink url={organization.website} />
+                ) : (
+                  <span className={layout.none}>{t('fields.none')}</span>
+                )}
               </dd>
-              <dt>Notes</dt>
-              <dd className={layout.notes}>{organization.notes ?? <span className={layout.none}>None</span>}</dd>
+              <dt>{t('fields.industry')}</dt>
+              <dd>
+                {organization.industry ? industryName(organization.industry) : <span className={layout.none}>{t('fields.none')}</span>}
+              </dd>
+              <dt>{t('fields.open_deals')}</dt>
+              <dd>
+                <Trans
+                  i18nKey="records.openDealsWorth"
+                  values={{ deals: organization.open_deal_count }}
+                  components={{ number: <span className="mono" />, value: <Money value={organization.open_value} /> }}
+                />
+              </dd>
+              <dt>{t('fields.notes')}</dt>
+              <dd className={layout.notes}>{organization.notes ?? <span className={layout.none}>{t('fields.none')}</span>}</dd>
               <AddedBy record={organization} />
             </dl>
           </Panel>
           <Panel
-            title="Contacts"
+            title={t('pages.contacts')}
             count={organization.contacts.length}
             action={
               <Button variant="quiet" icon={<Plus size={14} aria-hidden="true" />} onClick={() => setAdding('contact')}>
-                Add contact
+                {t('actions.addContact')}
               </Button>
             }
           >
             {organization.contacts.length === 0 ? (
-              <EmptyState message="No contacts yet." compact />
+              <EmptyState message={t('tables.none.contact')} compact />
             ) : (
               <ul className={layout.list}>
                 {organization.contacts.map((contact) => (
@@ -121,16 +132,16 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
             )}
           </Panel>
           <Panel
-            title="Deals"
+            title={t('pages.deals')}
             count={organization.deals.length}
             action={
               <Button variant="quiet" icon={<Plus size={14} aria-hidden="true" />} onClick={() => setAdding('deal')}>
-                Add deal
+                {t('actions.addDeal')}
               </Button>
             }
           >
             {organization.deals.length === 0 ? (
-              <EmptyState message="No deals yet." compact />
+              <EmptyState message={t('tables.none.deal')} compact />
             ) : (
               <ul className={layout.list}>
                 {organization.deals.map((deal) => (
@@ -140,7 +151,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
                       <div className={layout.listSub}>
                         <StageLabel stage={deal.stage} />
                         <span>
-                          Closes <DateText value={deal.close_date} isInSentence />
+                          <Trans i18nKey="records.closes" components={{ date: <DateText value={deal.close_date} isInSentence /> }} />
                         </span>
                         {deal.is_late ? <LatePill /> : null}
                       </div>

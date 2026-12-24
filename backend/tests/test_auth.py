@@ -45,7 +45,7 @@ def test_every_api_route_but_config_refuses_a_request_without_a_token(signed_out
     for method, path in routes:
         reply = signed_out.request(method, path, json={})
         assert reply.status_code == 401, (method, path)
-        assert reply.json() == {"detail": "Sign in to continue."}
+        assert reply.json() == {"detail": "Sign in to continue.", "code": {"code": "signed_out"}}
         assert reply.headers["www-authenticate"] == "Bearer"
 
 

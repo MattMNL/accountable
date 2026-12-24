@@ -1,5 +1,5 @@
 import { addDaysISO, formatDate, todayISO } from '../frontend/src/lib/dates'
-import { OPEN_STAGES, STAGES } from '../frontend/src/lib/meta'
+import { OPEN_STAGES, STAGES, stageName } from '../frontend/src/lib/meta'
 import { getJson, statusOf, type Contact, type Deal, type Organization, type TimelinePage } from './support/api'
 import { count, expect, reseed, test, toast } from './support/fixtures'
 import { checkEverySort, columnTexts, countLine, rows, table } from './support/tables'
@@ -166,18 +166,22 @@ test('the stage filter shows its counts and the deals at that stage', async ({ p
   const open = deals.filter((d) => OPEN_STAGES.includes(d.stage as never)).length
   await page.goto('/deals')
   const filter = page.getByRole('group', { name: 'Filter by stage' })
-  await expect(filter.getByRole('button')).toHaveText([`All${deals.length}`, `Open${open}`, ...STAGES.map((s) => `${s.name}${at(s.id)}`)])
+  await expect(filter.getByRole('button')).toHaveText([
+    `All${deals.length}`,
+    `Open${open}`,
+    ...STAGES.map((s) => `${stageName(s.id)}${at(s.id)}`),
+  ])
 
   await filter.getByRole('button', { name: /^Open/ }).click()
   await expect(page).toHaveURL(/filter=open/)
   await expect(countLine(page)).toHaveText(`Showing ${open} of ${deals.length} deals`)
-  const openNames = STAGES.filter((s) => OPEN_STAGES.includes(s.id)).map((s) => s.name)
+  const openNames = STAGES.filter((s) => OPEN_STAGES.includes(s.id)).map((s) => stageName(s.id))
   for (const stage of await columnTexts(table(page, 'Deals'), 3)) expect(openNames).toContain(stage)
 
   for (const stage of STAGES) {
-    await filter.getByRole('button', { name: new RegExp(`^${stage.name}`) }).click()
+    await filter.getByRole('button', { name: new RegExp(`^${stageName(stage.id)}`) }).click()
     await expect(countLine(page)).toHaveText(`Showing ${at(stage.id)} of ${deals.length} deals`)
-    expect(new Set(await columnTexts(table(page, 'Deals'), 3))).toEqual(new Set([stage.name]))
+    expect(new Set(await columnTexts(table(page, 'Deals'), 3))).toEqual(new Set([stageName(stage.id)]))
   }
 
   // Late deals say so.
@@ -233,7 +237,7 @@ test("a deal's page links its organization and main contact, and its stage chang
   await expect(details.getByRole('link', { name: deal.main_contact_name! })).toHaveAttribute('href', `/contacts/${deal.main_contact_id}`)
 
   const stages = page.getByRole('radiogroup', { name: 'Stage' })
-  await expect(stages.getByRole('radio')).toHaveText(STAGES.map((s) => s.name))
+  await expect(stages.getByRole('radio')).toHaveText(STAGES.map((s) => stageName(s.id)))
   const qualified = stages.getByRole('radio', { name: 'Qualified' })
   await expect(qualified).toHaveAttribute('aria-checked', 'true')
   await expect(qualified).toHaveAttribute('tabindex', '0')

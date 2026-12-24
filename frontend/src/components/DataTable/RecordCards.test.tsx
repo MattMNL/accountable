@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../api/types'
-import { noun } from '../../lib/format'
 import type { ColumnSpec, SortState } from '../../lib/table'
+import { chooseLanguage } from '../../test/language'
 import { giveElementsHeight } from '../../test/layout'
 import { makeContact } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
@@ -17,14 +17,14 @@ import { TableLink } from './TableLink'
 const COLUMNS: ColumnSpec<Contact>[] = [
   {
     id: 'name',
-    header: 'Name',
+    header: 'name',
     kind: 'text',
     value: (c) => c.name,
     cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
   },
-  { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email },
-  { id: 'status', header: 'Status', kind: 'text', value: (c) => c.status, cell: (c) => <StatusPill status={c.status} /> },
-  { id: 'deals', header: 'Open deals', kind: 'number', value: () => 0 },
+  { id: 'email', header: 'email', kind: 'text', value: (c) => c.email },
+  { id: 'status', header: 'status', kind: 'text', value: (c) => c.status, cell: (c) => <StatusPill status={c.status} /> },
+  { id: 'deals', header: 'open_deals', kind: 'number', value: () => 0 },
 ]
 
 const CONTACTS = [
@@ -44,7 +44,7 @@ function Contacts({ rows = CONTACTS, search = '', onEdit = NONE, onDelete = NONE
       <p data-testid="where">{useLocation().pathname}</p>
       <DataTable
         label="Contacts"
-        noun={noun('contact')}
+        kind="contact"
         rows={rows}
         total={rows.length}
         columns={COLUMNS}
@@ -160,5 +160,16 @@ describe('the cards that take the place of a table', () => {
       .slice(1)
     expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(before)
     expect(screen.queryByRole('list', { name: 'Contacts' })).not.toBeInTheDocument()
+  })
+
+  it('change language as they are, the labels and the values', () => {
+    setWindowSize(...PHONE_SIZE)
+    renderWithProviders(<Contacts />)
+    chooseLanguage('es')
+    expect(fields(cards()[0]!)).toEqual([
+      ['Estado', 'Cliente'],
+      ['Negocios abiertos', '0'],
+    ])
+    expect(screen.getByRole('button', { name: 'Editar Aisha Rahman' })).toHaveTextContent(/^Editar$/)
   })
 })

@@ -38,6 +38,8 @@ export default defineConfig({
       'zod',
       '@hookform/resolvers/zod',
       'date-fns',
+      'i18next',
+      'react-i18next',
       'lucide-react',
       '@supabase/supabase-js',
     ],

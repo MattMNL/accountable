@@ -55,7 +55,7 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 
 - Never swallow an error. Every `catch` either handles the error with a message the user can act on, or rethrows it. No empty `catch` blocks and no bare `except`.
 - Inner code throws, and the boundaries catch: routes, query hooks and an error boundary turn errors into replies or messages.
-- Messages say what to do: "Enter a date.", not "Invalid input". The client and the server use the same words.
+- Messages say what to do: "Enter a date.", not "Invalid input". The client and the server use the same words, and the page finds them by the error's code (Decision 43).
 - No `console.log` or `print` left in committed code. A real problem is logged once, where it's caught.
 
 ## 9. Tests
@@ -71,3 +71,10 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 - Code that carries out a rule names its ID in the spec (`docs/spec.md` and `docs/specs/`), such as PIPE-6 or Decision 16, so code and spec can be traced both ways.
 - Every exported function, component and type has a short doc comment: `/** */` in TypeScript, a docstring in Python.
 - No commented-out code. A TODO isn't committed unless it names an issue.
+
+## 11. Text and languages
+
+- Every text is in the catalogues in `frontend/src/locales/`, in all three languages, and none in the code. ESLint refuses it there (Decision 42).
+- Each message is a whole sentence with places for names and numbers, never put together from parts.
+- A component that shows text, or a date, a number or an amount, calls `useText`, even if it uses only a formatter. Without it, it can keep the old language.
+- Dates, numbers and money are written by `lib/dates.ts` and `lib/format.ts`, never by hand.

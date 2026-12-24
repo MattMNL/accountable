@@ -1,25 +1,28 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useState } from 'react'
+import { Trans } from 'react-i18next'
 import { Area, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Month } from '../../api/types'
 import { MiniTable, TableToggle } from '../../components/ChartPanel'
 import { niceScale } from '../../lib/chartScale'
 import { formatAxisMoney, formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { useIsUprightPhone } from '../../lib/screen'
-import { monthRows, monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { monthTicks, tipRow, useMonthRows, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { revenueSummary, totalWon } from './summaries'
 
 /** Revenue won per month over the last 12 months (DASH-2), in the hero: a Sea Green line with a
  * 14% wash on Midnight, with its summary and "Show as table" on the left. */
 export function RevenueChart({ months }: { months: Month[] }) {
+  const t = useText()
   const [asTable, setAsTable] = useState(false)
   const titleId = useId()
-  const rows = useMemo(() => monthRows(months), [months])
+  const rows = useMonthRows(months)
   const summary = revenueSummary(months)
   return (
     <div className={styles.revenue} role="group" aria-labelledby={titleId}>
       <div>
-        <h2 id={titleId}>Revenue won, last 12 months</h2>
+        <h2 id={titleId}>{t('revenue.title')}</h2>
         <p className={styles.heroHeadline}>{formatMoney(totalWon(months).value)}</p>
         <p className={styles.heroSummary}>{summary}</p>
         <TableToggle asTable={asTable} onToggle={() => setAsTable((shown) => !shown)} className={styles.heroToggle} />
@@ -28,8 +31,12 @@ export function RevenueChart({ months }: { months: Month[] }) {
         {asTable ? (
           <MiniTable
             onDark
-            caption="Revenue won per month"
-            columns={[{ header: 'Month' }, { header: 'Revenue won', numeric: true }, { header: 'Deals', numeric: true }]}
+            caption={t('revenue.perMonth')}
+            columns={[
+              { header: t('revenue.month') },
+              { header: t('revenue.won'), numeric: true },
+              { header: t('pages.deals'), numeric: true },
+            ]}
             rows={rows.map((row) => [row.full, formatMoney(row.value), formatNumber(row.count)])}
           />
         ) : (
@@ -41,11 +48,16 @@ export function RevenueChart({ months }: { months: Month[] }) {
 }
 
 function RevenueTip({ active, payload }: TipProps) {
+  useText()
   const row = tipRow<MonthRow>(active, payload)
   if (!row) return null
   return (
     <div className={styles.tooltip}>
-      <strong>{row.full}:</strong> <span className="mono">{formatMoney(row.value)}</span> from {formatCount(row.count, 'deal')}
+      <Trans
+        i18nKey="revenue.tip"
+        values={{ month: row.full, value: formatMoney(row.value), deals: formatCount(row.count, 'deal') }}
+        components={{ month: <strong />, value: <span className="mono" /> }}
+      />
     </div>
   )
 }
@@ -61,6 +73,7 @@ const MARGIN = { top: 16, right: 76, bottom: 0, left: 0 }
 const UPRIGHT_MARGIN = { top: 28, right: 8, bottom: 0, left: 0 }
 
 function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const t = useText()
   const isUpright = useIsUprightPhone()
   const last = rows.length - 1
   const most = Math.max(0, ...rows.map((row) => row.value))
@@ -69,7 +82,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   return (
     <div className={styles.chart}>
       <ResponsiveContainer width="100%" height={250}>
-        <ComposedChart data={rows} margin={isUpright ? UPRIGHT_MARGIN : MARGIN} title="Revenue won per month" desc={summary}>
+        <ComposedChart data={rows} margin={isUpright ? UPRIGHT_MARGIN : MARGIN} title={t('revenue.perMonth')} desc={summary}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid-on-dark)" />
           {/* "band" puts each month in the middle of its own slot, set in from both ends. */}
           <XAxis
@@ -87,7 +100,8 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
             axisLine={false}
             tickLine={false}
             tick={{ fill: MUTED }}
-            tickFormatter={formatAxisMoney}
+            // A function of its own each time, so that the axis writes its amounts again in a new language.
+            tickFormatter={(value: number) => formatAxisMoney(value)}
             width={48}
             domain={[0, scale.top]}
             ticks={scale.ticks}

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client'
+import { problemText } from './problems'
 import { showServerErrors, type SaveProblem } from './serverErrors'
 
 type Values = { name: string; email: string }
@@ -30,7 +31,7 @@ function ContactForm({ error }: { error: unknown }) {
         <input {...form.register('email')} />
       </label>
       {errors.email ? <p>{errors.email.message}</p> : null}
-      {problem?.general ? <p role="alert">{problem.general}</p> : null}
+      {problem?.general ? <p role="alert">{problemText(problem.general)}</p> : null}
       {problem?.duplicate ? (
         <p>
           Already in Accountable: {problem.duplicate.name} ({problem.duplicate.message})

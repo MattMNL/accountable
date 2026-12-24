@@ -1,13 +1,11 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { FunnelStep, Month, StageTotals } from '../../api/types'
+import { chooseLanguage } from '../../test/language'
 import {
   busiestMonths,
-  carriedOn,
   dealsWonSummary,
   funnelHeadline,
   funnelSummary,
-  joinNames,
   revenueSummary,
   sharePercent,
   stagesSummary,
@@ -41,6 +39,7 @@ describe('chart summaries', () => {
     const counts = [2, 1, 2, 1, 2, 3, 1, 2, 2, 1, 2, 3]
     expect(dealsWonSummary(year(counts, counts))).toBe('The most were won in June and December, 3 in each.')
     expect(dealsWonSummary(year([1, 4], [1, 4]))).toBe('The most were won in February: 4 deals.')
+    expect(dealsWonSummary(year([2, 0, 2, 0, 2], [2, 0, 2, 0, 2]))).toBe('The most were won in January, March and May, 2 in each.')
     expect(dealsWonSummary(year([1, 1, 1, 1], [1, 1, 1, 1]))).toBe('No month had more than 1 deal.')
     expect(dealsWonSummary(NONE)).toBe('No deals won in the last 12 months.')
     expect([...busiestMonths(year(counts, counts))]).toEqual(['2026-06', '2026-12'])
@@ -58,7 +57,7 @@ describe('chart summaries', () => {
     expect(stagesSummary(stages.map((s) => ({ ...s, count: 0, value: 0, expected: 0 })))).toBe('No open deals.')
   })
 
-  it("gives the funnel's share of value won and what carried on", () => {
+  it("gives the funnel's share of value won", () => {
     const funnel: FunnelStep[] = [
       { stage: 'new', count: 96, value: 2_486_000, carried: null },
       { stage: 'qualified', count: 80, value: 2_032_000, carried: 82 },
@@ -68,8 +67,6 @@ describe('chart summaries', () => {
     ]
     expect(funnelHeadline(funnel)).toBe('23% of value won')
     expect(funnelSummary(funnel)).toBe('$566,000 of the $2,486,000 added reached Won.')
-    expect(carriedOn(funnel[1]!)).toBe('82% carried on')
-    expect(carriedOn(funnel[0]!)).toBeNull()
     const empty = funnel.map((step) => ({ ...step, count: 0, value: 0, carried: null }))
     expect(funnelHeadline(empty)).toBeNull()
     expect(funnelSummary(empty)).toBe('No deals added in the last 12 months.')
@@ -84,29 +81,44 @@ describe('chart summaries', () => {
     expect(sharePercent(5, 0)).toBeNull()
   })
 
-  it('joins names in plain English', () => {
-    expect(joinNames(['June'])).toBe('June')
-    expect(joinNames(['June', 'December'])).toBe('June and December')
-    expect(joinNames(['June', 'August', 'December'])).toBe('June, August and December')
+  it('are whole sentences in Dutch and Spanish, with their own order, plurals and amounts', () => {
+    /** Spaces that don't break over two lines, as ordinary ones. */
+    const plain = (text: string) => text.replaceAll('\u00a0', ' ')
+    const months = year([5_000, 0, 9_000], [1, 0, 1])
+    const stages: StageTotals[] = [{ stage: 'proposal', count: 8, value: 367_000, expected: 192_100 }]
+    const funnel: FunnelStep[] = [
+      { stage: 'new', count: 96, value: 2_486_000, carried: null },
+      { stage: 'won', count: 22, value: 566_000, carried: 51 },
+    ]
+    const all = () => [revenueSummary(months), dealsWonSummary(months), stagesSummary(stages), funnelSummary(funnel)].map(plain)
+    chooseLanguage('nl')
+    expect(all()).toEqual([
+      '2 deals gewonnen. De omzet liep van $ 0 in februari tot $ 9.000 in maart.',
+      'De meeste zijn gewonnen in januari en maart, 1 per maand.',
+      'Offerte heeft de hoogste open waarde: $ 367.000 uit 8 deals.',
+      '$ 566.000 van de toegevoegde $ 2.486.000 bereikte Gewonnen.',
+    ])
+    chooseLanguage('es')
+    expect(all()).toEqual([
+      '2 negocios ganados. Los ingresos oscilaron entre 0 $ en febrero y 9000 $ en marzo.',
+      'Los mejores meses fueron enero y marzo, con 1 cada uno.',
+      'Propuesta tiene el mayor valor abierto: 367.000 $ de 8 negocios.',
+      '566.000 $ de los 2.486.000 $ añadidos llegaron a Ganado.',
+    ])
   })
 })
 
 describe("won this month's comparison (Decision 20)", () => {
-  it('says up or down on last month, by how much', () => {
-    expect(wonComparison(91_000, 80_000, 'November')).toMatchObject({
-      direction: 'up',
-      lead: 'Up 14%',
-      tail: 'on November',
-      text: 'Up 14% on November',
-    })
-    expect(wonComparison(70_400, 80_000, 'November').text).toBe('Down 12% on November')
-    expect(wonComparison(0, 80_000, 'November').text).toBe('Down 100% on November')
-    expect(wonComparison(160_000, 80_000, 'November').text).toBe('Up 100% on November')
+  it('is up or down on last month, by how much', () => {
+    expect(wonComparison(91_000, 80_000)).toEqual({ direction: 'up', percent: 14 })
+    expect(wonComparison(70_400, 80_000)).toEqual({ direction: 'down', percent: 12 })
+    expect(wonComparison(0, 80_000)).toEqual({ direction: 'down', percent: 100 })
+    expect(wonComparison(160_000, 80_000)).toEqual({ direction: 'up', percent: 100 })
   })
 
-  it('says when nothing was won last month, or the same', () => {
-    expect(wonComparison(91_000, 0, 'November')).toMatchObject({ direction: 'none', lead: '', text: 'Nothing won in November' })
-    expect(wonComparison(0, 0, 'November').text).toBe('Nothing won in November')
-    expect(wonComparison(80_000, 80_000, 'November')).toMatchObject({ direction: 'same', text: 'Same as November' })
+  it('is the same, or has nothing to compare with when nothing was won last month', () => {
+    expect(wonComparison(91_000, 0).direction).toBe('none')
+    expect(wonComparison(0, 0).direction).toBe('none')
+    expect(wonComparison(80_000, 80_000).direction).toBe('same')
   })
 })

@@ -3,6 +3,7 @@ import { LoadProblem } from '../../components/LoadProblem'
 import { PageHeader } from '../../components/PageHeader'
 import { Loading, SkeletonBlock } from '../../components/Skeleton'
 import { formatLongDate } from '../../lib/dates'
+import { useText } from '../../lib/language'
 import { useDashboard, useFollowUps } from './api'
 import styles from './Dashboard.module.css'
 import { DealsWonChart } from './DealsWonChart'
@@ -14,16 +15,17 @@ import { RecentActivity } from './RecentActivity'
 
 /** The dashboard (DASH-1 to DASH-8), laid out as Mockup C. */
 export function DashboardPage() {
+  const t = useText()
   const dashboard = useDashboard()
   return (
     <>
-      <PageHeader title="Dashboard" accent={formatLongDate(new Date())} />
+      <PageHeader title={t('pages.dashboard')} accent={formatLongDate(new Date())} />
       {dashboard.data ? (
         <Figures data={dashboard.data} />
       ) : dashboard.isError ? (
         <LoadProblem what="dashboard" error={dashboard.error} />
       ) : (
-        <Loading label="Loading the dashboard">
+        <Loading label={t('loading.dashboard')}>
           <div className={styles.grid}>
             <div className={styles.skeletonHero} />
             <div className={styles.span7}>

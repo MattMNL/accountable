@@ -27,7 +27,8 @@ def test_logging_on_a_contact_or_a_deal_never_both(client: TestClient) -> None:
     base = {"type": "note", "description": "x", "occurred_at": "2026-12-15T09:00:00Z"}
     both = client.post("/api/activities", json={**base, "contact_id": contact["id"], "deal_id": deal["id"]})
     neither = client.post("/api/activities", json=base)
-    assert both.json() == neither.json() == {"errors": {"record": ONE_RECORD}}
+    assert both.json() == neither.json()
+    assert both.json()["errors"] == {"record": ONE_RECORD}
 
 
 def test_the_messages(client: TestClient) -> None:

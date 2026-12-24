@@ -7,7 +7,7 @@ import {
   loadConfig,
   SessionContext,
   signedInUser,
-  signInMessage,
+  signInProblem,
   type AppConfig,
   type Session,
   type SignedInUser,
@@ -68,7 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         mode: config.mode,
         signIn: async (email, password) => {
           const { error } = await client.auth.signInWithPassword({ email: email.trim(), password })
-          return error ? signInMessage(error) : null
+          return error ? signInProblem(error) : null
         },
       }
     }

@@ -1,16 +1,17 @@
 import { z } from 'zod'
 import type { ActivityType, TimelineEntry } from '../../api/types'
 import { fromDateTimeInput, toDateTimeInput } from '../../lib/dates'
-import { MESSAGES, optionalDate, requiredChoice, requiredText } from '../../lib/forms'
+import { optionalDate, requiredChoice, requiredText } from '../../lib/forms'
 import { ACTIVITY_TYPES } from '../../lib/meta'
+import { problem } from '../../lib/problems'
 
 /** ACT-1: a type, a description, when it happened and an optional follow-up date. */
 export const activitySchema = z.object({
-  type: requiredChoice(ACTIVITY_TYPES.map((t) => t.id)),
-  description: requiredText(5000, MESSAGES.description),
+  type: requiredChoice(ACTIVITY_TYPES),
+  description: requiredText(5000, 'enter_description'),
   occurred_at: z
     .string()
-    .refine((value) => fromDateTimeInput(value) !== null, MESSAGES.dateTime)
+    .refine((value) => fromDateTimeInput(value) !== null, problem('enter_date_and_time'))
     .transform((value) => fromDateTimeInput(value) as string),
   follow_up_on: optionalDate,
 })

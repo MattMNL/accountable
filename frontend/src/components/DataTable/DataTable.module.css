@@ -57,8 +57,10 @@
   color: inherit;
   font: inherit;
   text-align: inherit;
-  /* A heading of two words may take two lines in a narrow column. */
+  /* A heading of two words, or a long one such as "Hoofdcontact", may take two lines in a narrow column. */
   white-space: normal;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 .sort:hover {
   background: var(--page);
@@ -127,6 +129,8 @@ th[aria-sort] .sort {
   flex-direction: row-reverse;
 }
 .table td.num {
+  /* A number sits at the right, so the room before it may hold a longer one, such as "$ 25.000.000". */
+  padding-left: var(--space-1);
   font: var(--text-number);
   font-variant-numeric: tabular-nums;
 }

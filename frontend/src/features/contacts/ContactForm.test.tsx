@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact, Organization } from '../../api/types'
 import { serveApi } from '../../test/fetch'
+import { chooseLanguage } from '../../test/language'
 import { makeContact, makeOrganization } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
 import { ContactForm } from './ContactForm'
@@ -155,5 +156,30 @@ describe('the contact form', () => {
     await user.click(form.getByRole('button', { name: 'Cancel' }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(sentBodies(fetch, 'POST')).toHaveLength(0)
+  })
+
+  it('changes language with what was typed still there, and the errors under the fields in the new one (LANG-2)', async () => {
+    serveForm()
+    const { form, user } = showForm()
+    await user.type(form.getByLabelText(/^Last name/), 'Liu')
+    await user.type(form.getByLabelText('Email'), 'grace')
+    await user.click(form.getByRole('button', { name: 'Add contact' }))
+    expect(await form.findByText('Enter a first name.')).toBeInTheDocument()
+
+    chooseLanguage('nl')
+    expect(screen.getByRole('dialog', { name: 'Contact toevoegen' })).toBeInTheDocument()
+    expect(form.getByLabelText('Achternaam')).toHaveValue('Liu')
+    expect(form.getByLabelText('E-mail')).toHaveValue('grace')
+    expect(form.getByLabelText(/^Voornaam/)).toHaveAccessibleDescription(/voornaam/i)
+    expect(form.queryByText('Enter a first name.')).not.toBeInTheDocument()
+    expect(
+      within(form.getByLabelText(/^Status/))
+        .getAllByRole('option')
+        .map((option) => [option.textContent, option.getAttribute('value')]),
+    ).toEqual([
+      ['Lead', 'lead'],
+      ['Gekwalificeerd', 'qualified'],
+      ['Klant', 'customer'],
+    ])
   })
 })

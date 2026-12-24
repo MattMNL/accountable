@@ -4,6 +4,7 @@ import { LatePill, ProbabilityPill } from '../../components/Pill'
 import { cx } from '../../lib/cx'
 import { dateLabel } from '../../lib/dates'
 import { formatMoney, initials } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { CardMenu } from './CardMenu'
 import { isClosed } from './moves'
 import styles from './Pipeline.module.css'
@@ -23,6 +24,7 @@ type Props = {
  * is also its drag handle, with the ⋯ button beside the link rather than inside it. A board draws
  * hundreds of these, so the value and date are written here rather than by their components. */
 export const DealCard = memo(function DealCard({ deal, actions, handleRef, onHandleKeyDown, describedBy }: Props) {
+  const t = useText()
   const lifted = !actions
   return (
     <div className={cx(styles.card, lifted && styles.lifted)}>
@@ -61,10 +63,10 @@ export const DealCard = memo(function DealCard({ deal, actions, handleRef, onHan
             {deal.main_contact_name}
           </span>
         ) : (
-          <span className={cx(styles.who, styles.nobody)}>No main contact</span>
+          <span className={cx(styles.who, styles.nobody)}>{t('deals.noMainContact')}</span>
         )}
         <time className={styles.date} dateTime={deal.close_date}>
-          <span className="sr-only">{isClosed(deal.stage) ? 'Closed ' : 'Closes '}</span>
+          <span className="sr-only">{isClosed(deal.stage) ? t('board.closed') : t('board.closes')} </span>
           {dateLabel(deal.close_date)}
         </time>
       </div>

@@ -1,17 +1,17 @@
 import { z } from 'zod'
 import type { Contact } from '../../api/types'
-import { email, MESSAGES, optionalId, optionalText, requiredChoice, requiredText } from '../../lib/forms'
+import { email, optionalId, optionalText, requiredChoice, requiredText } from '../../lib/forms'
 import { STATUSES } from '../../lib/meta'
 
 /** CON-1: a first name, the rest optional, and a status that starts at Lead. */
 export const contactSchema = z.object({
-  first_name: requiredText(60, MESSAGES.firstName),
+  first_name: requiredText(60, 'enter_first_name'),
   last_name: optionalText(60),
   email,
   phone: optionalText(60),
   job_title: optionalText(120),
   organization_id: optionalId,
-  status: requiredChoice(STATUSES.map((s) => s.id)),
+  status: requiredChoice(STATUSES),
 })
 
 export type ContactInput = z.input<typeof contactSchema>

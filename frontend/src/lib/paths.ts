@@ -12,6 +12,11 @@ const PLURALS: Record<RecordKind, string> = {
   deal: 'deals',
 }
 
+/** The page that lists a kind of record, such as "/deals". */
+export function listPath(kind: RecordKind): string {
+  return ROOTS[kind]
+}
+
 /** A record's page, such as "/deals/12". */
 export function recordPath(ref: { kind: RecordKind; id: number }): string {
   return `${ROOTS[ref.kind]}/${ref.id}`

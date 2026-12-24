@@ -10,9 +10,4 @@ describe('NotFound', () => {
     expect(screen.getByRole('link', { name: 'Go to the dashboard' })).toHaveAttribute('href', '/')
     expect(document.title).toBe("This page isn't here · Accountable")
   })
-
-  it('names the kind of record that is missing', () => {
-    renderWithProviders(<NotFound what="deal" />)
-    expect(screen.getByRole('heading', { name: "This deal isn't here" })).toBeInTheDocument()
-  })
 })

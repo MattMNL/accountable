@@ -8,7 +8,7 @@ import panelStyles from '../../components/Panel.module.css'
 import { DonePill, OverduePill, TodayPill } from '../../components/Pill'
 import { cx } from '../../lib/cx'
 import { dateLabel, dateParts } from '../../lib/dates'
-import { formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { activityTypeName } from '../../lib/meta'
 import { recordPath } from '../../lib/paths'
 import { TYPE_ICONS } from '../activities/TimelineEntry'
@@ -24,17 +24,16 @@ type Props = FollowUpsState & {
 /** Follow-ups that aren't done and are overdue or due in the next 7 days, soonest first, each
  * with Mark done (DASH-7). One marked done stays, struck through, with Undo (Decision 8). */
 export function FollowUps({ items, counts, setDone, today, className }: Props) {
+  const t = useText()
   const titleId = useId()
   return (
     <section className={cx(panelStyles.panel, className)} aria-labelledby={titleId}>
       <div className={styles.panelHead}>
-        <h2 id={titleId}>Follow-ups</h2>
-        <p className={styles.sub}>
-          {formatNumber(counts.overdue)} overdue · {formatNumber(counts.due)} due in the next 7 days, soonest first
-        </p>
+        <h2 id={titleId}>{t('followUps.title')}</h2>
+        <p className={styles.sub}>{t('followUps.counts', { count: counts.overdue, due: counts.due })}</p>
       </div>
       {items.length === 0 ? (
-        <EmptyState compact message="Nothing to follow up in the next 7 days." />
+        <EmptyState compact message={t('followUps.nothing')} />
       ) : (
         <ul className={styles.followUps}>
           {items.map((item) => (
@@ -47,6 +46,7 @@ export function FollowUps({ items, counts, setDone, today, className }: Props) {
 }
 
 function FollowUpItem({ item, today, setDone }: { item: FollowUp; today: string; setDone: Props['setDone'] }) {
+  const t = useText()
   const textId = useId()
   const { month, day } = dateParts(item.follow_up_on)
   const isToday = item.follow_up_on === today
@@ -70,7 +70,7 @@ function FollowUpItem({ item, today, setDone }: { item: FollowUp; today: string;
       </div>
       <div className={styles.followUpSide}>
         {item.done ? <DonePill /> : item.is_overdue ? <OverduePill /> : isToday ? <TodayPill /> : null}
-        <span className="sr-only">Due {dateLabel(item.follow_up_on)}</span>
+        <span className="sr-only">{t('followUps.due', { date: dateLabel(item.follow_up_on) })}</span>
         <Button
           variant="subtle"
           size="small"
@@ -79,7 +79,7 @@ function FollowUpItem({ item, today, setDone }: { item: FollowUp; today: string;
           icon={item.done ? <Undo2 size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
           onClick={() => setDone(item, !item.done)}
         >
-          {item.done ? 'Undo' : 'Mark done'}
+          {item.done ? t('followUps.undo') : t('followUps.markDone')}
         </Button>
       </div>
     </li>

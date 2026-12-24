@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Deal, Pipeline } from '../../api/types'
 import { STAGE_IDS } from '../../lib/meta'
+import { chooseLanguage } from '../../test/language'
 import { makeDeal } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
 import { Board } from './Board'
@@ -105,5 +106,19 @@ describe('DealCard', () => {
     expect(within(plain).queryByText('Late')).toBeNull()
     expect(within(plain).queryByText(/probability/)).toBeNull()
     expect(within(plain).getByText('Grace Liu')).toBeInTheDocument()
+  })
+
+  it('changes language on the board as it is: the columns, the cards and what a screen reader hears', () => {
+    renderBoard()
+    chooseLanguage('nl')
+    const proposal = screen.getByRole('region', { name: 'Offerte' })
+    expect(proposal).toHaveTextContent(/1 deal/)
+    expect(within(proposal).getByRole('button', { name: 'Deal toevoegen aan Offerte' })).toBeInTheDocument()
+    expect(within(proposal).getByRole('button', { name: 'Acties voor Northwind renewal' })).toBeInTheDocument()
+    expect(within(proposal).getByRole('listitem')).toHaveTextContent('Sluit op 14 jan 2027')
+    expect(within(proposal).getByRole('link', { name: 'Northwind renewal' })).toHaveAccessibleDescription(/^Druk op de spatiebalk/)
+    const late = within(screen.getByRole('region', { name: 'Onderhandeling' })).getByRole('listitem')
+    expect(late).toHaveTextContent('Te laat35% kans')
+    expect(late).toHaveTextContent('Geen hoofdcontact')
   })
 })

@@ -7,7 +7,9 @@ import { Dialog, DialogFooter } from '../../components/Dialog'
 import { Field, Input, Select, Textarea } from '../../components/Field'
 import form from '../../components/Form.module.css'
 import { useToast } from '../../components/Toasts'
-import { INDUSTRIES } from '../../lib/meta'
+import { useText } from '../../lib/language'
+import { INDUSTRIES, industryName } from '../../lib/meta'
+import { problemText } from '../../lib/problems'
 import { showServerErrors, type SaveProblem } from '../../lib/serverErrors'
 import { fieldError } from '../shared/fieldError'
 import { useSaveOrganization } from './api'
@@ -22,8 +24,13 @@ type Props = {
 }
 
 export function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
+  const t = useText()
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={organization ? `Edit ${organization.name}` : 'Add organization'}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? t('actions.editRecord', { name: organization.name }) : t('actions.addOrganization')}
+    >
       <OrganizationFields
         organization={organization}
         onCancel={() => onOpenChange(false)}
@@ -47,6 +54,7 @@ function OrganizationFields({
   onCancel: () => void
   onSaved: (organization: Organization) => void
 }) {
+  const t = useText()
   const values = useForm<OrganizationInput, unknown, OrganizationValues>({
     resolver: zodResolver(organizationSchema),
     defaultValues: organizationDefaults(organization),
@@ -60,7 +68,7 @@ function OrganizationFields({
     setProblem(NO_PROBLEM)
     try {
       const saved = await save.mutateAsync({ id: organization?.id, values: data })
-      toast(organization ? 'Organization saved' : 'Organization added')
+      toast(organization ? t('done.organizationSaved') : t('done.organizationAdded'))
       onSaved(saved)
     } catch (error) {
       setProblem(showServerErrors(error, values, ORGANIZATION_FIELDS))
@@ -71,38 +79,38 @@ function OrganizationFields({
 
   return (
     <form className={form.form} onSubmit={submit} noValidate>
-      <Field label="Name" required error={error('name')}>
+      <Field label={t('fields.name')} required error={error('name')}>
         {(control) => <Input {...control} {...register('name')} autoComplete="organization" />}
       </Field>
-      <Field label="Website" error={error('website')}>
-        {(control) => <Input {...control} {...register('website')} inputMode="url" placeholder="company.com" />}
+      <Field label={t('fields.website')} error={error('website')}>
+        {(control) => <Input {...control} {...register('website')} inputMode="url" placeholder={t('records.websiteExample')} />}
       </Field>
-      <Field label="Industry" error={error('industry')}>
+      <Field label={t('fields.industry')} error={error('industry')}>
         {(control) => (
           <Select {...control} {...register('industry')}>
-            <option value="">No industry</option>
+            <option value="">{t('records.noIndustry')}</option>
             {INDUSTRIES.map((industry) => (
               <option key={industry} value={industry}>
-                {industry}
+                {industryName(industry)}
               </option>
             ))}
           </Select>
         )}
       </Field>
-      <Field label="Notes" error={error('notes')}>
+      <Field label={t('fields.notes')} error={error('notes')}>
         {(control) => <Textarea {...control} {...register('notes')} rows={4} />}
       </Field>
       {problem.general ? (
         <p role="alert" className={form.problem}>
-          {problem.general}
+          {problemText(problem.general)}
         </p>
       ) : null}
       <DialogFooter>
         <Button variant="subtle" onClick={onCancel}>
-          Cancel
+          {t('actions.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={formState.isSubmitting}>
-          {organization ? 'Save' : 'Add organization'}
+          {organization ? t('actions.save') : t('actions.addOrganization')}
         </Button>
       </DialogFooter>
     </form>

@@ -2,6 +2,8 @@ import { CalendarClock, Check, Clock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { StatusId } from '../api/types'
 import { cx } from '../lib/cx'
+import { formatPercent } from '../lib/format'
+import { useText } from '../lib/language'
 import { statusName } from '../lib/meta'
 import styles from './Pill.module.css'
 
@@ -23,47 +25,54 @@ export function Pill({ tone, icon, children }: { tone: Tone; icon?: ReactNode; c
 
 /** Late and Overdue always have a word and an icon, never colour alone (A11Y-4). */
 export function LatePill() {
+  const t = useText()
   return (
     <Pill tone="alert" icon={CLOCK}>
-      Late
+      {t('pills.late')}
     </Pill>
   )
 }
 
 export function OverduePill() {
+  const t = useText()
   return (
     <Pill tone="alert" icon={CLOCK}>
-      Overdue
+      {t('pills.overdue')}
     </Pill>
   )
 }
 
 export function TodayPill() {
-  return <Pill tone="today">Today</Pill>
+  const t = useText()
+  return <Pill tone="today">{t('pills.today')}</Pill>
 }
 
 /** A follow-up marked done on the dashboard, until it's next opened (Decision 8). */
 export function DonePill() {
+  const t = useText()
   return (
     <Pill tone="today" icon={CHECK}>
-      Done
+      {t('pills.done')}
     </Pill>
   )
 }
 
 export function UpcomingPill() {
+  const t = useText()
   return (
     <Pill tone="upcoming" icon={CALENDAR_CLOCK}>
-      Upcoming
+      {t('pills.upcoming')}
     </Pill>
   )
 }
 
 export function StatusPill({ status }: { status: StatusId }) {
+  useText()
   return <Pill tone={status}>{statusName(status)}</Pill>
 }
 
 /** "35% probability", shown when a probability was set by hand. */
 export function ProbabilityPill({ value }: { value: number }) {
-  return <Pill tone="neutral">{value}% probability</Pill>
+  const t = useText()
+  return <Pill tone="neutral">{t('pills.probability', { percent: formatPercent(value) })}</Pill>
 }

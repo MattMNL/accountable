@@ -21,10 +21,15 @@ function menuButton(page: Page) {
   return page.getByRole('button', { name: 'TU, signed in as Test User' })
 }
 
+/** A theme in the open user menu, whose languages have a "System" too. */
+function themeItem(page: Page, choice: Choice) {
+  return page.getByRole('group', { name: 'Theme' }).getByRole('menuitemradio', { name: choice })
+}
+
 /** Chooses a theme in the user menu, which closes once it's chosen. */
 async function choose(page: Page, choice: Choice) {
   await menuButton(page).click()
-  await page.getByRole('menuitemradio', { name: choice }).click()
+  await themeItem(page, choice).click()
   await expect(page.getByRole('menu')).toBeHidden()
 }
 
@@ -32,7 +37,7 @@ async function choose(page: Page, choice: Choice) {
 async function expectChosen(page: Page, choice: Choice) {
   await menuButton(page).click()
   for (const each of ['Light', 'Dark', 'System'] as const) {
-    await expect(page.getByRole('menuitemradio', { name: each })).toHaveAttribute('aria-checked', String(each === choice))
+    await expect(themeItem(page, each)).toHaveAttribute('aria-checked', String(each === choice))
   }
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toBeHidden()

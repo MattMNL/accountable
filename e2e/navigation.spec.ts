@@ -1,4 +1,13 @@
-import { ACTIVITY_TYPES, INDUSTRIES, OPEN_STAGES, STAGES, STATUSES } from '../frontend/src/lib/meta'
+import {
+  ACTIVITY_TYPES,
+  activityTypeName,
+  INDUSTRIES,
+  OPEN_STAGES,
+  STAGES,
+  stageName,
+  STATUSES,
+  statusName,
+} from '../frontend/src/lib/meta'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expect, test } from './support/fixtures'
 
@@ -31,10 +40,10 @@ test.describe('the app shell', () => {
 
 test("the browser's fixed lists match the server's", async ({ request }) => {
   const meta = await (await request.get('/api/meta')).json()
-  expect(meta.stages).toEqual(STAGES)
+  expect(meta.stages).toEqual(STAGES.map((stage) => ({ ...stage, name: stageName(stage.id) })))
   expect(meta.open_stages).toEqual(OPEN_STAGES)
-  expect(meta.statuses).toEqual(STATUSES)
-  expect(meta.activity_types).toEqual(ACTIVITY_TYPES)
+  expect(meta.statuses).toEqual(STATUSES.map((id) => ({ id, name: statusName(id) })))
+  expect(meta.activity_types).toEqual(ACTIVITY_TYPES.map((id) => ({ id, name: activityTypeName(id) })))
   expect(meta.industries).toEqual(INDUSTRIES)
 })
 

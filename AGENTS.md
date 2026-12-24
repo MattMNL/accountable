@@ -30,6 +30,10 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
+## Text and languages
+
+Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every text is in the catalogues, `frontend/src/locales/en.ts`, `nl.ts` and `es.ts`: add a new one to all three, with the terms in "The main terms". ESLint refuses text in the rest of the frontend. A component that shows text, a date, a number or an amount calls `useText`.
+
 ## Checks and tests
 
 `npm run check` runs every check in turn, each even when one before it fails, then prints a summary, and exits with 1 if anything failed:

@@ -4,18 +4,20 @@ import { useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../api/types'
-import { noun } from '../../lib/format'
+import { statusName } from '../../lib/meta'
 import type { ColumnSpec, SortState } from '../../lib/table'
+import { chooseLanguage } from '../../test/language'
 import { giveElementsHeight } from '../../test/layout'
 import { makeContact } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
+import { StatusPill } from '../Pill'
 import { DataTable } from './DataTable'
 import { TableLink } from './TableLink'
 
 const COLUMNS: ColumnSpec<Contact>[] = [
-  { id: 'name', header: 'Name', kind: 'text', value: (c) => c.name },
-  { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email },
-  { id: 'id', header: 'Number', kind: 'number', value: (c) => c.id },
+  { id: 'name', header: 'name', kind: 'text', value: (c) => c.name },
+  { id: 'email', header: 'email', kind: 'text', value: (c) => c.email },
+  { id: 'id', header: 'value', kind: 'number', value: (c) => c.id },
 ]
 
 const CONTACTS = [
@@ -39,7 +41,7 @@ function Table({
   return (
     <DataTable
       label="Contacts"
-      noun={noun('contact')}
+      kind="contact"
       rows={rows}
       total={CONTACTS.length}
       columns={COLUMNS}
@@ -68,7 +70,7 @@ describe('DataTable', () => {
   it('is a real table, sorted by its first sort at first', () => {
     renderWithProviders(<Table />)
     expect(screen.getByRole('table', { name: 'Contacts' })).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Email', 'Number', 'Actions'])
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Email', 'Value', 'Actions'])
     expect(names()).toEqual(['Aisha Rahman', 'Ben Carter', 'Grace Liu'])
     expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute('aria-sort', 'ascending')
   })
@@ -76,14 +78,14 @@ describe('DataTable', () => {
   it('sorts by a heading, and reverses on a second click, setting aria-sort', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Table />)
-    await user.click(screen.getByRole('button', { name: 'Number' }))
+    await user.click(screen.getByRole('button', { name: 'Value' }))
     expect(names()).toEqual(['Ben Carter', 'Grace Liu', 'Aisha Rahman'])
-    expect(screen.getByRole('columnheader', { name: /Number/ })).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute('aria-sort', 'ascending')
     expect(screen.getByRole('columnheader', { name: /Name/ })).not.toHaveAttribute('aria-sort')
 
-    await user.click(screen.getByRole('button', { name: 'Number' }))
+    await user.click(screen.getByRole('button', { name: 'Value' }))
     expect(names()).toEqual(['Aisha Rahman', 'Grace Liu', 'Ben Carter'])
-    expect(screen.getByRole('columnheader', { name: /Number/ })).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute('aria-sort', 'descending')
 
     await user.click(screen.getByRole('button', { name: 'Email' }))
     expect(names()).toEqual(['Ben Carter', 'Grace Liu', 'Aisha Rahman'])
@@ -144,13 +146,13 @@ describe('DataTable', () => {
     const columns: ColumnSpec<Contact>[] = [
       {
         id: 'name',
-        header: 'Name',
+        header: 'name',
         kind: 'text',
         value: (c) => c.name,
         cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
         wraps: true,
       },
-      { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, wraps: true },
+      { id: 'email', header: 'email', kind: 'text', value: (c) => c.email, wraps: true },
     ]
     // jsdom lays nothing out: Grace's texts are taller than their boxes, and the others fit.
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
@@ -206,7 +208,7 @@ function PlainTable({
   return (
     <DataTable
       label="Contacts"
-      noun={noun('contact')}
+      kind="contact"
       rows={rows}
       total={total}
       columns={columns}
@@ -239,7 +241,7 @@ describe('DataTable, with what a page chooses', () => {
 
   it('has no actions column without Edit and Delete, and only the buttons it is given', () => {
     const { rerender } = renderWithProviders(<PlainTable rows={CONTACTS} />)
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Email', 'Number'])
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Email', 'Value'])
     expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).toBeNull()
     rerender(<PlainTable rows={CONTACTS} onDelete={() => {}} />)
     expect(screen.getByRole('button', { name: 'Delete Grace Liu' })).toBeInTheDocument()
@@ -250,12 +252,12 @@ describe('DataTable, with what a page chooses', () => {
     const columns: ColumnSpec<Contact>[] = [
       {
         id: 'name',
-        header: 'Name',
+        header: 'name',
         kind: 'text',
         value: (c) => c.name,
         cell: (c) => <TableLink to={`/contacts/${c.id}`}>{c.name}</TableLink>,
       },
-      { id: 'email', header: 'Email', kind: 'text', value: (c) => c.email, width: '240px' },
+      { id: 'email', header: 'email', kind: 'text', value: (c) => c.email, width: '240px' },
     ]
     renderWithProviders(
       <>
@@ -268,5 +270,66 @@ describe('DataTable, with what a page chooses', () => {
     expect(within(aisha).getAllByRole('cell')[1]).toHaveTextContent(/^$/)
     await userEvent.setup().click(screen.getByRole('link', { name: 'Grace Liu' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/contacts/2')
+  })
+
+  it('gives a column its own width in a language that needs it, and the usual one in the others', () => {
+    const columns: ColumnSpec<Contact>[] = [
+      { id: 'name', header: 'name', kind: 'text', value: (c) => c.name, width: '60%' },
+      { id: 'added_by', header: 'added_by', kind: 'text', value: (c) => c.created_by_name, width: '30%', widthIn: { nl: '40%' } },
+    ]
+    const { container } = renderWithProviders(<PlainTable rows={CONTACTS} columns={columns} />)
+    const widths = () => [...container.querySelectorAll('col')].map((column) => column.style.width)
+    expect(widths()).toEqual(['60%', '30%'])
+    chooseLanguage('nl')
+    expect(widths()).toEqual(['60%', '40%'])
+    chooseLanguage('es')
+    expect(widths()).toEqual(['60%', '30%'])
+  })
+
+  it('changes language as it is: its headings, its rows, and what the search and the sort find (LANG-2)', async () => {
+    const columns: ColumnSpec<Contact>[] = [
+      { id: 'name', header: 'name', kind: 'text', value: (c) => c.name },
+      { id: 'status', header: 'status', kind: 'text', value: (c) => statusName(c.status), cell: (c) => <StatusPill status={c.status} /> },
+    ]
+    const rows = [
+      makeContact({ id: 1, first_name: 'Ana', status: 'customer' }),
+      makeContact({ id: 2, first_name: 'Ben', status: 'lead' }),
+      makeContact({ id: 3, first_name: 'Cas', status: 'qualified' }),
+    ]
+    function Contacts({ search }: { search: string }) {
+      return (
+        <DataTable
+          label="Contacts"
+          kind="contact"
+          rows={rows}
+          total={rows.length}
+          columns={columns}
+          search={search}
+          sort={{ id: 'status', desc: false }}
+          onSortChange={() => {}}
+          getRowId={(c) => String(c.id)}
+          rowName={(c) => c.name}
+          onEdit={() => {}}
+        />
+      )
+    }
+    const { rerender } = renderWithProviders(<Contacts search="" />)
+    // Customer, Lead, Qualified.
+    expect(names()).toEqual(['Ana Liu', 'Ben Liu', 'Cas Liu'])
+    chooseLanguage('nl')
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Naam', 'Status', 'Acties'])
+    // Gekwalificeerd, Klant, Lead.
+    expect(names()).toEqual(['Cas Liu', 'Ana Liu', 'Ben Liu'])
+    expect(screen.getByRole('row', { name: /Ana Liu/ })).toHaveTextContent('Klant')
+    expect(screen.getByRole('button', { name: 'Ana Liu bewerken' })).toBeInTheDocument()
+    expect(screen.getByText('3 van 3 contacten')).toBeInTheDocument()
+
+    rerender(<Contacts search="klant" />)
+    expect(names()).toEqual(['Ana Liu'])
+    chooseLanguage('es')
+    expect(screen.getByText('Ningún contacto coincide con «klant».')).toBeInTheDocument()
+    rerender(<Contacts search="cliente" />)
+    expect(names()).toEqual(['Ana Liu'])
+    expect(screen.getByText('1 de 3 contactos')).toBeInTheDocument()
   })
 })

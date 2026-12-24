@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Dashboard, Figures, Month } from '../../api/types'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
 import { Hero } from './Hero'
 
@@ -70,5 +71,18 @@ describe('Hero', () => {
     renderWithProviders(<Hero data={dashboard({})} counts={{ overdue: 0, due: 1 }} />)
     expect(figure('Follow-ups')).toHaveTextContent('Follow-ups0overdue1 due in the next 7 days')
     expect(screen.queryByText('Overdue')).toBeNull()
+  })
+
+  it('changes language as it is, with the amounts, the counts and the comparison (LANG-2, LANG-3)', () => {
+    renderWithProviders(<Hero data={dashboard({ won_this_month_count: 1 })} counts={{ overdue: 2, due: 4 }} />)
+    /** A figure's text, with ordinary spaces for the ones that don't break over two lines. */
+    const text = (label: string) => figure(label)?.textContent?.replaceAll('\u00a0', ' ')
+    chooseLanguage('nl')
+    expect(text('Open pipeline')).toBe('Open pipeline$ 1.545.00030 open deals')
+    expect(text('Deze maand gewonnen')).toBe('Deze maand gewonnen$ 91.0001 deal · 14% meer dan in november')
+    expect(text('Vervolgacties')).toBe('Vervolgacties2Te laat4 in de komende 7 dagen')
+    chooseLanguage('es')
+    expect(text('Pipeline abierto')).toBe('Pipeline abierto1.545.000 $30 negocios abiertos')
+    expect(text('Ganado este mes')).toBe('Ganado este mes91.000 $1 negocio · 14 % más que en noviembre')
   })
 })

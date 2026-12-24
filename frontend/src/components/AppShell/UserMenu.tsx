@@ -1,24 +1,30 @@
-import { LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useId } from 'react'
 import { useSignedIn } from '../../features/auth/session'
 import { initials } from '../../lib/initials'
+import { languageChoices, setLanguage, useLanguage, useText } from '../../lib/language'
 import { setTheme, useTheme } from '../../lib/theme'
 import { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '../Menu'
 import styles from './AppShell.module.css'
 
 const THEMES = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
+  { value: 'system', icon: Monitor },
 ] as const
 
 /** The menu under your initials, at the right of the top bar (NAV-4): your name and email, the
- * theme, and signing out. If the browser blocks site data, the theme still changes for this visit,
- * and the menu says the choice can't be kept (Decision 26). */
+ * theme, the language, and signing out. If the browser blocks site data, both still change for this visit,
+ * and the menu says the choice can't be kept (Decisions 26 and 41). */
 export function UserMenu() {
   const { user, signOut } = useSignedIn()
-  const { choice, canRemember } = useTheme()
+  const t = useText()
+  const theme = useTheme()
+  const language = useLanguage()
+  const languages = languageChoices(t)
+  const canRemember = theme.canRemember && language.canRemember
   const hintId = useId()
+  const describedBy = canRemember ? undefined : hintId
   const letters = initials(user.name)
   // Not modal, like the card menu: a modal menu hides the rest of the page from screen readers
   // while its controls can still take the focus. The arrow keys, Escape and a click outside work
@@ -26,7 +32,7 @@ export function UserMenu() {
   return (
     <Menu modal={false}>
       {/* The name starts with the initials, so someone who speaks what they see can press it. */}
-      <MenuTrigger className={styles.userButton} aria-label={`${letters}, signed in as ${user.name}`}>
+      <MenuTrigger className={styles.userButton} aria-label={t('userMenu.signedInAs', { initials: letters, name: user.name })}>
         <span aria-hidden="true">{letters}</span>
       </MenuTrigger>
       <MenuContent>
@@ -36,32 +42,43 @@ export function UserMenu() {
         </div>
         <MenuSeparator />
         <MenuRadioGroup
-          label="Theme"
-          value={choice}
+          label={t('theme.title')}
+          value={theme.choice}
           onValueChange={(value) => {
-            const picked = THEMES.find((theme) => theme.value === value)
+            const picked = THEMES.find((each) => each.value === value)
             if (picked) setTheme(picked.value)
           }}
         >
-          {THEMES.map(({ value, label, icon: Icon }) => (
-            <MenuRadioItem
-              key={value}
-              value={value}
-              icon={<Icon size={16} aria-hidden="true" />}
-              describedBy={canRemember ? undefined : hintId}
-            >
+          {THEMES.map(({ value, icon: Icon }) => (
+            <MenuRadioItem key={value} value={value} icon={<Icon size={16} aria-hidden="true" />} describedBy={describedBy}>
+              {t(`theme.${value}`)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        <MenuSeparator />
+        <MenuRadioGroup
+          label={t('language.title')}
+          icon={<Languages size={14} aria-hidden="true" />}
+          value={language.choice}
+          onValueChange={(value) => {
+            const picked = languages.find((each) => each.id === value)
+            if (picked) setLanguage(picked.id)
+          }}
+        >
+          {languages.map(({ id, label, lang }) => (
+            <MenuRadioItem key={id} value={id} lang={lang} describedBy={describedBy}>
               {label}
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
         {canRemember ? null : (
           <p id={hintId} className={styles.menuHint}>
-            Your browser blocks site data, so this lasts until you reload. Allow site data for Accountable to keep it.
+            {t('userMenu.cantRemember')}
           </p>
         )}
         <MenuSeparator />
         <MenuItem icon={<LogOut size={16} aria-hidden="true" />} onSelect={() => void signOut()}>
-          Sign out
+          {t('userMenu.signOut')}
         </MenuItem>
       </MenuContent>
     </Menu>

@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { Loading, SkeletonBlock } from '../../components/Skeleton'
 import { cx } from '../../lib/cx'
 import { formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { STAGE_IDS } from '../../lib/meta'
 import { useScreen } from '../../lib/screen'
 import { DealForm } from '../deals/DealForm'
@@ -26,6 +27,7 @@ const ADD_ICON = <Plus size={16} aria-hidden="true" />
  * board of six columns, or one stage at a time on a phone, with the open deals' totals in the
  * header. The forms sit outside the part that changes with the screen (GEN-7). */
 export function PipelinePage() {
+  const t = useText()
   const isPhone = useScreen() === 'phone'
   const pipeline = usePipeline()
   const data = useBoardData() ?? pipeline.data
@@ -49,24 +51,24 @@ export function PipelinePage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Pipeline"
-        accent="Open deals and the last 30 days"
+        title={t('pages.pipeline')}
+        accent={t('board.about')}
         actions={
           <>
             {totals ? (
               <dl className={styles.figures}>
                 <div>
-                  <dt>Open value</dt>
+                  <dt>{t('fields.open_value')}</dt>
                   <dd>
                     <Money value={totals.value} />
                   </dd>
                 </div>
                 <div>
-                  <dt>Open deals</dt>
+                  <dt>{t('fields.open_deals')}</dt>
                   <dd className="mono">{formatNumber(totals.count)}</dd>
                 </div>
                 <div>
-                  <dt>Expected revenue</dt>
+                  <dt>{t('fields.expected')}</dt>
                   <dd>
                     <Money value={totals.expected} />
                   </dd>
@@ -76,7 +78,7 @@ export function PipelinePage() {
             {/* A phone's stage has its own. */}
             {isPhone ? null : (
               <Button variant="primary" icon={ADD_ICON} className={styles.addDeal} onClick={() => setAdding({ open: true, defaults: {} })}>
-                Add deal
+                {t('actions.addDeal')}
               </Button>
             )}
           </>
@@ -99,8 +101,9 @@ export function PipelinePage() {
 }
 
 function BoardSkeleton({ stages }: { stages: readonly StageId[] }) {
+  const t = useText()
   return (
-    <Loading label="Loading the pipeline">
+    <Loading label={t('loading.pipeline')}>
       <div className={styles.board}>
         {stages.map((stage) => (
           <div key={stage} className={cx(styles.column, styles[stage])}>

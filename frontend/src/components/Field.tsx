@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cx } from '../lib/cx'
+import { useText } from '../lib/language'
 import styles from './Field.module.css'
 
 export type ControlProps = {
@@ -22,6 +23,7 @@ type FieldProps = {
 
 /** A label that's always visible, "Required" where it applies, and the error under the field. */
 export function Field({ label, required, hint, error, children, className }: FieldProps) {
+  const t = useText()
   const id = useId()
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
@@ -30,7 +32,7 @@ export function Field({ label, required, hint, error, children, className }: Fie
     <div className={cx(styles.field, className)}>
       <label htmlFor={id} className={styles.label}>
         {label}
-        {required ? <span className={styles.required}>Required</span> : null}
+        {required ? <span className={styles.required}>{t('form.required')}</span> : null}
       </label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy, 'aria-required': required || undefined })}
       {hint ? (

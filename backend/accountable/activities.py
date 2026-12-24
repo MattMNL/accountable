@@ -8,17 +8,16 @@ from typing import Any
 
 from sqlalchemy import Connection, insert, select, update
 
-from accountable import clock, rules, users
+from accountable import clock, errors, rules, users
 from accountable.changes import differing
 from accountable.db import activities, contacts, deals
 from accountable.errors import FieldErrors, NotFound
-from accountable.schemas import ONE_RECORD_MESSAGE
 
 
 def get_activity(conn: Connection, activity_id: int) -> dict[str, Any]:
     row = conn.execute(users.with_names(select(activities), activities).where(activities.c.id == activity_id)).first()
     if row is None:
-        raise NotFound("Activity")
+        raise NotFound(errors.ACTIVITY_NOT_FOUND)
     item = dict(row._mapping)
     item["is_overdue"] = rules.is_overdue(item["follow_up_on"], item["done"], clock.today())
     return item
@@ -26,12 +25,12 @@ def get_activity(conn: Connection, activity_id: int) -> dict[str, Any]:
 
 def _check_record(conn: Connection, contact_id: int | None, deal_id: int | None) -> None:
     if (contact_id is None) == (deal_id is None):
-        raise FieldErrors({"record": ONE_RECORD_MESSAGE})
+        raise FieldErrors({"record": errors.CHOOSE_ONE_RECORD})
     if contact_id is not None:
         if conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
-            raise FieldErrors({"contact_id": "Choose a contact from the list."})
+            raise FieldErrors({"contact_id": errors.CHOOSE_LISTED_CONTACT})
     elif conn.execute(select(deals.c.id).where(deals.c.id == deal_id)).first() is None:
-        raise FieldErrors({"deal_id": "Choose a deal from the list."})
+        raise FieldErrors({"deal_id": errors.CHOOSE_LISTED_DEAL})
 
 
 def create_activity(conn: Connection, data: dict[str, Any], *, by: str, at: datetime | None = None) -> int:
@@ -79,7 +78,7 @@ def create_many(conn: Connection, items: list[dict[str, Any]], *, by: str) -> No
     rows = []
     for item in items:
         if (item.get("contact_id") is None) == (item.get("deal_id") is None):
-            raise FieldErrors({"record": ONE_RECORD_MESSAGE})
+            raise FieldErrors({"record": errors.CHOOSE_ONE_RECORD})
         rows.append(
             {
                 "type": item["type"],

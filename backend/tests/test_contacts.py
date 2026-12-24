@@ -17,7 +17,7 @@ def status_events(contact_id: int) -> list[tuple[str | None, str]]:
 
 def test_first_name_required_last_name_optional(client: TestClient) -> None:
     response = client.post("/api/contacts", json={"last_name": "Ortiz"})
-    assert response.json() == {"errors": {"first_name": "Enter a first name."}}
+    assert response.json()["errors"] == {"first_name": "Enter a first name."}
     solo = make_contact(client, "Cher")
     assert solo["name"] == "Cher"
     assert solo["last_name"] is None

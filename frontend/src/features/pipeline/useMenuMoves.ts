@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { keys } from '../../api/keys'
 import type { Deal, Pipeline } from '../../api/types'
-import { formatNumber } from '../../lib/format'
+import { t } from '../../lib/language'
 import { stageName } from '../../lib/meta'
 import { useMoveDeal } from './api'
 import { findCard, placeWithin, type Place } from './moves'
@@ -63,13 +63,13 @@ export function useMenuMoves(
 
     return {
       placeOf,
-      moveTo: (deal, stage) => void moveCardTo(deal, { stage, index: 0 }, `Moved ${deal.name} to ${stageName(stage)}`),
+      moveTo: (deal, stage) => void moveCardTo(deal, { stage, index: 0 }, t('board.moved', { name: deal.name, stage: stageName(stage) })),
       moveWithin: (deal, direction) => {
         const place = placeOf(deal)
         const index = place ? placeWithin(place, direction) : null
         if (!place || index === null) return
-        const where = `${formatNumber(index + 1)} of ${formatNumber(place.count)} in ${stageName(place.stage)}`
-        void moveCardTo(deal, { stage: place.stage, index }, `Moved ${deal.name} to ${where}`)
+        const where = { position: index + 1, total: place.count, stage: stageName(place.stage) }
+        void moveCardTo(deal, { stage: place.stage, index }, t('board.movedWithin', { name: deal.name, ...where }))
       },
     }
   }, [client, move, focusOn, focusAfter])

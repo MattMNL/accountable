@@ -1,44 +1,41 @@
-// Money, counts and percentages, in the spec's formats ("Words and formats").
+// Money, counts and percentages, written the chosen language's way, in the spec's formats ("Words and formats",
+// Decision 44). A component that shows one uses useText too, so that it draws again in a new language.
+import { perLanguage, t } from './language'
 
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-const axisMoney = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+// The narrow symbol is a plain "$" in every language, where Spanish would write "US$".
+const DOLLARS = { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' } as const
 
-/** "$48,500": whole dollars, always with the sign (GEN-5). */
+const money = perLanguage((locale) => new Intl.NumberFormat(locale, { ...DOLLARS, maximumFractionDigits: 0 }))
+const axisMoney = perLanguage((locale) => new Intl.NumberFormat(locale, { ...DOLLARS, notation: 'compact', maximumFractionDigits: 1 }))
+const number = perLanguage((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }))
+const percent = perLanguage((locale) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'percent', maximumFractionDigits: 0 }))
+
+/** "$48,500", "$ 48.500" or "48.500 $": whole dollars, always with the sign (GEN-5). */
 export function formatMoney(value: number): string {
-  return money.format(Math.round(value))
+  return money().format(Math.round(value))
 }
 
 /** "$50K", "$1.2M": only on chart axes. */
 export function formatAxisMoney(value: number): string {
-  return axisMoney.format(value)
+  return axisMoney().format(value)
 }
 
-/** "3,000" */
+/** "3,000" or "3.000" */
 export function formatNumber(value: number): string {
-  return number.format(value)
+  return number().format(value)
 }
 
-export type Noun = { one: string; many: string }
-
-export function noun(one: string, many = `${one}s`): Noun {
-  return { one, many }
-}
+/** What can be counted. */
+export type Counted = 'deal' | 'openDeal' | 'contact' | 'organization' | 'activity'
 
 /** "1 deal", "3 deals", "3,000 contacts" */
-export function formatCount(count: number, word: Noun | string): string {
-  const { one, many } = typeof word === 'string' ? noun(word) : word
-  return `${formatNumber(count)} ${count === 1 ? one : many}`
+export function formatCount(count: number, kind: Counted): string {
+  return t(`counts.${kind}`, { count })
 }
 
-/** "25%" */
+/** "25%" or "25 %" */
 export function formatPercent(value: number): string {
-  return `${formatNumber(value)}%`
+  return percent().format(value)
 }
 
 /** "JD" for "Jane Doe", "J" for "Jane". */

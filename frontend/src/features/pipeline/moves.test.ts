@@ -214,6 +214,6 @@ describe('placeWithin, a move within a stage (PIPE-4)', () => {
   })
 
   it('has nowhere to go for the only card in its stage', () => {
-    expect(DIRECTIONS.filter(({ id }) => placeWithin({ index: 0, count: 1 }, id) !== null)).toEqual([])
+    expect(DIRECTIONS.filter((direction) => placeWithin({ index: 0, count: 1 }, direction) !== null)).toEqual([])
   })
 })

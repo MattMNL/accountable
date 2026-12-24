@@ -5,24 +5,24 @@ import { MomentText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
 import panelStyles from '../../components/Panel.module.css'
 import { cx } from '../../lib/cx'
+import { useText } from '../../lib/language'
 import { recordPath } from '../../lib/paths'
 import { EntryIcon, EntryText } from '../activities/TimelineEntry'
 import styles from './Dashboard.module.css'
 
-const KIND_NAMES = { deal: 'Deal', contact: 'Contact', organization: 'Organization' } as const
-
 /** The 10 newest logged activities, stage changes and status changes, by when they were
  * recorded, each with a link to its record (DASH-6). */
 export function RecentActivity({ entries, className }: { entries: TimelineEntry[]; className?: string }) {
+  const t = useText()
   const titleId = useId()
   return (
     <section className={cx(panelStyles.panel, className)} aria-labelledby={titleId}>
       <div className={styles.panelHead}>
-        <h2 id={titleId}>Recent activity</h2>
-        <p className={styles.sub}>The 10 newest entries</p>
+        <h2 id={titleId}>{t('recent.title')}</h2>
+        <p className={styles.sub}>{t('recent.about')}</p>
       </div>
       {entries.length === 0 ? (
-        <EmptyState compact message="Nothing logged yet." />
+        <EmptyState compact message={t('timeline.nothing')} />
       ) : (
         <ul className={styles.recent}>
           {entries.map((entry) => (
@@ -35,6 +35,7 @@ export function RecentActivity({ entries, className }: { entries: TimelineEntry[
 }
 
 function Entry({ entry }: { entry: TimelineEntry }) {
+  const t = useText()
   return (
     <li>
       <span className={styles.activityIcon} aria-hidden="true">
@@ -45,7 +46,7 @@ function Entry({ entry }: { entry: TimelineEntry }) {
           <EntryText entry={entry} />
         </p>
         <p className={styles.meta}>
-          {`${KIND_NAMES[entry.record.kind]} `}
+          {`${t(`pages.${entry.record.kind}`)} `}
           <Link to={recordPath(entry.record)}>{entry.record.name}</Link>
           {entry.organization ? ` · ${entry.organization.name}` : null}
         </p>

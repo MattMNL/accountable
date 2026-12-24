@@ -3,138 +3,20 @@
 // on every page, all the text can be read, and nothing ends under the tab bar. Screenshots of the
 // dashboard and the pipeline go with the report, to compare with Mockup C's.
 
-import type { Page } from '@playwright/test'
-import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import { getJson, type Deal, type Organization } from './support/api'
 import { expect, openInDarkMode, test } from './support/fixtures'
+import {
+  crampedHeadings,
+  crampedStages,
+  cutOffText,
+  sidewaysScrollers,
+  spillingButtons,
+  splitPhoneNumbers,
+  underTheTabBar,
+  unreadableText,
+} from './support/layout'
+import { everyPage, openPage } from './support/pages'
 import { PHONES, SCREENS, TABLETS, touchScreen } from './support/screens'
-
-/** Whatever scrolls sideways: the page itself, or any box inside it. The board, the box that
- * holds the pipeline's columns, is meant to. */
-function sidewaysScrollers(page: Page) {
-  return page.evaluate(() => {
-    const found: string[] = []
-    const root = document.scrollingElement!
-    if (root.scrollWidth > root.clientWidth + 1) found.push(`the page (${root.scrollWidth} px in ${root.clientWidth} px)`)
-    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
-      const { overflowX } = getComputedStyle(el)
-      if (overflowX !== 'auto' && overflowX !== 'scroll') continue
-      if (el.scrollWidth <= el.clientWidth + 1) continue
-      if (el.querySelector(':scope > section[data-stage]')) continue
-      found.push(`${el.tagName.toLowerCase()}.${el.className} (${el.scrollWidth} px in ${el.clientWidth} px)`)
-    }
-    return found
-  })
-}
-
-/** The table headings whose words or sort icon reach outside their cell's padding, on either side. */
-function crampedHeadings(page: Page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main th:has(button)')]
-      .filter((cell) => {
-        const range = document.createRange()
-        range.selectNodeContents(cell.querySelector('button')!)
-        const content = range.getBoundingClientRect()
-        const box = cell.getBoundingClientRect()
-        const { paddingLeft, paddingRight } = getComputedStyle(cell)
-        return content.left < box.left + parseFloat(paddingLeft) - 1 || content.right > box.right - parseFloat(paddingRight) + 1
-      })
-      .map((cell) => cell.innerText),
-  )
-}
-
-/** The text in the page's tables, follow-ups and recent activity that's cut off, sideways or
- * after its last line. */
-function cutOffText(page: Page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main :is(td, td > div, li p)')]
-      .filter((el) => !el.closest('[aria-hidden="true"]') && getComputedStyle(el).display !== 'inline')
-      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
-      .map((el) => el.innerText),
-  )
-}
-
-/** Every kind of page, with its heading. */
-async function everyPage(request: Parameters<typeof getJson>[0]): Promise<[path: string, heading: string][]> {
-  const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
-  const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
-  const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id)!
-  return [
-    ['/', 'Dashboard'],
-    ['/pipeline', 'Pipeline'],
-    ['/deals', 'Deals'],
-    ['/contacts', 'Contacts'],
-    ['/organizations', 'Organizations'],
-    [`/organizations/${organization.id}`, organization.name],
-    [`/contacts/${contact.id}`, contact.name],
-    [`/deals/${deal.id}`, deal.name],
-  ]
-}
-
-async function openPage(page: Page, path: string, heading: string) {
-  await page.goto(path)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
-  await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
-}
-
-/** The words on the page, or in an open dialog, that can't be read in full: they reach outside the
- * window or outside a box that hides what doesn't fit. A dropdown's words are measured, because the
- * browser cuts them off without saying so. Whatever's in the board can be scrolled to. */
-function unreadableText(page: Page) {
-  return page.evaluate(() => {
-    const root: Element = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.body
-    const SKIPPED = '.sr-only, [hidden], [aria-hidden="true"], script, style, noscript, select, [data-stage]'
-
-    /** The boxes around some words, up to the root. */
-    const boxesAround = (element: Element): Element[] =>
-      element === root || !element.parentElement ? [] : [element, ...boxesAround(element.parentElement)]
-
-    const cutsOff = (box: Element, words: DOMRect) => {
-      const { overflowX, overflowY } = getComputedStyle(box)
-      const edge = box.getBoundingClientRect()
-      const sideways = /hidden|clip/.test(overflowX) && (words.left < edge.left - 1 || words.right > edge.right + 1)
-      const upright = /hidden|clip/.test(overflowY) && (words.top < edge.top - 1 || words.bottom > edge.bottom + 1)
-      return sideways || upright
-    }
-
-    const problemWith = (node: Node): string[] => {
-      const parent = node.parentElement
-      const text = node.textContent?.trim()
-      if (!parent || !text || parent.closest(SKIPPED)) return []
-      const range = document.createRange()
-      range.selectNodeContents(node)
-      const words = range.getBoundingClientRect()
-      if (words.width === 0) return []
-      if (words.left < -1 || words.right > window.innerWidth + 1) return [`"${text}" reaches outside the window`]
-      return boxesAround(parent).some((box) => cutsOff(box, words)) ? [`"${text}" is cut off`] : []
-    }
-
-    const pen = document.createElement('canvas').getContext('2d')!
-    const isDropdownCut = (select: HTMLSelectElement) => {
-      const style = getComputedStyle(select)
-      pen.font = style.font
-      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      return pen.measureText(select.selectedOptions[0]?.text ?? '').width > room + 1
-    }
-
-    const nodes: Node[] = []
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) nodes.push(walker.currentNode)
-    const dropdowns = [...root.querySelectorAll('select')].filter(isDropdownCut)
-    return [...nodes.flatMap(problemWith), ...dropdowns.map((select) => `"${select.selectedOptions[0]?.text}" is cut off in its dropdown`)]
-  })
-}
-
-/** What the tab bar covers once the page is scrolled to its end. */
-function underTheTabBar(page: Page) {
-  return page.evaluate(() => {
-    window.scrollTo(0, document.documentElement.scrollHeight)
-    const bar = document.querySelector('nav[aria-label="Main"]')!.getBoundingClientRect()
-    return [...document.querySelectorAll<HTMLElement>('main *')]
-      .filter((element) => !element.closest('.sr-only, [aria-hidden="true"]') && element.getBoundingClientRect().height > 0)
-      .filter((element) => element.getBoundingClientRect().bottom > bar.top + 1)
-      .map((element) => `${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 40)}"`)
-  })
-}
 
 for (const name of [...PHONES, ...TABLETS]) {
   const { width, height } = SCREENS[name]
@@ -150,6 +32,8 @@ for (const name of [...PHONES, ...TABLETS]) {
         await openPage(page, path, heading)
         expect(await sidewaysScrollers(page), `sideways scrolling on ${path}`).toEqual([])
         expect(await unreadableText(page), `text that can't be read on ${path}`).toEqual([])
+        expect(await spillingButtons(page), `words outside their button on ${path}`).toEqual([])
+        expect(await crampedStages(page), `stages wider than their column on ${path}`).toEqual([])
         if (isPhone) await expect.poll(() => underTheTabBar(page), { message: `under the tab bar on ${path}` }).toEqual([])
       }
 
@@ -209,6 +93,7 @@ test.describe('at 1280 px wide', () => {
       await expect(page.locator('tbody a').first()).toBeVisible()
       expect(await cutOffText(page), `text cut off on ${path}`).toEqual([])
       expect(await crampedHeadings(page), `headings without room on ${path}`).toEqual([])
+      expect(await splitPhoneNumbers(page), `phone numbers on two lines on ${path}`).toEqual([])
       const heights = await page.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
       expect(new Set(heights), `row heights on ${path}`).toEqual(new Set([44]))
     }

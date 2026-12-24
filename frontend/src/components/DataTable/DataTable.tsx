@@ -2,9 +2,10 @@ import { useTable, type RowData } from '@tanstack/react-table'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import type { RecordKind } from '../../api/types'
 import { cx } from '../../lib/cx'
 import { useRouteLinks } from '../../lib/useRouteLinks'
-import type { Noun } from '../../lib/format'
+import { t, useLanguage, useText } from '../../lib/language'
 import { useScreen } from '../../lib/screen'
 import { cellContent, features, showingLine, tableOptions, toColumnDefs, type ColumnSpec, type SortState } from '../../lib/table'
 import buttonStyles from '../Button.module.css'
@@ -16,7 +17,8 @@ import { useRowTooltip, type RowTipHandlers } from './RowTooltip'
 type Props<TRow extends RowData> = {
   /** The table's name for screen readers, such as "Contacts". */
   label: string
-  noun: Noun
+  /** What the rows are. */
+  kind: RecordKind
   /** The rows the filter buttons leave. The search runs on these. */
   rows: TRow[]
   /** How many rows there are before any filter or search. */
@@ -45,16 +47,21 @@ const DELETE_ICON = <Trash2 size={16} aria-hidden="true" />
 /** A list of records, sorted and searched in the browser: a table on a computer, and cards on a
  * phone and a tablet (TBL-7). Both show the same rows, from the same columns. */
 export function DataTable<TRow extends RowData>(props: Props<TRow>) {
-  const { label, noun, rows, total, columns, search, sort, onSortChange, getRowId, rowName, onEdit, onDelete, empty } = props
+  const { label, kind, rows, total, columns, search, sort, onSortChange, getRowId, rowName, onEdit, onDelete, empty } = props
+  const t = useText()
+  const { language } = useLanguage()
   const layout = useScreen()
   const defs = useMemo(() => toColumnDefs(columns), [columns])
   const sorting = useMemo(() => [sort], [sort])
+  // TanStack keeps each row's values, such as its stage's name, to sort and search by. New rows for each language make
+  // it read them again.
+  const { data } = useMemo(() => ({ language, data: [...rows] }), [rows, language])
 
   const table = useTable({
     ...tableOptions,
     features,
     columns: defs,
-    data: rows,
+    data,
     getRowId: (row: TRow) => getRowId(row),
     state: { sorting, globalFilter: search },
     onSortingChange: (updater) => {
@@ -89,17 +96,17 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   if (total === 0) {
     return (
       <div className={styles.wrap}>
-        <div className={styles.panel}>{empty ?? <EmptyState message={`No ${noun.many} yet.`} />}</div>
+        <div className={styles.panel}>{empty ?? <EmptyState message={t(`tables.none.${kind}`)} />}</div>
       </div>
     )
   }
 
   const count = (
     <p className={styles.count} aria-live="polite">
-      {showingLine(shown.length, total, noun)}
+      {showingLine(shown.length, total, kind)}
     </p>
   )
-  const nothing = shown.length === 0 ? <EmptyState message={noMatch(noun, search, total, rows.length)} /> : null
+  const nothing = shown.length === 0 ? <EmptyState message={noMatch(kind, search, total, rows.length)} /> : null
 
   // The count comes before the cards: under a list as long as the page, no one would see it.
   if (layout !== 'desktop') {
@@ -161,6 +168,8 @@ type TableProps<TRow extends RowData> = {
  * others, so the markup stays a table. */
 function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
   const { label, recordCount, recordAt, columns, sort, onSort, rowName, onEdit, onDelete, nothing } = props
+  const t = useText()
+  const { language } = useLanguage()
   const scrollRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLTableElement>(null)
   // Rows are keyed by their place in the view, so a search or a sort updates the rows already
@@ -186,7 +195,7 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
           <caption className="sr-only">{label}</caption>
           <colgroup>
             {columns.map((column) => (
-              <col key={column.id} style={column.width ? { width: column.width } : undefined} />
+              <col key={column.id} style={{ width: column.widthIn?.[language] ?? column.width }} />
             ))}
             {hasActions ? <col className={styles.actionsHead} /> : null}
           </colgroup>
@@ -203,7 +212,7 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
                     aria-sort={!isSorted ? undefined : sort.desc ? 'descending' : 'ascending'}
                   >
                     <button type="button" className={styles.sort} onClick={() => onSort(column.id)}>
-                      {column.header}
+                      {t(`fields.${column.header}`)}
                       <Icon size={14} aria-hidden="true" className={isSorted ? undefined : styles.unsorted} />
                     </button>
                   </th>
@@ -211,7 +220,7 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
               })}
               {hasActions ? (
                 <th scope="col" className={styles.actionsHead}>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('tables.actions')}</span>
                 </th>
               ) : null}
             </tr>
@@ -254,8 +263,9 @@ type RowProps<TRow extends RowData> = {
   tipHandlers: RowTipHandlers
 }
 
-/** One row. It draws again only when its record changes. */
+/** One row. It draws again only when its record or the language changes. */
 const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, columns, onEdit, onDelete, tipHandlers }: RowProps<TRow>) {
+  const t = useText()
   return (
     <tr aria-rowindex={rowIndex}>
       {columns.map((spec) => (
@@ -275,8 +285,8 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
             {onEdit ? (
               <button
                 type="button"
-                aria-label={`Edit ${name}`}
-                data-tip="Edit"
+                aria-label={t('actions.editRecord', { name })}
+                data-tip={t('actions.edit')}
                 className={buttonStyles.icon}
                 onClick={() => onEdit(record)}
                 {...tipHandlers}
@@ -287,8 +297,8 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
             {onDelete ? (
               <button
                 type="button"
-                aria-label={`Delete ${name}`}
-                data-tip="Delete"
+                aria-label={t('actions.deleteRecord', { name })}
+                data-tip={t('actions.delete')}
                 className={cx(buttonStyles.icon, buttonStyles.dangerIcon)}
                 onClick={() => onDelete(record)}
                 {...tipHandlers}
@@ -320,8 +330,8 @@ function SpacerRow({ height, columnCount }: { height: number; columnCount: numbe
   )
 }
 
-function noMatch(noun: Noun, search: string, total: number, filtered: number): string {
+function noMatch(kind: RecordKind, search: string, total: number, filtered: number): string {
   const text = search.trim()
-  if (text) return `No ${noun.many} match "${text}".`
-  return filtered < total ? `No ${noun.many} match this filter.` : `No ${noun.many} yet.`
+  if (text) return t(`tables.noMatch.${kind}`, { search: text })
+  return filtered < total ? t(`tables.noneInFilter.${kind}`) : t(`tables.none.${kind}`)
 }

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import type { Contact } from '../../api/types'
 import { Button } from '../../components/Button'
@@ -7,9 +7,11 @@ import { Dialog, DialogFooter } from '../../components/Dialog'
 import { Field, Input, Select } from '../../components/Field'
 import form from '../../components/Form.module.css'
 import { useToast } from '../../components/Toasts'
-import { STATUSES } from '../../lib/meta'
+import { useText } from '../../lib/language'
+import { STATUSES, statusName } from '../../lib/meta'
+import { problemText } from '../../lib/problems'
 import { showServerErrors, type SaveProblem } from '../../lib/serverErrors'
-import { compareText } from '../../lib/table'
+import { useByName } from '../../lib/useByName'
 import { useOrganizations } from '../organizations/api'
 import { fieldError } from '../shared/fieldError'
 import { useSaveContact } from './api'
@@ -24,8 +26,13 @@ type Props = {
 }
 
 export function ContactForm({ open, onOpenChange, contact, defaults, onSaved }: Props) {
+  const t = useText()
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={contact ? `Edit ${contact.name}` : 'Add contact'}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={contact ? t('actions.editRecord', { name: contact.name }) : t('actions.addContact')}
+    >
       <ContactFields
         contact={contact}
         defaults={defaults}
@@ -52,13 +59,14 @@ function ContactFields({
   onCancel: () => void
   onSaved: (contact: Contact) => void
 }) {
+  const t = useText()
   const values = useForm<ContactInput, unknown, ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: contactDefaults(contact, defaults),
   })
   const { register, formState } = values
   const organizations = useOrganizations()
-  const choices = useMemo(() => [...(organizations.data ?? [])].sort((a, b) => compareText(a.name, b.name)), [organizations.data])
+  const choices = useByName(organizations.data)
   const save = useSaveContact()
   const toast = useToast()
   const [problem, setProblem] = useState<SaveProblem>(NO_PROBLEM)
@@ -67,7 +75,7 @@ function ContactFields({
     setProblem(NO_PROBLEM)
     try {
       const saved = await save.mutateAsync({ id: contact?.id, values: data })
-      toast(contact ? 'Contact saved' : 'Contact added')
+      toast(contact ? t('done.contactSaved') : t('done.contactAdded'))
       onSaved(saved)
     } catch (error) {
       setProblem(showServerErrors(error, values, CONTACT_FIELDS))
@@ -80,33 +88,35 @@ function ContactFields({
   return (
     <form className={form.form} onSubmit={submit} noValidate>
       <div className={form.row}>
-        <Field label="First name" required error={error('first_name')}>
+        <Field label={t('fields.first_name')} required error={error('first_name')}>
           {(control) => <Input {...control} {...register('first_name')} autoComplete="given-name" />}
         </Field>
-        <Field label="Last name" error={error('last_name')}>
+        <Field label={t('fields.last_name')} error={error('last_name')}>
           {(control) => <Input {...control} {...register('last_name')} autoComplete="family-name" />}
         </Field>
       </div>
-      <Field label="Email" error={error('email')}>
-        {(control) => <Input {...control} {...register('email')} type="email" autoComplete="email" placeholder="name@company.com" />}
+      <Field label={t('fields.email')} error={error('email')}>
+        {(control) => (
+          <Input {...control} {...register('email')} type="email" autoComplete="email" placeholder={t('records.emailExample')} />
+        )}
       </Field>
       <div className={form.row}>
-        <Field label="Phone" error={error('phone')}>
+        <Field label={t('fields.phone')} error={error('phone')}>
           {(control) => <Input {...control} {...register('phone')} type="tel" autoComplete="tel" />}
         </Field>
-        <Field label="Job title" error={error('job_title')}>
+        <Field label={t('fields.job_title')} error={error('job_title')}>
           {(control) => <Input {...control} {...register('job_title')} autoComplete="organization-title" />}
         </Field>
       </div>
       <div className={form.row}>
-        <Field label="Organization" error={error('organization_id')}>
+        <Field label={t('fields.organization')} error={error('organization_id')}>
           {(control) => (
             <Controller
               control={values.control}
               name="organization_id"
               render={({ field }) => (
                 <Select {...control} {...field}>
-                  <option value="">No organization</option>
+                  <option value="">{t('records.noOrganization')}</option>
                   {current && !choices.some((o) => o.id === current) && contact?.organization_name ? (
                     <option value={String(current)}>{contact.organization_name}</option>
                   ) : null}
@@ -120,12 +130,12 @@ function ContactFields({
             />
           )}
         </Field>
-        <Field label="Status" required error={error('status')}>
+        <Field label={t('fields.status')} required error={error('status')}>
           {(control) => (
             <Select {...control} {...register('status')}>
               {STATUSES.map((status) => (
-                <option key={status.id} value={status.id}>
-                  {status.name}
+                <option key={status} value={status}>
+                  {statusName(status)}
                 </option>
               ))}
             </Select>
@@ -134,15 +144,15 @@ function ContactFields({
       </div>
       {problem.general ? (
         <p role="alert" className={form.problem}>
-          {problem.general}
+          {problemText(problem.general)}
         </p>
       ) : null}
       <DialogFooter>
         <Button variant="subtle" onClick={onCancel}>
-          Cancel
+          {t('actions.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={formState.isSubmitting}>
-          {contact ? 'Save' : 'Add contact'}
+          {contact ? t('actions.save') : t('actions.addContact')}
         </Button>
       </DialogFooter>
     </form>

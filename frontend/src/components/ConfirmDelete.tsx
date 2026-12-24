@@ -1,7 +1,9 @@
 import { AlertDialog } from 'radix-ui'
 import { useState } from 'react'
-import { errorMessage } from '../api/client'
+import { errorProblem } from '../api/client'
 import type { DeleteQuestion } from '../lib/deletes'
+import { useText } from '../lib/language'
+import { problemText } from '../lib/problems'
 import { Button } from './Button'
 import styles from './Dialog.module.css'
 import { SkeletonLines } from './Skeleton'
@@ -18,6 +20,7 @@ type Props = {
 
 /** Asks before deleting (DEL-1). Cancel has the focus first, so Enter never deletes by accident. */
 export function ConfirmDelete({ open, onOpenChange, question, onConfirm }: Props) {
+  const t = useText()
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const focus = useReturnFocus()
@@ -37,7 +40,7 @@ export function ConfirmDelete({ open, onOpenChange, question, onConfirm }: Props
       onOpenChange(false)
     } catch (error) {
       setPending(false)
-      setProblem(`Couldn't delete it. ${errorMessage(error)}`)
+      setProblem(errorProblem(error))
     }
   }
 
@@ -54,18 +57,18 @@ export function ConfirmDelete({ open, onOpenChange, question, onConfirm }: Props
               {question.body ? (
                 question.body.map((line) => <p key={line}>{line}</p>)
               ) : (
-                <SkeletonLines lines={2} label="Counting the linked records" />
+                <SkeletonLines lines={2} label={t('loading.impact')} />
               )}
             </div>
           </AlertDialog.Description>
           {problem ? (
             <p role="alert" className={styles.problem}>
-              {problem}
+              {t('delete.failed', { problem: problemText(problem) })}
             </p>
           ) : null}
           <div className={styles.footer}>
             <AlertDialog.Cancel asChild>
-              <Button variant="subtle">Cancel</Button>
+              <Button variant="subtle">{t('actions.cancel')}</Button>
             </AlertDialog.Cancel>
             <Button variant="danger" onClick={confirm} disabled={pending || !question.body} aria-busy={pending || undefined}>
               {question.confirm}

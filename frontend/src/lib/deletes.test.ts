@@ -1,6 +1,6 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { deleteActivityQuestion, deleteContactQuestion, deleteDealQuestion, deleteOrganizationQuestion, deleteQuestion } from './deletes'
+import { chooseLanguage } from '../test/language'
 
 describe('deleting an organization', () => {
   it("names it, gives the counts and says it can't be undone", () => {
@@ -93,5 +93,42 @@ describe('deleting a deal or an activity', () => {
       deleteDealQuestion('Pilot project', { activities: 2 }),
     )
     expect(deleteQuestion({ kind: 'organization', name: 'Halcyon Bank', impact: undefined }).body).toBeNull()
+  })
+})
+
+describe('in Dutch and Spanish', () => {
+  it('asks in whole sentences, in the singular and the plural', () => {
+    chooseLanguage('nl')
+    expect(deleteOrganizationQuestion('Halcyon Bank', { deals: 3, activities: 1, contacts: 5 })).toEqual({
+      title: 'Halcyon Bank verwijderen?',
+      body: [
+        'Dit verwijdert ook 3 deals en 1 activiteit.',
+        '5 contacten blijven bestaan, zonder organisatie.',
+        'Je kunt dit niet ongedaan maken.',
+      ],
+      confirm: 'Organisatie verwijderen',
+      done: 'Organisatie verwijderd',
+    })
+    chooseLanguage('es')
+    expect(deleteContactQuestion('Grace Liu', { activities: 1, deals: 2 })).toEqual({
+      title: '¿Eliminar Grace Liu?',
+      body: [
+        'También se eliminará 1 actividad registrada en este contacto.',
+        'Sus 2 negocios se conservan, sin contacto principal.',
+        'No puedes deshacer esta acción.',
+      ],
+      confirm: 'Eliminar contacto',
+      done: 'Contacto eliminado',
+    })
+  })
+
+  it('has a sentence for each type of activity, whose words differ', () => {
+    chooseLanguage('nl')
+    expect((['note', 'call', 'email', 'meeting'] as const).map((type) => deleteActivityQuestion(type).title)).toEqual([
+      'Deze notitie verwijderen?',
+      'Dit gesprek verwijderen?',
+      'Deze e-mail verwijderen?',
+      'Deze afspraak verwijderen?',
+    ])
   })
 })

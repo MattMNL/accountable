@@ -23,10 +23,11 @@ import {
 } from '@dnd-kit/core'
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import type { Deal, Pipeline, PipelineColumn, StageId } from '../../api/types'
+import { useText } from '../../lib/language'
 import { STAGE_IDS } from '../../lib/meta'
 import { useRouteLinks } from '../../lib/useRouteLinks'
 import { useMoveDeal } from './api'
-import { cancelled, dropped, INSTRUCTIONS, movedOver, pickedUp, type Spot } from './announcements'
+import { cancelled, dropped, movedOver, pickedUp, type Spot } from './announcements'
 import { Column, columnId } from './Column'
 import { DealCard } from './DealCard'
 import { columnOf, layoutOf, moveInLayout, type Layout, type Place } from './moves'
@@ -104,6 +105,7 @@ export const FIRST_CARDS = 12
 /** The board (PIPE-1 to PIPE-6): a column for each stage, and cards that move between and within
  * them by mouse, by touch, by keyboard and by their menu. */
 export function Board({ pipeline, actions, onAdd }: Props) {
+  const t = useText()
   const move = useMoveDeal()
   const boardRef = useRef<HTMLDivElement>(null)
   useRouteLinks(boardRef, 'a[data-board-link]', true)
@@ -251,8 +253,8 @@ export function Board({ pipeline, actions, onAdd }: Props) {
     [],
   )
   const accessibility = useMemo(
-    () => ({ announcements, restoreFocus: false, screenReaderInstructions: { draggable: INSTRUCTIONS } }),
-    [announcements],
+    () => ({ announcements, restoreFocus: false, screenReaderInstructions: { draggable: t('board.instructions') } }),
+    [announcements, t],
   )
 
   function onDragStart({ active, activatorEvent }: DragStartEvent) {

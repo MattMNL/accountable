@@ -1,9 +1,9 @@
 // The user menu (NAV-4, AUTH-4): your initials at the right of the top bar open your name and
-// email, the theme, and Sign out. It works by mouse and by keyboard, and signing out leaves no
+// email, the theme, the language, and Sign out. It works by mouse and by keyboard, and signing out leaves no
 // data behind for Back to bring back.
 
 import type { Page } from '@playwright/test'
-import { expect, test } from './support/fixtures'
+import { arrowDownTo, expect, test } from './support/fixtures'
 
 function menuButton(page: Page) {
   return page.getByRole('banner').getByRole('button', { name: 'TU, signed in as Test User' })
@@ -26,6 +26,12 @@ test('the menu shows your initials, name and email, and works by mouse', async (
   await expect(menu(page).getByText('Test User', { exact: true })).toBeVisible()
   await expect(menu(page).getByText('test@example.com')).toBeVisible()
   await expect(menu(page).getByRole('group', { name: 'Theme' }).getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'System'])
+  await expect(menu(page).getByRole('group', { name: 'Language' }).getByRole('menuitemradio')).toHaveText([
+    'System',
+    'English',
+    'Nederlands',
+    'Español',
+  ])
   await expect(menu(page).getByRole('menuitem', { name: 'Sign out' })).toBeVisible()
 
   // A click outside closes it.
@@ -50,9 +56,10 @@ test('the menu works by keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Theme' }).getByRole('menuitemradio', { name: 'System' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Language' }).getByRole('menuitemradio', { name: 'System' })).toBeFocused()
+  await arrowDownTo(page, page.getByRole('menuitem', { name: 'Sign out' }))
   await page.keyboard.press('Escape')
   await expect(menu(page)).toBeHidden()
   await expect(menuButton(page)).toBeFocused()

@@ -3,11 +3,12 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import { Plus } from 'lucide-react'
 import { memo, useMemo, type KeyboardEventHandler, type MouseEventHandler, type TouchEventHandler } from 'react'
+import { Trans } from 'react-i18next'
 import type { Deal, PipelineColumn, StageId } from '../../api/types'
 import { Money } from '../../components/Money'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
-import { formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { stageName } from '../../lib/meta'
 import { DealCard } from './DealCard'
 import { isClosed } from './moves'
@@ -35,8 +36,8 @@ type Props = {
 /** One stage's column (PIPE-1): its marker, name, count and totals, an Add deal button, and its
  * cards in order. The whole column takes a dropped card. */
 export const Column = memo(function Column({ column, cards: all, highlighted, limit, actions, onAdd }: Props) {
+  const t = useText()
   const { stage } = column
-  const name = stageName(stage)
   const cards = useMemo(() => (limit !== undefined && limit < all.length ? all.slice(0, limit) : all), [all, limit])
   const ids = useMemo(() => cards.map((card) => card.id), [cards])
   // dnd-kit draws every column and card again at each step of a drag. Keeping the same card
@@ -55,12 +56,12 @@ export const Column = memo(function Column({ column, cards: all, highlighted, li
       <ColumnHead column={column} headingId={headingId} onAdd={onAdd} />
       {cards.length > 0 ? (
         <SortableContext id={stage} items={ids} strategy={verticalListSortingStrategy}>
-          <ol className={styles.cards} aria-label={`${name} deals`}>
+          <ol className={styles.cards} aria-label={t('board.dealsIn', { stage: stageName(stage) })}>
             {items}
           </ol>
         </SortableContext>
       ) : (
-        <p className={styles.empty}>No deals</p>
+        <p className={styles.empty}>{t('board.noDeals')}</p>
       )}
     </section>
   )
@@ -71,6 +72,7 @@ type HeadProps = { column: PipelineColumn; headingId: string; onAdd: (stage: Sta
 /** The top of a stage: its marker, name, count and totals, and its Add deal button. A column on the
  * board has it, and so does the one stage a phone shows (PIPE-8). */
 export function ColumnHead({ column, headingId, onAdd }: HeadProps) {
+  const t = useText()
   const { stage } = column
   const name = stageName(stage)
   return (
@@ -79,23 +81,26 @@ export function ColumnHead({ column, headingId, onAdd }: HeadProps) {
         <StageMarker stage={stage} />
         <h2 id={headingId}>{name}</h2>
         <span className={styles.count}>
-          {formatNumber(column.count)}
-          <span className="sr-only">{column.count === 1 ? ' deal' : ' deals'}</span>
+          <Trans i18nKey="board.count" count={column.count} components={{ unit: <span className="sr-only" /> }} />
         </span>
-        <button type="button" className={styles.add} onClick={() => onAdd(stage)} aria-label={`Add deal to ${name}`} data-add-deal="">
+        <button
+          type="button"
+          className={styles.add}
+          onClick={() => onAdd(stage)}
+          aria-label={t('board.addTo', { stage: name })}
+          data-add-deal=""
+        >
           {ADD_ICON}
-          Add deal
+          {t('board.add')}
         </button>
       </div>
       <p className={styles.totals}>
         <Money value={column.value} />
         {' · '}
         {isClosed(stage) ? (
-          'Closed in the last 30 days'
+          t('board.closedLately')
         ) : (
-          <>
-            Expected <Money value={column.expected} />
-          </>
+          <Trans i18nKey="board.expected" components={{ value: <Money value={column.expected} /> }} />
         )}
       </p>
     </header>

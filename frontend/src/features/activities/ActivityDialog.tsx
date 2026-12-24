@@ -6,7 +6,8 @@ import { Button } from '../../components/Button'
 import { Dialog, DialogFooter } from '../../components/Dialog'
 import form from '../../components/Form.module.css'
 import { useToast } from '../../components/Toasts'
-import { activityTypeName } from '../../lib/meta'
+import { useText } from '../../lib/language'
+import { problemText } from '../../lib/problems'
 import { showServerErrors } from '../../lib/serverErrors'
 import { ActivityFields } from './ActivityFields'
 import { useUpdateActivity } from './api'
@@ -16,11 +17,12 @@ type Props = { entry: TimelineEntry | null; onOpenChange: (open: boolean) => voi
 
 /** Edits a logged activity. It stays on the contact or deal it was logged on (Decision 7). */
 export function ActivityDialog({ entry, onOpenChange }: Props) {
+  const t = useText()
   return (
     <Dialog
       open={entry !== null}
       onOpenChange={onOpenChange}
-      title={entry?.type ? `Edit ${activityTypeName(entry.type).toLowerCase()}` : 'Edit activity'}
+      title={entry?.type ? t(`timeline.editTitle.${entry.type}`) : t('timeline.editActivity')}
     >
       {entry ? <EditFields entry={entry} onDone={() => onOpenChange(false)} /> : null}
     </Dialog>
@@ -28,6 +30,7 @@ export function ActivityDialog({ entry, onOpenChange }: Props) {
 }
 
 function EditFields({ entry, onDone }: { entry: TimelineEntry; onDone: () => void }) {
+  const t = useText()
   const values = useForm<ActivityInput, unknown, ActivityValues>({
     resolver: zodResolver(activitySchema),
     defaultValues: activityDefaults(entry),
@@ -43,7 +46,7 @@ function EditFields({ entry, onDone }: { entry: TimelineEntry; onDone: () => voi
     const changes = Object.fromEntries(ACTIVITY_FIELDS.filter((field) => dirtyFields[field]).map((field) => [field, data[field]]))
     try {
       if (Object.keys(changes).length > 0) await update.mutateAsync({ id: entry.id, values: changes })
-      toast('Activity saved')
+      toast(t('done.activitySaved'))
       onDone()
     } catch (error) {
       setProblem(showServerErrors(error, values, ACTIVITY_FIELDS).general)
@@ -55,15 +58,15 @@ function EditFields({ entry, onDone }: { entry: TimelineEntry; onDone: () => voi
       <ActivityFields values={values} />
       {problem ? (
         <p role="alert" className={form.problem}>
-          {problem}
+          {problemText(problem)}
         </p>
       ) : null}
       <DialogFooter>
         <Button variant="subtle" onClick={onDone}>
-          Cancel
+          {t('actions.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={values.formState.isSubmitting}>
-          Save
+          {t('actions.save')}
         </Button>
       </DialogFooter>
     </form>

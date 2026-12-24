@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { problemText } from '../../lib/problems'
 import { activitySchema } from './schema'
 
 const VALID = { type: 'call', description: 'Call Grace about the renewal', occurred_at: '2026-12-15T15:30', follow_up_on: '' }
@@ -7,7 +8,7 @@ const VALID = { type: 'call', description: 'Call Grace about the renewal', occur
 function errors(values: Record<string, string>): Record<string, string> {
   const result = activitySchema.safeParse({ ...VALID, ...values })
   if (result.success) return {}
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
+  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), problemText(issue.message)]))
 }
 
 describe('the activity form', () => {

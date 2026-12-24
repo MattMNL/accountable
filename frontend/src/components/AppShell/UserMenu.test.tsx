@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../features/auth/session'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders, SIGNED_IN } from '../../test/render'
 import { UserMenu } from './UserMenu'
 
@@ -29,7 +30,18 @@ async function openMenu(user = userEvent.setup()) {
 }
 
 function themeItem(name: string) {
-  return screen.getByRole('menuitemradio', { name })
+  return within(screen.getByRole('group', { name: 'Theme' })).getByRole('menuitemradio', { name })
+}
+
+function languageItems(group = 'Language') {
+  return within(screen.getByRole('group', { name: group })).getAllByRole('menuitemradio')
+}
+
+/** The languages the menu ticks. */
+function ticked(group?: string) {
+  return languageItems(group)
+    .filter((item) => item.getAttribute('aria-checked') === 'true')
+    .map((item) => item.textContent)
 }
 
 describe('the user menu', () => {
@@ -133,8 +145,52 @@ describe('the user menu', () => {
     const menu = await openMenu(user)
     expect(within(menu).getByText(BLOCKED_HINT)).toBeInTheDocument()
     expect(themeItem('Dark')).toHaveAccessibleDescription(BLOCKED_HINT)
+    expect(screen.getByRole('menuitemradio', { name: 'Nederlands' })).toHaveAccessibleDescription(BLOCKED_HINT)
     await user.click(themeItem('Dark'))
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+    await openMenu(user)
+    await user.click(screen.getByRole('menuitemradio', { name: 'Nederlands' }))
+    expect(screen.getByRole('button', { name: 'TU, ingelogd als Test User' })).toBeInTheDocument()
+  })
+
+  it('offers System and each language in its own words, marked with its language, with System ticked at first (LANG-2)', async () => {
+    renderWithProviders(<UserMenu />)
+    await openMenu()
+    expect(languageItems().map((item) => [item.textContent, item.querySelector('[lang]')?.getAttribute('lang')])).toEqual([
+      ['System', undefined],
+      ['English', 'en'],
+      ['Nederlands', 'nl'],
+      ['Español', 'es'],
+    ])
+    expect(ticked()).toEqual(['System'])
+  })
+
+  it('changes the language, saves it, ticks it and gives the focus back to its button', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<UserMenu />)
+    await openMenu(user)
+    await user.click(screen.getByRole('menuitemradio', { name: 'Nederlands' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(localStorage.getItem('accountable-language')).toBe('nl')
+    const button = screen.getByRole('button', { name: 'TU, ingelogd als Test User' })
+    expect(button).toHaveFocus()
+
+    await user.click(button)
+    expect(ticked('Taal')).toEqual(['Nederlands'])
+    expect(
+      within(screen.getByRole('group', { name: 'Thema' }))
+        .getAllByRole('menuitemradio')
+        .map((item) => item.textContent),
+    ).toEqual(['Licht', 'Donker', 'Systeem'])
+    expect(screen.getByRole('menuitem', { name: 'Uitloggen' })).toBeInTheDocument()
+  })
+
+  it('changes while it is open, as when the browser changes its languages', async () => {
+    renderWithProviders(<UserMenu />)
+    await openMenu()
+    chooseLanguage('es')
+    expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(ticked('Idioma')).toEqual(['Español'])
   })
 
   it('signs out', async () => {

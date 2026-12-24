@@ -1,6 +1,17 @@
 /* Every colour, size, radius and shadow in the spec ("Visual design"), as variables.
    Taken from docs/mockups/shared/tokens.css. The fonts come from Fontsource (main.tsx).
    Colours are named for their role, so that each role can take its own value in dark mode. */
+
+/* Only the no-break space, from Instrument Sans. Dutch and Spanish put one between a number and its sign, "$ 48.500" or
+   "25 %", and JetBrains Mono's own is as wide as a digit, which pulls the two apart (Decision 44). */
+@font-face {
+  font-family: 'Number Space';
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+00A0;
+}
+
 :root {
   /* Surfaces and ink */
   --page: #f0f4f5;
@@ -86,7 +97,7 @@
   /* Type */
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'Number Space', 'JetBrains Mono', ui-monospace, monospace;
   --text-title: 600 28px/34px var(--font-sans);
   --text-panel-title: 600 16px/22px var(--font-sans);
   --text-body: 400 14px/20px var(--font-sans);

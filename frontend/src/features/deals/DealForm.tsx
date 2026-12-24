@@ -7,10 +7,12 @@ import { Dialog, DialogFooter } from '../../components/Dialog'
 import { Field, Input, Select } from '../../components/Field'
 import form from '../../components/Form.module.css'
 import { useToast } from '../../components/Toasts'
-import { MESSAGES } from '../../lib/forms'
-import { CLOSED_STAGES, STAGES, stageName, usualProbability } from '../../lib/meta'
+import { formatMoney, formatPercent } from '../../lib/format'
+import { useText } from '../../lib/language'
+import { CLOSED_STAGES, STAGE_IDS, stageName, usualProbability } from '../../lib/meta'
+import { problemText } from '../../lib/problems'
 import { showServerErrors, type SaveProblem } from '../../lib/serverErrors'
-import { compareText } from '../../lib/table'
+import { useByName } from '../../lib/useByName'
 import { useOrganization, useOrganizations } from '../organizations/api'
 import { fieldError } from '../shared/fieldError'
 import { useSaveDeal } from './api'
@@ -36,8 +38,9 @@ type Props = {
 }
 
 export function DealForm({ open, onOpenChange, deal, defaults, onSaved }: Props) {
+  const t = useText()
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={deal ? `Edit ${deal.name}` : 'Add deal'}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={deal ? t('actions.editRecord', { name: deal.name }) : t('actions.addDeal')}>
       <DealFields
         deal={deal}
         defaults={defaults}
@@ -67,6 +70,7 @@ function DealFields({
   onCancel: () => void
   onSaved: (deal: Deal) => void
 }) {
+  const t = useText()
   const initial = useMemo(() => dealDefaults(deal, defaults), [deal, defaults])
   const values = useForm<DealInput, unknown, DealValues>({ resolver: zodResolver(dealSchema), defaultValues: initial })
   const { register, formState, setValue, getFieldState } = values
@@ -88,7 +92,7 @@ function DealFields({
     const payload = deal ? editedDealPayload(data, dirtyFields) : newDealPayload(data)
     try {
       const saved = Object.keys(payload).length > 0 || !deal ? await save.mutateAsync({ id: deal?.id, values: payload }) : deal
-      toast(deal ? 'Deal saved' : 'Deal added')
+      toast(deal ? t('done.dealSaved') : t('done.dealAdded'))
       onSaved(saved)
     } catch (error) {
       setProblem(showServerErrors(error, values, DEAL_FIELDS))
@@ -100,43 +104,43 @@ function DealFields({
 
   return (
     <form className={form.form} onSubmit={submit} noValidate>
-      <Field label="Name" required error={error('name')}>
+      <Field label={t('fields.name')} required error={error('name')}>
         {(control) => <Input {...control} {...register('name')} />}
       </Field>
       <OrganizationFields values={values} deal={deal} initial={initial} error={error} />
       <div className={form.row}>
-        <Field label="Stage" required error={error('stage')}>
+        <Field label={t('fields.stage')} required error={error('stage')}>
           {(control) => (
             <Select {...control} {...stageField}>
-              {STAGES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+              {STAGE_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {stageName(id)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Value" required error={error('value')}>
-          {(control) => <Input {...control} {...register('value')} inputMode="numeric" placeholder="$0" />}
+        <Field label={t('fields.value')} required error={error('value')}>
+          {(control) => <Input {...control} {...register('value')} inputMode="numeric" placeholder={formatMoney(0)} />}
         </Field>
       </div>
       <div className={form.row}>
         <ProbabilityField values={values} stage={stage} error={error} />
-        <Field label="Close date" required error={error('close_date')}>
+        <Field label={t('fields.close_date')} required error={error('close_date')}>
           {(control) => <Input {...control} {...register('close_date')} type="date" />}
         </Field>
       </div>
       {problem.general ? (
         <p role="alert" className={form.problem}>
-          {problem.general}
+          {problemText(problem.general)}
         </p>
       ) : null}
       <DialogFooter>
         <Button variant="subtle" onClick={onCancel}>
-          Cancel
+          {t('actions.cancel')}
         </Button>
         <Button type="submit" variant="primary" disabled={formState.isSubmitting}>
-          {deal ? 'Save' : 'Add deal'}
+          {deal ? t('actions.save') : t('actions.addDeal')}
         </Button>
       </DialogFooter>
     </form>
@@ -156,11 +160,12 @@ function OrganizationFields({
   initial: DealInput
   error: FieldErrorOf
 }) {
+  const t = useText()
   const { control, setValue } = values
   const [organizationId, contactId] = useWatch({ control, name: ['organization_id', 'main_contact_id'] })
 
   const organizations = useOrganizations()
-  const choices = useMemo(() => [...(organizations.data ?? [])].sort((a, b) => compareText(a.name, b.name)), [organizations.data])
+  const choices = useByName(organizations.data)
   const organization = useOrganization(organizationId ? Number(organizationId) : null)
   const people = organization.data?.id === Number(organizationId) ? organization.data.contacts : undefined
   // The chosen contact's name, kept from when they were picked or the organization changed, for
@@ -187,7 +192,7 @@ function OrganizationFields({
 
   return (
     <div className={form.row}>
-      <Field label="Organization" required error={error('organization_id')}>
+      <Field label={t('fields.organization')} required error={error('organization_id')}>
         {(field) => (
           <Controller
             control={control}
@@ -201,7 +206,7 @@ function OrganizationFields({
                   input.onChange(event)
                 }}
               >
-                <option value="">Choose an organization</option>
+                <option value="">{t('deals.chooseOrganization')}</option>
                 {deal && !choices.some((o) => o.id === deal.organization_id) ? (
                   <option value={String(deal.organization_id)}>{deal.organization_name}</option>
                 ) : null}
@@ -216,9 +221,9 @@ function OrganizationFields({
         )}
       </Field>
       <Field
-        label="Main contact"
+        label={t('fields.main_contact')}
         error={error('main_contact_id')}
-        hint={cleared && organizationName ? `${cleared} isn't at ${organizationName}, so the deal has no main contact now.` : undefined}
+        hint={cleared && organizationName ? t('deals.contactCleared', { contact: cleared, organization: organizationName }) : undefined}
       >
         {(field) => (
           <Controller
@@ -234,9 +239,9 @@ function OrganizationFields({
                   rememberName(event.target.value)
                 }}
               >
-                <option value="">{organizationId ? 'No main contact' : 'Choose an organization first'}</option>
+                <option value="">{organizationId ? t('deals.noMainContact') : t('deals.chooseOrganizationFirst')}</option>
                 {keepsMovedContact && !people?.some((p) => String(p.id) === contactId) ? (
-                  <option value={contactId}>{deal?.main_contact_name ?? 'Current main contact'}</option>
+                  <option value={contactId}>{deal?.main_contact_name ?? t('deals.currentMainContact')}</option>
                 ) : null}
                 {(people ?? []).map((person) => (
                   <option key={person.id} value={String(person.id)}>
@@ -254,23 +259,23 @@ function OrganizationFields({
 
 /** Fixed at Won and Lost; otherwise a number, or empty for the stage's usual one. */
 function ProbabilityField({ values, stage, error }: { values: DealFormValues; stage: StageId; error: FieldErrorOf }) {
+  const t = useText()
+  const usual = formatPercent(usualProbability(stage))
   if (CLOSED_STAGES.includes(stage)) {
     return (
-      <Field key="fixed" label="Probability" hint={MESSAGES.fixedProbability}>
-        {(control) => <Input {...control} value={`${usualProbability(stage)}%`} disabled readOnly />}
+      <Field key="fixed" label={t('fields.probability')} hint={problemText('fixed_probability')}>
+        {(control) => <Input {...control} value={usual} disabled readOnly />}
       </Field>
     )
   }
   return (
     <Field
       key="chosen"
-      label="Probability"
+      label={t('fields.probability')}
       error={error('probability')}
-      hint={`Leave empty for ${stageName(stage)}'s usual ${usualProbability(stage)}%.`}
+      hint={t('deals.usualHint', { stage: stageName(stage), percent: usual })}
     >
-      {(control) => (
-        <Input {...control} {...values.register('probability')} inputMode="numeric" placeholder={`${usualProbability(stage)}%`} />
-      )}
+      {(control) => <Input {...control} {...values.register('probability')} inputMode="numeric" placeholder={usual} />}
     </Field>
   )
 }

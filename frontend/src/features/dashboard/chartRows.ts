@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import type { TooltipContentProps, TooltipValueType } from 'recharts'
 import type { Month } from '../../api/types'
-import { formatMonth } from '../../lib/dates'
+import { formatMonth, formatMonthAndYear } from '../../lib/dates'
+import { useLanguage } from '../../lib/language'
 
 export type MonthRow = Month & {
   /** "Jan", on the axis */
@@ -9,8 +11,14 @@ export type MonthRow = Month & {
   full: string
 }
 
-export function monthRows(months: Month[]): MonthRow[] {
-  return months.map((m) => ({ ...m, label: formatMonth(m.month), full: `${formatMonth(m.month, 'long')} ${m.month.slice(0, 4)}` }))
+/** A chart's rows: its months with their names in the chosen language. */
+export function useMonthRows(months: Month[]): MonthRow[] {
+  const { language } = useLanguage()
+  const { rows } = useMemo(
+    () => ({ language, rows: months.map((m) => ({ ...m, label: formatMonth(m.month), full: formatMonthAndYear(m.month) })) }),
+    [months, language],
+  )
+  return rows
 }
 
 /** The row under a Recharts tooltip. */

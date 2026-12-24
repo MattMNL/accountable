@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import type { Organization } from '../../api/types'
-import { MESSAGES, optionalChoice, optionalText, requiredText, website } from '../../lib/forms'
+import { optionalChoice, optionalText, requiredText, website } from '../../lib/forms'
 import { INDUSTRIES } from '../../lib/meta'
 
 /** ORG-1: a name, a website, an industry from the list and notes. */
 export const organizationSchema = z.object({
-  name: requiredText(120, MESSAGES.name),
+  name: requiredText(120, 'enter_name'),
   website,
   industry: optionalChoice(INDUSTRIES),
   notes: optionalText(5000),

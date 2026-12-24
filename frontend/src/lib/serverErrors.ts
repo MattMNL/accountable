@@ -1,9 +1,9 @@
 import type { FieldValues, Path, UseFormSetError, UseFormSetFocus } from 'react-hook-form'
-import { ApiError, errorMessage } from '../api/client'
+import { ApiError, errorProblem } from '../api/client'
 import type { Duplicate } from '../api/types'
 
 export type SaveProblem = {
-  /** A message that isn't about one of the form's fields. */
+  /** A problem that isn't about one of the form's fields, for `problemText`. */
   general: string | null
   /** The record that already has this name or email (409). */
   duplicate: Duplicate | null
@@ -16,7 +16,7 @@ export function showServerErrors<T extends FieldValues>(
   form: { setError: UseFormSetError<T>; setFocus: UseFormSetFocus<T> },
   fields: readonly Path<T>[],
 ): SaveProblem {
-  if (!(error instanceof ApiError) || error.serverDown) return { general: errorMessage(error), duplicate: null }
+  if (!(error instanceof ApiError) || error.serverDown) return { general: errorProblem(error), duplicate: null }
   const leftOver: string[] = []
   for (const [field, message] of Object.entries(error.errors)) {
     if (fields.includes(field as Path<T>)) form.setError(field as Path<T>, { type: 'server', message })

@@ -2,6 +2,7 @@ import { Tooltip } from 'radix-ui'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
 import { formatFullMoment } from '../lib/dates'
+import { useText } from '../lib/language'
 import buttonStyles from './Button.module.css'
 import styles from './FullDateTip.module.css'
 
@@ -17,6 +18,7 @@ type Props = {
  * with Escape or a tap elsewhere (A11Y-7). The full date is always the button's description, so a
  * screen reader has it without opening anything. */
 export function FullDateTip({ value, children, className }: Props) {
+  useText()
   const [isOpen, setIsOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const fullDateId = useId()

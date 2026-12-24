@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { problemText } from '../../lib/problems'
 import { organizationSchema } from './schema'
 
 function errors(values: Record<string, string>): Record<string, string> {
   const result = organizationSchema.safeParse({ name: 'Halcyon Bank', website: '', industry: '', notes: '', ...values })
   if (result.success) return {}
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
+  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), problemText(issue.message)]))
 }
 
 describe('the organization form', () => {

@@ -1,11 +1,13 @@
 import { Table2, LineChart } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
+import { useText } from '../lib/language'
 import { Button } from './Button'
 import styles from './ChartPanel.module.css'
 
 /** "Show as table" and back (A11Y-6). */
 export function TableToggle({ asTable, onToggle, className }: { asTable: boolean; onToggle: () => void; className?: string }) {
+  const t = useText()
   return (
     <Button
       variant="quiet"
@@ -13,7 +15,7 @@ export function TableToggle({ asTable, onToggle, className }: { asTable: boolean
       onClick={onToggle}
       icon={asTable ? <LineChart size={14} aria-hidden="true" /> : <Table2 size={14} aria-hidden="true" />}
     >
-      {asTable ? 'Show as chart' : 'Show as table'}
+      {asTable ? t('charts.showAsChart') : t('charts.showAsTable')}
     </Button>
   )
 }

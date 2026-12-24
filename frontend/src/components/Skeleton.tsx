@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useText } from '../lib/language'
 import { useScreen } from '../lib/screen'
 import styles from './Skeleton.module.css'
 
@@ -13,11 +14,12 @@ export function useDelay(ms = 300): boolean {
 }
 
 /** Grey shapes the size of the content, shown only if loading takes more than 300 ms. */
-export function Loading({ label = 'Loading', children }: { label?: string; children: ReactNode }) {
+export function Loading({ label, children }: { label?: string; children: ReactNode }) {
+  const t = useText()
   const show = useDelay(300)
   if (!show) return null
   return (
-    <div role="status" aria-label={label}>
+    <div role="status" aria-label={label ?? t('loading.anything')}>
       {children}
     </div>
   )
@@ -35,7 +37,7 @@ export function SkeletonBlock({
   return <span className={styles.block} style={{ width, height, borderRadius: radius }} />
 }
 
-export function SkeletonLines({ lines = 3, label = 'Loading' }: { lines?: number; label?: string }) {
+export function SkeletonLines({ lines = 3, label }: { lines?: number; label?: string }) {
   return (
     <Loading label={label}>
       <span className={styles.lines}>
@@ -48,7 +50,7 @@ export function SkeletonLines({ lines = 3, label = 'Loading' }: { lines?: number
 }
 
 /** A table's rows while they load, or its cards on a phone and a tablet (TBL-7). */
-export function SkeletonRows({ rows = 8, columns = 5, label = 'Loading' }: { rows?: number; columns?: number; label?: string }) {
+export function SkeletonRows({ rows = 8, columns = 5, label }: { rows?: number; columns?: number; label?: string }) {
   const isTable = useScreen() === 'desktop'
   if (!isTable) {
     return (

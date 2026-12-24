@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import Connection, func, insert, select, update
 
-from accountable import clock, meta, users
+from accountable import clock, errors, meta, users
 from accountable.changes import differing
 from accountable.db import contacts, deals, organizations
 from accountable.errors import Duplicate, NotFound
@@ -48,7 +48,7 @@ def list_organizations(conn: Connection) -> list[dict[str, Any]]:
 def get_organization(conn: Connection, organization_id: int) -> dict[str, Any]:
     row = conn.execute(_query().where(organizations.c.id == organization_id)).first()
     if row is None:
-        raise NotFound("Organization")
+        raise NotFound(errors.ORGANIZATION_NOT_FOUND)
     return dict(row._mapping)
 
 
@@ -64,7 +64,7 @@ def _check_unique_name(conn: Connection, name: str, organization_id: int | None 
     if existing is not None:
         raise Duplicate(
             field="name",
-            message=f"Another organization already has this name: {existing.name}.",
+            problem=errors.name_in_use(existing.name),
             kind="organization",
             record_id=existing.id,
             name=existing.name,

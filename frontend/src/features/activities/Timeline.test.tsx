@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RecordKind, TimelineEntry } from '../../api/types'
 import { addDaysISO, todayISO } from '../../lib/dates'
 import { serveApi } from '../../test/fetch'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
 import { Timeline } from './Timeline'
 
@@ -379,5 +380,47 @@ describe('deleting an activity', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(sentWith(sent, 'DELETE')).toHaveLength(0)
     expect(screen.getByText('Called Grace about the renewal')).toBeInTheDocument()
+  })
+})
+
+describe('the timeline in another language', () => {
+  it('changes language with a half-written activity still there (LANG-2)', async () => {
+    serveTimeline([])
+    showTimeline()
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/^Description/), 'Called about the')
+    chooseLanguage('nl')
+    expect(screen.getByLabelText(/^Beschrijving/)).toHaveValue('Called about the')
+    expect(screen.getByRole('button', { name: 'Activiteit vastleggen' })).toBeInTheDocument()
+    expect(screen.getByText('Nog niets vastgelegd.')).toBeInTheDocument()
+  })
+
+  it('says what each entry is, its changes and the record it is about, whatever that is called', async () => {
+    const acme = { kind: 'deal', id: 7, name: 'A <b> & Co' } as const
+    serveTimeline([
+      entry({ id: 1, record: acme, follow_up_on: '2027-01-05' }),
+      entry({
+        id: 2,
+        key: 'stage-2',
+        kind: 'stage_changed',
+        type: null,
+        from_value: 'proposal',
+        to_value: 'won',
+        editable: false,
+        record: acme,
+      }),
+      entry({ id: 3, key: 'status-3', kind: 'status_changed', type: null, from_value: 'lead', to_value: 'customer', editable: false }),
+    ])
+    showTimeline()
+    await screen.findByText('Called Grace about the renewal')
+    chooseLanguage('nl')
+    const [call, stage, status] = within(screen.getByRole('list', { name: 'Items op de tijdlijn' })).getAllByRole('listitem')
+    expect(call).toHaveTextContent('Gesprek')
+    expect(call).toHaveTextContent('bij deal A <b> & Co')
+    expect(within(call!).getByRole('link', { name: 'A <b> & Co' })).toHaveAttribute('href', '/deals/7')
+    expect(call).toHaveTextContent('Vervolgactie op 5 jan 2027')
+    expect(stage).toHaveTextContent('Verplaatst van Offerte naar Gewonnen')
+    expect(status).toHaveTextContent('Status gewijzigd van Lead naar Klant')
+    expect(screen.getByRole('button', { name: 'Dit gesprek bewerken' })).toBeInTheDocument()
   })
 })

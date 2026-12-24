@@ -16,6 +16,26 @@ const KEY_PRESS =
 const LOOP = ':matches(ForStatement, ForOfStatement, WhileStatement, DoWhileStatement)'
 const WAIT_FOR_THE_KEY = 'Wait for what a key did, such as with expect(…).toBeFocused(), before pressing the next.'
 
+// Every text is in the catalogues in frontend/src/locales/, so that none is left in English only (Decision 42).
+// A string reads as words when it starts with a capital and a small letter, or has a space between words. A
+// single word in small letters gets through, because it looks the same as an ID.
+const WORDS = '/^[A-Z][a-z]|[A-Za-z,.] [A-Za-z]/'
+// What reads as words and isn't text to translate, by name: the app's name, the name of someone without one (detail
+// 26), the names of keys, HTTP headers and our own error, and errors meant for developers.
+const NAMES =
+  '/^(Accountable|Someone|ApiError|Content-Type|Bearer |Escape|Enter|Home|End|Arrow(Up|Down|Left|Right)|Meta.K|Control.K|Ctrl K|Ctrl)$/'
+const FOR_DEVELOPERS = 'NewExpression[callee.name="Error"] *'
+const USE_THE_CATALOGUES = 'Put this text in the catalogues in frontend/src/locales/, and find it with useText or t (Decision 42).'
+const NO_TEXT_IN_CODE = [
+  'error',
+  { selector: `JSXText[value=/[A-Za-z]/]:not([value=/^\\s*Accountable\\s*$/])`, message: USE_THE_CATALOGUES },
+  {
+    selector: `Literal[value=${WORDS}]:not([value=${NAMES}]):not(ImportDeclaration > *):not(TSLiteralType > *):not(${FOR_DEVELOPERS})`,
+    message: USE_THE_CATALOGUES,
+  },
+  { selector: `TemplateElement[value.raw=${WORDS}]:not([value.raw=${NAMES}]):not(${FOR_DEVELOPERS})`, message: USE_THE_CATALOGUES },
+]
+
 export default defineConfig(
   globalIgnores(['**/dist/', '**/coverage/', 'test-results/', 'playwright-report/', 'docs/', 'course/', 'community_contributions/']),
   js.configs.recommended,
@@ -45,6 +65,11 @@ export default defineConfig(
         { selector: `${LOOP} > BlockStatement > ${KEY_PRESS}:first-child:last-child`, message: WAIT_FOR_THE_KEY },
       ],
     },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'frontend/src/test/**', 'frontend/src/locales/**'],
+    rules: { 'no-restricted-syntax': NO_TEXT_IN_CODE },
   },
   // No function above a cyclomatic complexity of 15 (docs/STANDARDS.md).
   { rules: { complexity: ['error', 15] } },

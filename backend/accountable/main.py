@@ -5,6 +5,7 @@ import logging
 import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,7 +14,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from accountable import auth, db, local_auth, migrations, settings, static
-from accountable.errors import Duplicate, FieldErrors, NotFound
+from accountable.errors import SIGN_IN_UNAVAILABLE, SIGNED_OUT, Duplicate, FieldErrors, NotFound, Problem
 from accountable.routes import activities as activity_routes
 from accountable.routes import config as config_routes
 from accountable.routes import contacts as contact_routes
@@ -62,9 +63,22 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     db.reset_engine()
 
 
+def whole_request(problem: Problem) -> dict[str, Any]:
+    """A problem with the whole request: its English words, and its code for the page (Decision 43)."""
+    return {"detail": problem.message, "code": problem.for_page()}
+
+
+def by_field(problems: dict[str, Problem]) -> dict[str, Any]:
+    """Problems with a form's fields, the same way."""
+    return {
+        "errors": {field: problem.message for field, problem in problems.items()},
+        "codes": {field: problem.for_page() for field, problem in problems.items()},
+    }
+
+
 async def not_found(_request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, NotFound)
-    return JSONResponse(status_code=404, content={"detail": f"{exc.kind} not found."})
+    return JSONResponse(status_code=404, content=whole_request(exc.problem))
 
 
 async def duplicate(_request: Request, exc: Exception) -> JSONResponse:
@@ -73,34 +87,29 @@ async def duplicate(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(
         status_code=409,
         content={
-            "errors": {exc.field: exc.message},
-            "duplicate": {**existing, "field": exc.field, "message": exc.message},
+            **by_field({exc.field: exc.problem}),
+            "duplicate": {**existing, "field": exc.field, "message": exc.problem.message},
         },
     )
 
 
 async def field_errors(_request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, FieldErrors)
-    return JSONResponse(status_code=422, content={"errors": exc.errors})
+    return JSONResponse(status_code=422, content=by_field(exc.problems))
 
 
 async def request_invalid(_request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
-    return JSONResponse(status_code=422, content={"errors": validation_errors(exc.errors())})
+    return JSONResponse(status_code=422, content=by_field(validation_errors(exc.errors())))
 
 
 async def unauthorized(_request: Request, _exc: Exception) -> JSONResponse:
     """AUTH-1: a request without a valid token gets nothing but this."""
-    return JSONResponse(
-        status_code=401, content={"detail": "Sign in to continue."}, headers={"WWW-Authenticate": "Bearer"}
-    )
+    return JSONResponse(status_code=401, content=whole_request(SIGNED_OUT), headers={"WWW-Authenticate": "Bearer"})
 
 
 async def sign_in_unavailable(_request: Request, _exc: Exception) -> JSONResponse:
-    return JSONResponse(
-        status_code=503,
-        content={"detail": "Accountable can't reach Supabase to check who you are. Try again in a minute."},
-    )
+    return JSONResponse(status_code=503, content=whole_request(SIGN_IN_UNAVAILABLE))
 
 
 # The names this computer reaches the app by. A request for any other name is refused, so a web

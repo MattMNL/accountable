@@ -108,8 +108,12 @@
 }
 
 /* The tablet's rail: the sidebar's links, each with its name under its icon, and no wordmark
-   (NAV-1). The search needs no hint about keys, on a tablet or a phone. */
+   (NAV-1), and as wide as the longest of them needs, such as "Organizaciones". The search needs no hint about
+   keys, on a tablet or a phone. */
 @media (width < 1280px) {
+  .app {
+    grid-template-columns: minmax(var(--sidebar-width), max-content) minmax(0, 1fr);
+  }
   .sidebar {
     padding: var(--space-4) var(--space-1);
   }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Month } from '../../api/types'
 import { giveElementsHeight } from '../../test/layout'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
 import { PHONE_SIZE, setWindowSize } from '../../test/screen'
 import { RevenueChart } from './RevenueChart'
@@ -86,5 +87,15 @@ describe('RevenueChart', () => {
     renderWithProviders(<RevenueChart months={year(Array.from({ length: 12 }, () => [0, 0]))} />)
     expect(within(chart()).getByText('$0', { selector: 'p' })).toBeInTheDocument()
     expect(within(chart()).getByText('Nothing won in the last 12 months.', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('changes language with its months, its axis and its latest value', () => {
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    expect(screen.getByText('$100K', { selector: 'tspan' })).toBeInTheDocument()
+    chooseLanguage('nl')
+    const drawn = [...document.querySelectorAll('svg text')].map((label) => label.textContent?.replaceAll('\u00a0', ' '))
+    expect(drawn).toEqual(expect.arrayContaining(['mrt', 'mei', 'okt', '$ 100K', '$ 91.000']))
+    expect(drawn).not.toContain('$100K')
+    expect(drawn).not.toContain('Mar')
   })
 })

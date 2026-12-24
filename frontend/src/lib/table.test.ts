@@ -1,11 +1,12 @@
-// @vitest-environment node
 import { constructTable, tableFeatures } from '@tanstack/table-core'
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
 import { describe, expect, it } from 'vitest'
 import type { Contact } from '../api/types'
+import { chooseLanguage } from '../test/language'
 import { makeContact, makeDeal } from '../test/records'
-import { noun } from './format'
+import { t } from './language'
 import {
+  compareText,
   features,
   matchesStage,
   matchesStatus,
@@ -25,11 +26,11 @@ import {
 type Person = { name: string; email: string | null; title: string | null; value: number | null; closes: string | null }
 
 const COLUMNS: ColumnSpec<Person>[] = [
-  { id: 'name', header: 'Name', kind: 'text', value: (r) => r.name },
-  { id: 'email', header: 'Email', kind: 'text', value: (r) => r.email },
-  { id: 'title', header: 'Job title', kind: 'text', value: (r) => r.title },
-  { id: 'value', header: 'Value', kind: 'number', value: (r) => r.value },
-  { id: 'closes', header: 'Close date', kind: 'date', value: (r) => r.closes },
+  { id: 'name', header: 'name', kind: 'text', value: (r) => r.name },
+  { id: 'email', header: 'email', kind: 'text', value: (r) => r.email },
+  { id: 'title', header: 'job_title', kind: 'text', value: (r) => r.title },
+  { id: 'value', header: 'value', kind: 'number', value: (r) => r.value },
+  { id: 'closes', header: 'close_date', kind: 'date', value: (r) => r.closes },
 ]
 
 const PEOPLE: Person[] = [
@@ -132,6 +133,15 @@ describe('sorting a table', () => {
   })
 })
 
+describe("the language's alphabet (LANG-3)", () => {
+  it('sorts ñ after n in Spanish, and with it elsewhere', () => {
+    const names = ['Nuria', 'Ñandu', 'Navarro']
+    expect(names.toSorted(compareText)).toEqual(['Ñandu', 'Navarro', 'Nuria'])
+    chooseLanguage('es')
+    expect(names.toSorted(compareText)).toEqual(['Navarro', 'Nuria', 'Ñandu'])
+  })
+})
+
 describe('sorting by an order of its own', () => {
   it('sorts a stage column in stage order while searching its name', () => {
     const order = ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']
@@ -142,7 +152,7 @@ describe('sorting by an order of its own', () => {
       { name: 'c', stage: 'proposal' },
     ]
     const columns: ColumnSpec<Row>[] = [
-      { id: 'stage', header: 'Stage', kind: 'text', value: (r) => r.stage, sortBy: (r) => order.indexOf(r.stage) },
+      { id: 'stage', header: 'stage', kind: 'text', value: (r) => r.stage, sortBy: (r) => order.indexOf(r.stage) },
     ]
     const headless = tableFeatures({ ...features, coreReactivityFeature: storeReactivityBindings() })
     const run = (desc: boolean, search = '') =>
@@ -169,7 +179,7 @@ describe('the filter buttons', () => {
   ]
 
   it('counts contacts by status', () => {
-    expect(statusFilterOptions(contacts)).toEqual([
+    expect(statusFilterOptions(contacts, t)).toEqual([
       { id: 'all', label: 'All', count: 3 },
       { id: 'lead', label: 'Lead', count: 2 },
       { id: 'qualified', label: 'Qualified', count: 0 },
@@ -187,9 +197,9 @@ describe('the filter buttons', () => {
       makeDeal({ id: 4, stage: 'won' }),
       makeDeal({ id: 5, stage: 'lost' }),
     ]
-    const counts = Object.fromEntries(stageFilterOptions(deals).map((o) => [o.id, o.count]))
+    const counts = Object.fromEntries(stageFilterOptions(deals, t).map((o) => [o.id, o.count]))
     expect(counts).toEqual({ all: 5, open: 3, new: 1, qualified: 0, proposal: 2, negotiation: 0, won: 1, lost: 1 })
-    expect(stageFilterOptions(deals).map((o) => o.label)).toEqual([
+    expect(stageFilterOptions(deals, t).map((o) => o.label)).toEqual([
       'All',
       'Open',
       'New',
@@ -206,9 +216,9 @@ describe('the filter buttons', () => {
 
 describe('the row count and the address', () => {
   it('says how many rows show out of how many', () => {
-    expect(showingLine(12, 3000, noun('contact'))).toBe('Showing 12 of 3,000 contacts')
-    expect(showingLine(1, 1, noun('deal'))).toBe('Showing 1 of 1 deal')
-    expect(showingLine(0, 25, noun('organization'))).toBe('Showing 0 of 25 organizations')
+    expect(showingLine(12, 3000, 'contact')).toBe('Showing 12 of 3,000 contacts')
+    expect(showingLine(1, 1, 'deal')).toBe('Showing 1 of 1 deal')
+    expect(showingLine(0, 25, 'organization')).toBe('Showing 0 of 25 organizations')
   })
 
   it('reads and writes the sort', () => {

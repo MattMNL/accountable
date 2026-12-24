@@ -1,6 +1,7 @@
 import { ArrowRight, Calendar, Check, FileText, Mail, Pencil, Phone, Trash2, UserCheck, type LucideIcon } from 'lucide-react'
 import { Checkbox } from 'radix-ui'
 import { useId } from 'react'
+import { Trans } from 'react-i18next'
 import { Link } from 'react-router'
 import type { ActivityType, StageId, StatusId, TimelineEntry as Entry } from '../../api/types'
 import { IconButton } from '../../components/Button'
@@ -9,6 +10,7 @@ import { OverduePill, TodayPill, UpcomingPill } from '../../components/Pill'
 import { StageLabel } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
 import { todayISO } from '../../lib/dates'
+import { t, useText } from '../../lib/language'
 import { activityTypeName, statusName } from '../../lib/meta'
 import { recordPath } from '../../lib/paths'
 import styles from './Activity.module.css'
@@ -31,29 +33,31 @@ export function EntryIcon({ entry }: { entry: Pick<Entry, 'kind' | 'type'> }) {
 
 /** What an entry says: the description, or "Moved from Proposal to Negotiation". */
 export function EntryText({ entry }: { entry: Entry }) {
+  const t = useText()
   if (entry.kind === 'stage_changed') {
     return (
-      <>
-        Moved from <StageLabel stage={entry.from_value as StageId} /> to <StageLabel stage={entry.to_value as StageId} />
-      </>
+      <Trans
+        i18nKey="timeline.moved"
+        components={{ from: <StageLabel stage={entry.from_value as StageId} />, to: <StageLabel stage={entry.to_value as StageId} /> }}
+      />
     )
   }
   if (entry.kind === 'status_changed') {
     const to = statusName(entry.to_value as StatusId)
-    return entry.from_value ? (
+    return (
       <>
-        Status changed from {statusName(entry.from_value as StatusId)} to {to}
+        {entry.from_value
+          ? t('timeline.statusChanged', { from: statusName(entry.from_value as StatusId), to })
+          : t('timeline.statusSet', { to })}
       </>
-    ) : (
-      <>Status changed to {to}</>
     )
   }
   return <>{entry.description}</>
 }
 
 function entryKindName(entry: Entry): string {
-  if (entry.kind === 'stage_changed') return 'Stage change'
-  if (entry.kind === 'status_changed') return 'Status change'
+  if (entry.kind === 'stage_changed') return t('timeline.stageChange')
+  if (entry.kind === 'status_changed') return t('timeline.statusChange')
   return activityTypeName(entry.type ?? 'note')
 }
 
@@ -67,7 +71,8 @@ type Props = {
 }
 
 export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: Props) {
-  const name = entryKindName(entry)
+  const t = useText()
+  const type = entry.type ?? 'note'
   return (
     <li className={styles.entry} data-entry={entry.key}>
       <span className={styles.icon} aria-hidden="true">
@@ -78,13 +83,16 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
           <EntryText entry={entry} />
         </p>
         <p className={styles.meta}>
-          <span>{name}</span>
+          <span>{entryKindName(entry)}</span>
           <MomentText value={entry.occurred_at} />
-          <span>by {entry.by_name}</span>
+          <span>{t('timeline.by', { name: entry.by_name })}</span>
           {entry.is_upcoming ? <UpcomingPill /> : null}
           {showRecord ? (
             <span>
-              on {entry.record.kind} <Link to={recordPath(entry.record)}>{entry.record.name}</Link>
+              <Trans
+                i18nKey={`timeline.on.${entry.record.kind}`}
+                components={{ record: <Link to={recordPath(entry.record)}>{entry.record.name}</Link> }}
+              />
             </span>
           ) : null}
         </p>
@@ -93,14 +101,14 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
       {entry.editable ? (
         <div className={styles.actions}>
           <IconButton
-            label={`Edit this ${name.toLowerCase()}`}
-            tooltip="Edit"
+            label={t(`timeline.editThis.${type}`)}
+            tooltip={t('actions.edit')}
             icon={<Pencil size={16} aria-hidden="true" />}
             onClick={() => onEdit(entry)}
           />
           <IconButton
-            label={`Delete this ${name.toLowerCase()}`}
-            tooltip="Delete"
+            label={t(`timeline.deleteThis.${type}`)}
+            tooltip={t('actions.delete')}
             tone="danger"
             icon={<Trash2 size={16} aria-hidden="true" />}
             onClick={() => onDelete(entry)}
@@ -112,6 +120,7 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
 }
 
 function FollowUp({ entry, onDone }: { entry: Entry; onDone: Props['onDone'] }) {
+  const t = useText()
   const id = useId()
   const due = entry.follow_up_on ?? ''
   const today = !entry.done && due === todayISO()
@@ -123,9 +132,9 @@ function FollowUp({ entry, onDone }: { entry: Entry; onDone: Props['onDone'] }) 
         </Checkbox.Indicator>
       </Checkbox.Root>
       <div className={styles.followUpText}>
-        <label htmlFor={id}>Done</label>
+        <label htmlFor={id}>{t('timeline.done')}</label>
         <span className={styles.due}>
-          Follow up <DateText value={due} isInSentence />
+          <Trans i18nKey="timeline.followUp" components={{ date: <DateText value={due} isInSentence /> }} />
         </span>
         {entry.is_overdue ? <OverduePill /> : today ? <TodayPill /> : null}
       </div>

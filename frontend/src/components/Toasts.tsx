@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { Toast } from 'radix-ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
+import { useText } from '../lib/language'
 import { useClearOfFocus } from '../lib/useClearOfFocus'
 import styles from './Toasts.module.css'
 
@@ -30,6 +31,7 @@ function withMessage(current: Item[], added: Item): Item[] {
  * which screen readers also hear. A saved message goes by itself; an error stays until it's
  * closed, so nobody has to read it in time. */
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const t = useText()
   const [items, setItems] = useState<Item[]>([])
   const show = useCallback<Show>((message, tone = 'success') => {
     setItems((current) => withMessage(current, { id: nextId++, message, tone }))
@@ -53,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext value={value}>
-      <Toast.Provider swipeDirection="right" duration={5000} label="Messages">
+      <Toast.Provider swipeDirection="right" duration={5000} label={t('messages.title')}>
         {children}
         {items.map((item) => (
           <Toast.Root
@@ -74,12 +76,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <CircleCheck size={18} aria-hidden="true" className={styles.mark} />
             )}
             <Toast.Title className={styles.title}>{item.message}</Toast.Title>
-            <Toast.Close className={styles.close} aria-label="Dismiss">
+            <Toast.Close className={styles.close} aria-label={t('messages.dismiss')}>
               <X size={16} aria-hidden="true" />
             </Toast.Close>
           </Toast.Root>
         ))}
-        <Toast.Viewport ref={viewportRef} className={styles.viewport} data-side={side} />
+        <Toast.Viewport ref={viewportRef} label={t('messages.region')} className={styles.viewport} data-side={side} />
       </Toast.Provider>
     </ToastContext>
   )

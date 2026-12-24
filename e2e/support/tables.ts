@@ -1,7 +1,7 @@
 // Helpers for the three table pages: read a column as shown, and check its order.
 
 import { expect, type Locator, type Page } from '@playwright/test'
-import { STAGES, STATUSES } from '../../frontend/src/lib/meta'
+import { STAGES, stageName, STATUSES, statusName } from '../../frontend/src/lib/meta'
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
@@ -32,6 +32,16 @@ function asDate(text: string): number {
   return new Date(withYear).getTime()
 }
 
+const STAGE_NAMES = STAGES.map(({ id }) => stageName(id))
+const STATUS_NAMES = STATUSES.map((id) => statusName(id))
+
+/** Where a name comes in its fixed order. A name that isn't in it would make every order look right. */
+function placeOf(name: string, names: string[]): number {
+  const place = names.indexOf(name)
+  if (place < 0) throw new Error(`"${name}" isn't one of ${names.join(', ')}`)
+  return place
+}
+
 function compare(kind: ColumnKind, a: string, b: string): number {
   switch (kind) {
     case 'number':
@@ -39,9 +49,9 @@ function compare(kind: ColumnKind, a: string, b: string): number {
     case 'date':
       return asDate(a) - asDate(b)
     case 'stage':
-      return STAGES.findIndex((s) => s.name === a) - STAGES.findIndex((s) => s.name === b)
+      return placeOf(a, STAGE_NAMES) - placeOf(b, STAGE_NAMES)
     case 'status':
-      return STATUSES.findIndex((s) => s.name === a) - STATUSES.findIndex((s) => s.name === b)
+      return placeOf(a, STATUS_NAMES) - placeOf(b, STATUS_NAMES)
     default:
       return collator.compare(a, b)
   }

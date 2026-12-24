@@ -119,25 +119,44 @@ export function MenuSeparator() {
   return <DropdownMenu.Separator className={styles.separator} />
 }
 
-type RadioGroupProps = { label: string; value: string; onValueChange: (value: string) => void; children: ReactNode }
+type RadioGroupProps = {
+  label: string
+  /** Shown before the label. */
+  icon?: ReactNode
+  value: string
+  onValueChange: (value: string) => void
+  children: ReactNode
+}
 
 /** A labelled set of choices, one of them ticked, such as the theme in the user menu (NAV-4). */
-export function MenuRadioGroup({ label, value, onValueChange, children }: RadioGroupProps) {
+export function MenuRadioGroup({ label, icon, value, onValueChange, children }: RadioGroupProps) {
   return (
     <DropdownMenu.RadioGroup aria-label={label} value={value} onValueChange={onValueChange}>
-      <DropdownMenu.Label className={styles.label}>{label}</DropdownMenu.Label>
+      <DropdownMenu.Label className={styles.label}>
+        {icon}
+        {label}
+      </DropdownMenu.Label>
       {children}
     </DropdownMenu.RadioGroup>
   )
 }
 
-type RadioItemProps = { value: string; icon?: ReactNode; describedBy?: string; children: ReactNode }
+type RadioItemProps = {
+  value: string
+  icon?: ReactNode
+  describedBy?: string
+  /** The language the item's name is in, when it isn't the page's. */
+  lang?: string
+  children: ReactNode
+}
 
-export function MenuRadioItem({ value, icon, describedBy, children }: RadioItemProps) {
+export function MenuRadioItem({ value, icon, describedBy, lang, children }: RadioItemProps) {
   return (
     <DropdownMenu.RadioItem className={styles.item} value={value} aria-describedby={describedBy}>
       {icon}
-      <span className={styles.itemText}>{children}</span>
+      <span className={styles.itemText} lang={lang}>
+        {children}
+      </span>
       <DropdownMenu.ItemIndicator className={styles.indicator}>
         <Check size={16} aria-hidden="true" />
       </DropdownMenu.ItemIndicator>

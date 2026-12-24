@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Dashboard, FollowUp } from '../../api/types'
 import { serveApi } from '../../test/fetch'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
 import { useFollowUps } from './api'
 import { FollowUps } from './FollowUps'
@@ -124,5 +125,14 @@ describe('FollowUps', () => {
   it('says when there is nothing to follow up', () => {
     renderWithProviders(<Harness data={dashboard([])} />)
     expect(screen.getByText('Nothing to follow up in the next 7 days.')).toBeInTheDocument()
+  })
+
+  it('agrees with the number that is overdue in Spanish', () => {
+    renderWithProviders(<Harness data={dashboard(ITEMS)} />)
+    chooseLanguage('es')
+    expect(screen.getByText('1 vencido · 2 en los próximos 7 días, los más próximos primero')).toBeInTheDocument()
+    const first = within(within(screen.getByRole('region', { name: 'Seguimientos' })).getAllByRole('listitem')[0]!)
+    expect(first.getByText('Para el 11 dic')).toBeInTheDocument()
+    expect(first.getByRole('button', { name: 'Marcar como hecho' })).toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { problemText } from '../lib/problems'
+import { chooseLanguage } from '../test/language'
 import { api, ApiError, connectAuth, errorMessage, serverStatus } from './client'
 
 function reply(status: number, body: unknown, type = 'application/json'): Response {
@@ -85,6 +86,40 @@ describe('the API client', () => {
     const error = (await api.post('/api/organizations', {}).catch((e: unknown) => e)) as ApiError
     expect(error.duplicate).toEqual(duplicate)
     expect(error.serverDown).toBe(false)
+  })
+
+  it("keeps the server's code and its values, to put into words in any language (Decision 43)", async () => {
+    const words = 'Another contact already uses this email: Harbor & Finch.'
+    serve(
+      reply(409, {
+        errors: { email: words },
+        codes: { email: { code: 'email_in_use', name: 'Harbor & Finch' } },
+        duplicate: { kind: 'contact', id: 4, name: 'Harbor & Finch', field: 'email', message: words },
+      }),
+      reply(422, { errors: { name: 'Use 5,000 characters or fewer.' }, codes: { name: { code: 'too_long', limit: 5000 } } }),
+      reply(404, { detail: 'Deal not found.', code: { code: 'deal_not_found' } }),
+      reply(418, 'Teapot', 'text/plain'),
+      reply(422, { errors: { name: 'Choose a colour.' }, codes: { name: { code: 'choose_colour' } } }),
+    )
+    const failed = async () => (await api.get('/api/deals').catch((e: unknown) => e)) as ApiError
+    const [inUse, tooLong, missing, unread, unknown] = [await failed(), await failed(), await failed(), await failed(), await failed()]
+
+    expect(errorMessage(inUse)).toBe(words)
+    expect(problemText(inUse.duplicate!.message)).toBe(words)
+    expect([tooLong, missing, unread, unknown].map(errorMessage)).toEqual([
+      'Use 5,000 characters or fewer.',
+      'Deal not found.',
+      'The server replied 418.',
+      'Choose a colour.',
+    ])
+    chooseLanguage('nl')
+    expect(problemText(inUse.errors.email!)).toBe('Een ander contact gebruikt dit e-mailadres al: Harbor & Finch.')
+    expect([tooLong, missing, unread, unknown].map(errorMessage)).toEqual([
+      'Gebruik maximaal 5.000 tekens.',
+      'Deal niet gevonden.',
+      'De server antwoordde 418.',
+      'Choose a colour.',
+    ])
   })
 
   it('reads a 404', async () => {

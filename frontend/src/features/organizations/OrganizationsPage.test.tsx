@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Organization } from '../../api/types'
 import { serveApi } from '../../test/fetch'
+import { chooseLanguage } from '../../test/language'
 import { giveElementsHeight } from '../../test/layout'
 import { makeOrganization } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
@@ -129,5 +130,18 @@ describe('OrganizationsPage', () => {
     expect(within(screen.getByRole('row', { name: /Halcyon Bank/ })).getByText('Dana Ortiz')).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'dana ortiz')
     expect(names()).toEqual(['Halcyon Bank'])
+  })
+
+  it('names the industries in the chosen language and finds them by those names', async () => {
+    serveOrganizations()
+    renderWithProviders(<OrganizationsPage />, { route: '/organizations' })
+    const table = await screen.findByRole('table', { name: 'Organizations' })
+    expect(table).toHaveTextContent('Financial services')
+    chooseLanguage('nl')
+    const dutch = screen.getByRole('table', { name: 'Organisaties' })
+    expect(dutch).toHaveTextContent('Financiële dienstverlening')
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Zoek organisaties' }), 'dienstverlening')
+    expect(await screen.findByText('1 van 2 organisaties')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Halcyon Bank' })).toBeInTheDocument()
   })
 })

@@ -1,25 +1,16 @@
-import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import type { RecordKind } from '../api/types'
+import { useText } from '../lib/language'
+import { BackToList } from './BackToList'
 import { EmptyState } from './EmptyState'
 import { PageHeader } from './PageHeader'
-import layout from './Layout.module.css'
-
-type Props = { kind: string; listTitle: string; listPath: string }
 
 /** A record page whose record doesn't exist, such as one that was deleted. */
-export function RecordNotFound({ kind, listTitle, listPath }: Props) {
+export function RecordNotFound({ kind }: { kind: RecordKind }) {
+  const t = useText()
   return (
     <>
-      <PageHeader
-        title={`No such ${kind}`}
-        back={
-          <Link to={listPath} className={layout.back}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to {listTitle}
-          </Link>
-        }
-      />
-      <EmptyState message={`This ${kind} doesn't exist. It may have been deleted.`} />
+      <PageHeader title={t(`notFound.${kind}.title`)} back={<BackToList kind={kind} />} />
+      <EmptyState message={t(`notFound.${kind}.text`)} />
     </>
   )
 }

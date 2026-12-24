@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 
-from accountable import settings
+from accountable import errors, settings
 from accountable.errors import NotFound
 
 ISSUER = "accountable-local"
@@ -150,7 +150,7 @@ def auth_error(status: int, code: str, message: str) -> JSONResponse:
 def require_local_mode() -> None:
     """These endpoints exist only in local mode. In Supabase mode the browser signs in with Supabase."""
     if not settings.get().is_local:
-        raise NotFound("Page")
+        raise NotFound(errors.PAGE_NOT_FOUND)
 
 
 router = APIRouter(prefix="/auth/v1", tags=["local sign-in"], dependencies=[Depends(require_local_mode)])

@@ -3,6 +3,7 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { memo, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import { useNavigationType } from 'react-router'
 import { cx } from '../../lib/cx'
+import { useText } from '../../lib/language'
 import { cellContent, hasValue, type ColumnSpec } from '../../lib/table'
 import { useRouteLinks } from '../../lib/useRouteLinks'
 import buttonStyles from '../Button.module.css'
@@ -119,9 +120,10 @@ type CardProps<TRow extends RowData> = {
 }
 
 /** One card: the name as a heading and a link, each column that has a value under its own label,
- * and Edit and Delete in words. It draws again only when its record or its place changes. */
+ * and Edit and Delete in words. It draws again only when its record, its place or the language changes. */
 const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardProps<TRow>) {
   const { ref, line, place, count, record, name, columns, onEdit, onDelete } = props
+  const t = useText()
   const [heading, ...fields] = columns
   return (
     <li ref={ref} data-index={line} aria-posinset={place} aria-setsize={count} className={styles.card}>
@@ -131,7 +133,7 @@ const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardPro
           .filter((field) => hasValue(field, record))
           .map((field) => (
             <div key={field.id}>
-              <dt>{field.header}</dt>
+              <dt>{t(`fields.${field.header}`)}</dt>
               <dd className={cx(field.kind === 'number' && styles.number)}>{cellContent(field, record)}</dd>
             </div>
           ))}
@@ -140,21 +142,21 @@ const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardPro
         {onEdit ? (
           <button
             type="button"
-            aria-label={`Edit ${name}`}
+            aria-label={t('actions.editRecord', { name })}
             className={cx(buttonStyles.button, buttonStyles.subtle)}
             onClick={() => onEdit(record)}
           >
-            Edit
+            {t('actions.edit')}
           </button>
         ) : null}
         {onDelete ? (
           <button
             type="button"
-            aria-label={`Delete ${name}`}
+            aria-label={t('actions.deleteRecord', { name })}
             className={cx(buttonStyles.button, buttonStyles.subtle, styles.delete)}
             onClick={() => onDelete(record)}
           >
-            Delete
+            {t('actions.delete')}
           </button>
         ) : null}
       </div>

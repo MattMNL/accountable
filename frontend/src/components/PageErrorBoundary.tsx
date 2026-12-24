@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { useText } from '../lib/language'
 import { Button } from './Button'
 import { EmptyState } from './EmptyState'
 import { PageHeader } from './PageHeader'
@@ -30,16 +31,21 @@ export class PageErrorBoundary extends Component<Props, State> {
 
   override render() {
     if (!this.state.failed) return this.props.children
-    return (
-      <>
-        <PageHeader title="This page couldn't be shown" />
-        <EmptyState message="Something went wrong while showing it. Try again, or go to another page.">
-          <Button variant="primary" onClick={this.handleTryAgain}>
-            Try again
-          </Button>
-          <Link to="/">Go to the dashboard</Link>
-        </EmptyState>
-      </>
-    )
+    return <PageFailed onTryAgain={this.handleTryAgain} />
   }
+}
+
+function PageFailed({ onTryAgain }: { onTryAgain: () => void }) {
+  const t = useText()
+  return (
+    <>
+      <PageHeader title={t('pageError.title')} />
+      <EmptyState message={t('pageError.text')}>
+        <Button variant="primary" onClick={onTryAgain}>
+          {t('actions.tryAgain')}
+        </Button>
+        <Link to="/">{t('actions.goToDashboard')}</Link>
+      </EmptyState>
+    </>
+  )
 }

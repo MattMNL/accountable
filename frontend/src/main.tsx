@@ -13,6 +13,7 @@ import { App } from './App'
 import { createQueryClient } from './api/queryClient'
 import { Providers } from './components/Providers'
 import { SessionProvider } from './features/auth/SessionProvider'
+import { followTheBrowser } from './lib/language'
 import { followTheDevice } from './lib/theme'
 
 const root = document.getElementById('root')
@@ -22,6 +23,9 @@ const client = createQueryClient()
 
 // While System is chosen, the theme follows the device (GEN-6).
 followTheDevice()
+
+// The language is known before anything is drawn, and while System is chosen it follows the browser (LANG-2).
+followTheBrowser()
 
 createRoot(root).render(
   <StrictMode>

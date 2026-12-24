@@ -11,7 +11,7 @@ from typing import Any
 
 from sqlalchemy import Connection, bindparam, insert, select, update
 
-from accountable import clock, meta
+from accountable import clock, errors, meta
 from accountable.db import contacts, deals, events
 from accountable.errors import NotFound
 
@@ -29,7 +29,7 @@ def is_overdue(follow_up_on: date | None, done: bool, today: date) -> bool:
 def _load_deal(conn: Connection, deal_id: int) -> Any:
     row = conn.execute(select(deals).where(deals.c.id == deal_id)).first()
     if row is None:
-        raise NotFound("Deal")
+        raise NotFound(errors.DEAL_NOT_FOUND)
     return row
 
 
@@ -101,7 +101,7 @@ def change_status(conn: Connection, contact_id: int, status: str, *, by: str, at
     """BR-5: every change of a contact's status adds a timeline entry, made by the user `by`."""
     current = conn.execute(select(contacts.c.status).where(contacts.c.id == contact_id)).scalar()
     if current is None:
-        raise NotFound("Contact")
+        raise NotFound(errors.CONTACT_NOT_FOUND)
     if current == status:
         return
     moment = at or clock.now()

@@ -1,6 +1,6 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { formatAxisMoney, formatCount, formatMoney, formatNumber, formatPercent, initials, noun } from './format'
+import { chooseLanguage } from '../test/language'
+import { formatAxisMoney, formatCount, formatMoney, formatNumber, formatPercent, initials } from './format'
 
 describe('money', () => {
   it('shows whole dollars with the sign and no cents', () => {
@@ -19,14 +19,55 @@ describe('money', () => {
   })
 })
 
+describe('money, numbers and percentages in each language (LANG-3)', () => {
+  /** The spaces beside a sign don't break over two lines. */
+  const spaces = (text: string) => text.replaceAll('\u00a0', '~')
+
+  function written() {
+    return {
+      money: [48_500, 4_850, 0].map(formatMoney).map(spaces),
+      axis: [50_000, 1_200_000].map(formatAxisMoney).map(spaces),
+      percent: spaces(formatPercent(25)),
+      number: [1_234_567, 3_000].map(formatNumber),
+    }
+  }
+
+  it('writes them the Dutch way', () => {
+    chooseLanguage('nl')
+    expect(written()).toEqual({
+      money: ['$~48.500', '$~4.850', '$~0'],
+      axis: ['$~50K', '$~1,2~mln.'],
+      percent: '25%',
+      number: ['1.234.567', '3.000'],
+    })
+  })
+
+  it('writes them the Spanish way, which groups the digits only from five up', () => {
+    chooseLanguage('es')
+    expect(written()).toEqual({
+      money: ['48.500~$', '4850~$', '0~$'],
+      axis: ['50~mil~$', '1,2~M~$'],
+      percent: '25~%',
+      number: ['1.234.567', '3000'],
+    })
+  })
+})
+
 describe('counts and percentages', () => {
   it('uses the singular for one and the plural otherwise', () => {
     expect(formatCount(1, 'deal')).toBe('1 deal')
     expect(formatCount(3, 'deal')).toBe('3 deals')
     expect(formatCount(0, 'deal')).toBe('0 deals')
     expect(formatCount(3000, 'contact')).toBe('3,000 contacts')
-    expect(formatCount(2, noun('activity', 'activities'))).toBe('2 activities')
-    expect(formatCount(1, noun('activity', 'activities'))).toBe('1 activity')
+    expect(formatCount(2, 'activity')).toBe('2 activities')
+    expect(formatCount(1, 'activity')).toBe('1 activity')
+  })
+
+  it('counts in Dutch and Spanish, which says "de" after a round million', () => {
+    chooseLanguage('nl')
+    expect([1, 3, 3000].map((count) => formatCount(count, 'contact'))).toEqual(['1 contact', '3 contacten', '3.000 contacten'])
+    chooseLanguage('es')
+    expect([1, 3, 1_000_000].map((count) => formatCount(count, 'deal'))).toEqual(['1 negocio', '3 negocios', '1.000.000 de negocios'])
   })
 
   it('formats numbers and percentages', () => {

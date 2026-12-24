@@ -82,6 +82,8 @@ All three fonts are bundled through the Fontsource packages, so they work withou
 | Money, counts, percentages and dates in tables and cards. A date in a sentence, such as "Follow up Dec 15", has the text's own font | JetBrains Mono, tabular | 13 / 20 | 400–500 |
 | Accent: the dashboard's date line ("Tuesday, December 15"), the pipeline's line above its title and empty states | Instrument Serif | 20 / 26 | 400 |
 
+The no-break space between a number and its sign, as in "$ 48.500", comes from Instrument Sans, because JetBrains Mono's is as wide as a digit ([language.md](language.md), Decision 44).
+
 Numbers are right-aligned in tables, so the digits line up. On cards they're under their label, aligned left like the other fields.
 
 The sizes are the same in every layout, with one exception: text in fields is 16 / 24 on a phone and a tablet ("Zoom" in [screen-sizes.md](screen-sizes.md)).
@@ -117,7 +119,7 @@ This is the English text. The Dutch and the Spanish follow the same rules, with 
   | | English | Dutch | Spanish |
   |---|---|---|---|
   | Money | `$48,500`, `$4,850` | `$ 48.500`, `$ 4.850` | `48.500 $`, `4850 $` |
-  | Chart axes | `$50K`, `$1.2M` | `$ 50K`, `$ 1,2 mln.` | `50 mil $`, `1,2 M$` |
+  | Chart axes | `$50K`, `$1.2M` | `$ 50K`, `$ 1,2 mln.` | `50 mil $`, `1,2 M $` |
   | Percentages | 25% | 25% | 25 % |
   | Dates | Dec 15, 2026 | 15 dec 2026 | 15 dic 2026 |
   | Times | 3:30 PM | 15:30 | 15:30 |

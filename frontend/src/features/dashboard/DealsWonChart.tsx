@@ -1,30 +1,36 @@
-import { useMemo } from 'react'
+import { Trans } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Month } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
 import { niceScale } from '../../lib/chartScale'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { useIsUprightPhone } from '../../lib/screen'
-import { monthRows, monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { monthTicks, tipRow, useMonthRows, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { busiestMonths, dealsWonSummary, totalWon } from './summaries'
 
 /** Deals won per month over the last 12 months (DASH-3): bars 62% of their month's slot and at
  * most 24 px wide, with 4 px rounded tops, and labels on the busiest months. */
 export function DealsWonChart({ months, className }: { months: Month[]; className?: string }) {
-  const rows = useMemo(() => monthRows(months), [months])
+  const t = useText()
+  const rows = useMonthRows(months)
   const summary = dealsWonSummary(months)
   return (
     <ChartPanel
-      title="Deals won, last 12 months"
+      title={t('dealsWon.title')}
       headline={formatCount(totalWon(months).count, 'deal')}
       summary={summary}
       className={className}
       chart={<Chart rows={rows} summary={summary} />}
       table={
         <MiniTable
-          caption="Deals won per month"
-          columns={[{ header: 'Month' }, { header: 'Deals won', numeric: true }, { header: 'Revenue won', numeric: true }]}
+          caption={t('dealsWon.perMonth')}
+          columns={[
+            { header: t('revenue.month') },
+            { header: t('dealsWon.won'), numeric: true },
+            { header: t('revenue.won'), numeric: true },
+          ]}
           rows={rows.map((row) => [row.full, formatNumber(row.count), formatMoney(row.value)])}
         />
       }
@@ -33,11 +39,17 @@ export function DealsWonChart({ months, className }: { months: Month[]; classNam
 }
 
 function WonTip({ active, payload }: TipProps) {
+  useText()
   const row = tipRow<MonthRow>(active, payload)
   if (!row) return null
   return (
     <div className={styles.tooltip}>
-      <strong>{row.full}:</strong> {formatCount(row.count, 'deal')} won, <span className="mono">{formatMoney(row.value)}</span>
+      <Trans
+        i18nKey="dealsWon.tip"
+        count={row.count}
+        values={{ month: row.full, deals: formatCount(row.count, 'deal'), value: formatMoney(row.value) }}
+        components={{ month: <strong />, value: <span className="mono" /> }}
+      />
     </div>
   )
 }
@@ -46,6 +58,7 @@ function WonTip({ active, payload }: TipProps) {
 const MUTED = 'var(--ink-muted)'
 
 function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
+  const t = useText()
   const isUpright = useIsUprightPhone()
   const busiest = busiestMonths(rows)
   // Three steps in whole numbers, as in Mockup C.
@@ -57,7 +70,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
           data={rows}
           margin={{ top: 16, right: 12, bottom: 0, left: 0 }}
           barCategoryGap="19%"
-          title="Deals won per month"
+          title={t('dealsWon.perMonth')}
           desc={summary}
         >
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -89,7 +102,7 @@ function Chart({ rows, summary }: { rows: MonthRow[]; summary: string }) {
                     fontSize={12}
                     fontWeight={500}
                   >
-                    {String(value)}
+                    {formatNumber(Number(value))}
                   </text>
                 )
               }}

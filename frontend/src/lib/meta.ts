@@ -1,71 +1,62 @@
-// The fixed lists, the same as GET /api/meta (backend/accountable/meta.py).
-// navigation.spec.ts checks the two agree.
+// The fixed lists, the same as GET /api/meta (backend/accountable/meta.py), and their names in the chosen language.
+// navigation.spec.ts checks that the two agree, the English names too.
 import type { ActivityType, StageId, StatusId } from '../api/types'
+import { en } from '../locales/en'
+import { t } from './language'
 
-export type Stage = { id: StageId; name: string; probability: number }
+export type Stage = { id: StageId; probability: number }
 
 export const STAGES: readonly Stage[] = [
-  { id: 'new', name: 'New', probability: 10 },
-  { id: 'qualified', name: 'Qualified', probability: 25 },
-  { id: 'proposal', name: 'Proposal', probability: 50 },
-  { id: 'negotiation', name: 'Negotiation', probability: 75 },
-  { id: 'won', name: 'Won', probability: 100 },
-  { id: 'lost', name: 'Lost', probability: 0 },
+  { id: 'new', probability: 10 },
+  { id: 'qualified', probability: 25 },
+  { id: 'proposal', probability: 50 },
+  { id: 'negotiation', probability: 75 },
+  { id: 'won', probability: 100 },
+  { id: 'lost', probability: 0 },
 ]
 
 export const STAGE_IDS: readonly StageId[] = STAGES.map((s) => s.id)
 export const OPEN_STAGES: readonly StageId[] = ['new', 'qualified', 'proposal', 'negotiation']
 export const CLOSED_STAGES: readonly StageId[] = ['won', 'lost']
 
-export const STATUSES: readonly { id: StatusId; name: string }[] = [
-  { id: 'lead', name: 'Lead' },
-  { id: 'qualified', name: 'Qualified' },
-  { id: 'customer', name: 'Customer' },
-]
+export const STATUSES: readonly StatusId[] = ['lead', 'qualified', 'customer']
 
-export const ACTIVITY_TYPES: readonly { id: ActivityType; name: string }[] = [
-  { id: 'note', name: 'Note' },
-  { id: 'call', name: 'Call' },
-  { id: 'email', name: 'Email' },
-  { id: 'meeting', name: 'Meeting' },
-]
+export const ACTIVITY_TYPES: readonly ActivityType[] = ['note', 'call', 'email', 'meeting']
 
-export const INDUSTRIES: readonly string[] = [
-  'Software & IT',
-  'Financial services',
-  'Healthcare',
-  'Manufacturing',
-  'Retail & e-commerce',
-  'Education',
-  'Professional services',
-  'Logistics & transport',
-  'Media & marketing',
-  'Real estate & construction',
-  'Energy & utilities',
-  'Hospitality & travel',
-  'Non-profit',
-  'Public sector',
-  'Other',
-]
+/** The industries, in the order a form lists them. An industry is stored as its English name, which is also its key in
+ * the catalogues (Decision 42). */
+export const INDUSTRIES: readonly string[] = Object.keys(en.industries)
 
-const byStage = new Map(STAGES.map((s) => [s.id, s]))
+type FixedList = 'stages' | 'statuses' | 'activityTypes' | 'industries'
 
+/** A fixed name in the chosen language, found by what's stored, which stands in for one the catalogues don't have. */
+function nameOf(list: FixedList, stored: string): string {
+  return Object.hasOwn(en[list], stored) ? (t as (key: string) => string)(`${list}.${stored}`) : stored
+}
+
+/** "Proposal", "Offerte" or "Propuesta". A component that shows a fixed name uses useText too, so that it draws again in
+ * a new language. */
 export function stageName(id: StageId): string {
-  return byStage.get(id)?.name ?? id
+  return nameOf('stages', id)
+}
+
+export function statusName(id: StatusId): string {
+  return nameOf('statuses', id)
+}
+
+export function activityTypeName(id: ActivityType): string {
+  return nameOf('activityTypes', id)
+}
+
+/** An industry's name, from the English one that's stored. */
+export function industryName(stored: string): string {
+  return nameOf('industries', stored)
 }
 
 export function usualProbability(id: StageId): number {
-  return byStage.get(id)?.probability ?? 0
+  return STAGES.find((stage) => stage.id === id)?.probability ?? 0
 }
 
 export function isOpenStage(id: StageId): boolean {
   return OPEN_STAGES.includes(id)
-}
-
-export function statusName(id: StatusId): string {
-  return STATUSES.find((s) => s.id === id)?.name ?? id
-}
-
-export function activityTypeName(id: ActivityType): string {
-  return ACTIVITY_TYPES.find((t) => t.id === id)?.name ?? id
 }

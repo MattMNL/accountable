@@ -7,6 +7,7 @@
 // and the API's `request` is signed in as the test user.
 
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
+import { LANGUAGE_KEY, type Language } from '../../frontend/src/lib/language'
 import { seed, TEST_USER } from './servers'
 
 type Fixtures = {
@@ -78,9 +79,20 @@ export function openInDarkMode(page: Page) {
   }, THEME_KEY)
 }
 
+/** Opens every page of this test in a language, as if it had been chosen on an earlier visit. A choice made during the
+ * test still counts: this only fills in a missing one. */
+export function openInLanguage(page: Page, language: Language) {
+  return page.addInitScript(
+    ([key, value]) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
+    },
+    [LANGUAGE_KEY, language] as const,
+  )
+}
+
 /** A message in the corner of the page, such as "Contact added". */
 export function toast(page: Page, text: string) {
-  return page.getByRole('region', { name: /^Notifications/ }).getByText(text, { exact: true })
+  return page.getByRole('region', { name: /^(Notifications|Meldingen|Notificaciones)/ }).getByText(text, { exact: true })
 }
 
 /** "1 deal", "3 deals": the counts in the delete questions. */
@@ -146,12 +158,13 @@ export async function dragCard(page: Page, from: Locator, target: Locator, half:
   await page.mouse.up()
 }
 
-/** Picks a card up with Space and presses the arrow keys, each of which must move it. */
-export async function pickUpAndMove(page: Page, dealId: number, keys: string[]) {
+/** Picks a card up with Space and presses the arrow keys, each of which must move it. `pickedUp` is what a screen
+ * reader hears once it's picked up, in the page's language. */
+export async function pickUpAndMove(page: Page, dealId: number, keys: string[], pickedUp = /^Picked up /) {
   const said = dragAnnouncement(page)
   await cardLink(page, dealId).focus()
   await page.keyboard.press('Space')
-  await expect(said).toHaveText(/^Picked up /)
+  await expect(said).toHaveText(pickedUp)
   // dnd-kit starts listening for the arrow keys in a timer it sets as it picks the card up, so a
   // key pressed at once, sooner than a person could, does nothing. This timer runs after that one.
   await page.evaluate(() => new Promise((done) => setTimeout(done)))

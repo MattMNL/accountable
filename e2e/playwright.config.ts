@@ -23,6 +23,8 @@ export default defineConfig({
     // Signed in as the test user, as the global setup saved it. auth.spec.ts starts signed out.
     storageState: SIGNED_IN,
     viewport: { width: 1440, height: 900 },
+    // The browser's language, which System follows (detail 28), whatever this computer's is.
+    locale: 'en-US',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

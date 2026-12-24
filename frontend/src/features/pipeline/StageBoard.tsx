@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router'
 import type { Pipeline, PipelineColumn, StageId } from '../../api/types'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
-import { formatCount, formatNumber, noun } from '../../lib/format'
+import { formatCount, formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { STAGE_IDS, stageName } from '../../lib/meta'
 import { useRouteLinks } from '../../lib/useRouteLinks'
 import { FIRST_CARDS } from './Board'
@@ -19,7 +20,6 @@ type Props = {
   onAdd: (stage: StageId) => void
 }
 
-const DEAL = noun('deal')
 const FIRST_STAGE: StageId = 'new'
 
 /** Where the focus goes after a move (PIPE-8). A card that leaves the stage gives it to the next
@@ -41,6 +41,7 @@ function readStage(value: string | null): StageId {
  * with everything its column on the board has. The address keeps the stage. Cards move by their
  * menu, so nothing here can be dragged and dnd-kit isn't used (Decision 40). */
 export function StageBoard({ pipeline, actions, onAdd }: Props) {
+  const t = useText()
   const [address, setAddress] = useSearchParams()
   const chosen = readStage(address.get('stage'))
   const boardRef = useRef<HTMLDivElement>(null)
@@ -63,13 +64,13 @@ export function StageBoard({ pipeline, actions, onAdd }: Props) {
 
   return (
     <div ref={boardRef}>
-      <div role="group" aria-label="Stage" className={styles.stages}>
+      <div role="group" aria-label={t('fields.stage')} className={styles.stages}>
         {pipeline.columns.map(({ stage, count }) => (
           <button
             key={stage}
             type="button"
             className={styles.stageButton}
-            aria-label={`${stageName(stage)}, ${formatCount(count, DEAL)}`}
+            aria-label={`${stageName(stage)}, ${formatCount(count, 'deal')}`}
             aria-pressed={stage === chosen}
             onClick={() => choose(stage)}
           >
@@ -89,6 +90,7 @@ export function StageBoard({ pipeline, actions, onAdd }: Props) {
 
 /** One stage's cards, as its column on the board shows them. */
 const Stage = memo(function Stage({ column, actions, onAdd }: { column: PipelineColumn; actions: CardActions; onAdd: Props['onAdd'] }) {
+  const t = useText()
   const { stage } = column
   const headingId = `stage-${stage}`
   // The cards in view first, and the rest just after, as the board does (PERF-1).
@@ -102,7 +104,7 @@ const Stage = memo(function Stage({ column, actions, onAdd }: { column: Pipeline
     <section className={cx(styles.column, styles[stage])} aria-labelledby={headingId} data-stage={stage}>
       <ColumnHead column={column} headingId={headingId} onAdd={onAdd} />
       {cards.length > 0 ? (
-        <ol className={styles.cards} aria-label={`${stageName(stage)} deals`}>
+        <ol className={styles.cards} aria-label={t('board.dealsIn', { stage: stageName(stage) })}>
           {cards.map((deal) => (
             <li key={deal.id} className={styles.slot}>
               <DealCard deal={deal} actions={actions} />
@@ -110,7 +112,7 @@ const Stage = memo(function Stage({ column, actions, onAdd }: { column: Pipeline
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>No deals</p>
+        <p className={styles.empty}>{t('board.noDeals')}</p>
       )}
     </section>
   )

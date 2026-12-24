@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react'
+import { Trans } from 'react-i18next'
 import { Link } from 'react-router'
 import type { StageTotals } from '../../api/types'
 import { ChartPanel, MiniTable } from '../../components/ChartPanel'
@@ -6,6 +7,7 @@ import { LatePill } from '../../components/Pill'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { stageName } from '../../lib/meta'
 import styles from './Dashboard.module.css'
 import { stagesSummary } from './summaries'
@@ -24,10 +26,11 @@ export function PipelineBullets({
   lateCount: number
   className?: string
 }) {
+  const t = useText()
   const summary = stagesSummary(stages)
   return (
     <ChartPanel
-      title="Open pipeline by stage"
+      title={t('byStage.title')}
       headline={formatMoney(openValue)}
       summary={summary}
       className={cx(styles.fill, className)}
@@ -35,12 +38,12 @@ export function PipelineBullets({
       chart={<Bullets stages={stages} summary={summary} />}
       table={
         <MiniTable
-          caption="Open pipeline by stage"
+          caption={t('byStage.title')}
           columns={[
-            { header: 'Stage' },
-            { header: 'Deals', numeric: true },
-            { header: 'Value', numeric: true },
-            { header: 'Expected revenue', numeric: true },
+            { header: t('fields.stage') },
+            { header: t('pages.deals'), numeric: true },
+            { header: t('fields.value'), numeric: true },
+            { header: t('fields.expected'), numeric: true },
           ]}
           rows={stages.map((s) => [stageName(s.stage), formatNumber(s.count), formatMoney(s.value), formatMoney(s.expected)])}
         />
@@ -50,13 +53,13 @@ export function PipelineBullets({
           {lateCount > 0 ? (
             <span className={styles.late}>
               <LatePill />
-              {formatCount(lateCount, 'deal')} past their close date
+              {t('byStage.late', { deals: formatCount(lateCount, 'deal') })}
             </span>
           ) : (
-            <span>No deals past their close date</span>
+            <span>{t('byStage.noneLate')}</span>
           )}
           <Link to="/pipeline">
-            Open the pipeline <ArrowRight size={14} aria-hidden="true" />
+            {t('byStage.open')} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       }
@@ -65,11 +68,17 @@ export function PipelineBullets({
 }
 
 function Bullets({ stages, summary }: { stages: StageTotals[]; summary: string }) {
+  const t = useText()
   const { active, chartProps, rowProps } = useActiveRow(stages.length)
   const largest = Math.max(1, ...stages.map((s) => s.value))
   const width = (value: number) => `${(value / largest) * 100}%`
   const tip = (s: StageTotals) =>
-    `${stageName(s.stage)}: ${formatMoney(s.value)} from ${formatCount(s.count, 'deal')}, expected ${formatMoney(s.expected)}`
+    t('byStage.tip', {
+      stage: stageName(s.stage),
+      value: formatMoney(s.value),
+      deals: formatCount(s.count, 'deal'),
+      expected: formatMoney(s.expected),
+    })
   return (
     <>
       <div className={styles.legend} aria-hidden="true">
@@ -79,14 +88,14 @@ function Bullets({ stages, summary }: { stages: StageTotals[]; summary: string }
               <i key={s.stage} className={styles[s.stage]} />
             ))}
           </i>
-          Value
+          {t('fields.value')}
         </span>
         <span>
           <i className={styles.legendExpected} />
-          Expected revenue
+          {t('fields.expected')}
         </span>
       </div>
-      <div className={styles.bullets} role="group" aria-label={`Open pipeline by stage. ${summary}`} {...chartProps}>
+      <div className={styles.bullets} role="group" aria-label={t('byStage.chart', { summary })} {...chartProps}>
         {stages.map((s, index) => (
           <div key={s.stage} className={cx(styles.row, active === index && styles.activeRow)} {...rowProps(index)}>
             <div className={styles.bulletTop}>
@@ -100,7 +109,11 @@ function Bullets({ stages, summary }: { stages: StageTotals[]; summary: string }
               <span className={styles.expected} style={{ width: width(s.expected) }} />
             </div>
             <p className={styles.bulletNote}>
-              Expected revenue <span className="mono">{formatMoney(s.expected)}</span>
+              <Trans
+                i18nKey="byStage.expected"
+                values={{ value: formatMoney(s.expected) }}
+                components={{ value: <span className="mono" /> }}
+              />
             </p>
             {active === index ? (
               <div className={styles.tooltip} aria-hidden="true">

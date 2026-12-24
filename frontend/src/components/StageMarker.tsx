@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react'
 import type { JSX } from 'react'
 import type { StageId } from '../api/types'
 import { cx } from '../lib/cx'
+import { useText } from '../lib/language'
 import { stageName } from '../lib/meta'
 import styles from './StageMarker.module.css'
 
@@ -26,6 +27,7 @@ export function StageMarker({ stage, size = 14 }: { stage: StageId; size?: numbe
 }
 
 export function StageLabel({ stage }: { stage: StageId }) {
+  useText()
   return (
     <span className={styles.label}>
       <StageMarker stage={stage} />

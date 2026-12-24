@@ -49,7 +49,7 @@ def test_nothing_hides_the_api(built: TestClient) -> None:
             assert reply.status_code == 404, path
             assert reply.headers["content-type"] == "application/json", path
         assert built.post("/deals", json={}).status_code == 404
-        assert built.get("/api/deals/999").json() == {"detail": "Deal not found."}
+        assert built.get("/api/deals/999").json()["detail"] == "Deal not found."
 
 
 @pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])

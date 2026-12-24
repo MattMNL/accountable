@@ -1,9 +1,10 @@
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { Deal } from '../../api/types'
 import { AddedBy } from '../../components/AddedBy'
+import { BackToList } from '../../components/BackToList'
 import { Button } from '../../components/Button'
 import { DateText } from '../../components/DateText'
 import layout from '../../components/Layout.module.css'
@@ -17,6 +18,7 @@ import { SkeletonLines } from '../../components/Skeleton'
 import { StageLabel } from '../../components/StageMarker'
 import { formatPercent } from '../../lib/format'
 import { stageName } from '../../lib/meta'
+import { useText } from '../../lib/language'
 import { useRecordId } from '../../lib/useRecordId'
 import { LogActivityLink } from '../activities/LogActivityForm'
 import { Timeline } from '../activities/Timeline'
@@ -26,25 +28,19 @@ import { DealForm } from './DealForm'
 import styles from './Deals.module.css'
 import { StageControl } from './StageControl'
 
-const BACK = (
-  <Link to="/deals" className={layout.back}>
-    <ArrowLeft size={16} aria-hidden="true" />
-    Back to Deals
-  </Link>
-)
-
 export function DealPage() {
+  const t = useText()
   const id = useRecordId()
   const deal = useDeal(id)
   if (id === null || (deal.error instanceof ApiError && deal.error.status === 404)) {
-    return <RecordNotFound kind="deal" listTitle="Deals" listPath="/deals" />
+    return <RecordNotFound kind="deal" />
   }
   if (deal.isError) return <LoadProblem what="deal" error={deal.error} />
   if (!deal.data) {
     return (
       <>
-        <PageHeader title="Deal" back={BACK} />
-        <SkeletonLines lines={6} label="Loading the deal" />
+        <PageHeader title={t('pages.deal')} back={<BackToList kind="deal" />} />
+        <SkeletonLines lines={6} label={t('loading.deal')} />
       </>
     )
   }
@@ -52,6 +48,7 @@ export function DealPage() {
 }
 
 function DealRecord({ deal }: { deal: Deal }) {
+  const t = useText()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const remove = useDeleteRecord('deal', () => navigate('/deals'))
@@ -60,7 +57,7 @@ function DealRecord({ deal }: { deal: Deal }) {
     <>
       <PageHeader
         title={deal.name}
-        back={BACK}
+        back={<BackToList kind="deal" />}
         facts={
           <span className={layout.facts}>
             <Link to={`/organizations/${deal.organization_id}`}>{deal.organization_name}</Link>
@@ -72,10 +69,10 @@ function DealRecord({ deal }: { deal: Deal }) {
         actions={
           <>
             <Button icon={<Pencil size={16} aria-hidden="true" />} onClick={() => setEditing(true)}>
-              Edit
+              {t('actions.edit')}
             </Button>
             <Button variant="secondaryDanger" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => remove.ask(deal)}>
-              Delete
+              {t('actions.delete')}
             </Button>
             <LogActivityLink />
           </>
@@ -84,32 +81,34 @@ function DealRecord({ deal }: { deal: Deal }) {
       <StageControl deal={deal} />
       <div className={layout.record}>
         <div className={layout.side}>
-          <Panel title="Details">
+          <Panel title={t('records.details')}>
             <dl className={layout.details}>
-              <dt>Value</dt>
+              <dt>{t('fields.value')}</dt>
               <dd>
                 <Money value={deal.value} />
               </dd>
-              <dt>Probability</dt>
+              <dt>{t('fields.probability')}</dt>
               <dd>
                 <span className="mono">{formatPercent(deal.probability)}</span>{' '}
-                <span className={styles.byHand}>{deal.probability_by_hand ? 'set by hand' : `usual for ${stageName(deal.stage)}`}</span>
+                <span className={styles.byHand}>
+                  {deal.probability_by_hand ? t('deals.setByHand') : t('deals.usualFor', { stage: stageName(deal.stage) })}
+                </span>
               </dd>
-              <dt>Close date</dt>
+              <dt>{t('fields.close_date')}</dt>
               <dd className={layout.facts}>
                 <DateText value={deal.close_date} />
                 {deal.is_late ? <LatePill /> : null}
               </dd>
-              <dt>Organization</dt>
+              <dt>{t('fields.organization')}</dt>
               <dd>
                 <Link to={`/organizations/${deal.organization_id}`}>{deal.organization_name}</Link>
               </dd>
-              <dt>Main contact</dt>
+              <dt>{t('fields.main_contact')}</dt>
               <dd>
                 {deal.main_contact_id ? (
                   <Link to={`/contacts/${deal.main_contact_id}`}>{deal.main_contact_name}</Link>
                 ) : (
-                  <span className={layout.none}>None</span>
+                  <span className={layout.none}>{t('fields.none')}</span>
                 )}
               </dd>
               <AddedBy record={deal} />

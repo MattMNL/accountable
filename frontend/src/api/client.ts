@@ -1,10 +1,12 @@
 // The fetch wrapper. It sends and reads JSON, turns error replies into an ApiError, and
 // notices when the server can't be reached (Decision 19).
+import { problem, problemText, serverProblem, type ServerCode } from '../lib/problems'
 import type { Duplicate } from './types'
 
+/** A request that failed. Its message is a problem, which `problemText` puts into words (Decision 43). */
 export class ApiError extends Error {
   readonly status: number
-  /** Field errors from a 422 or 409, in the words the user sees. */
+  /** The problem with each field, from a 422 or 409. */
   readonly errors: Record<string, string>
   readonly duplicate: Duplicate | undefined
   /** True when the server couldn't be reached at all. */
@@ -42,7 +44,7 @@ export const serverStatus = {
   },
 }
 
-const DOWN_MESSAGE = 'Accountable has stopped running.'
+const DOWN = problem('server_down')
 
 // --- Who's signed in (AUTH-1) --------------------------------------------------------------
 
@@ -71,12 +73,24 @@ export function isServerDownReply(response: Response): boolean {
   return [500, 503].includes(response.status) && !isJson(response)
 }
 
+/** What the server says is wrong: its English words, and their codes (Decision 43). */
+type ErrorReply = {
+  errors?: Record<string, string>
+  codes?: Record<string, ServerCode>
+  duplicate?: Duplicate
+  detail?: unknown
+  code?: ServerCode
+}
+
 async function readError(response: Response): Promise<ApiError> {
   const body: unknown = isJson(response) ? await response.json().catch(() => null) : null
-  const data = (body ?? {}) as { errors?: Record<string, string>; duplicate?: Duplicate; detail?: unknown }
-  const errors = data.errors ?? {}
-  const message = Object.values(errors)[0] ?? (typeof data.detail === 'string' ? data.detail : `The server replied ${response.status}.`)
-  return new ApiError(response.status, message, { errors, duplicate: data.duplicate })
+  const { errors: words = {}, codes = {}, duplicate, detail, code } = (body ?? {}) as ErrorReply
+  const errors = Object.fromEntries(Object.entries(words).map(([field, message]) => [field, serverProblem(message, codes[field])]))
+  const whole = typeof detail === 'string' ? serverProblem(detail, code) : problem('server_replied', { status: response.status })
+  return new ApiError(response.status, Object.values(errors)[0] ?? whole, {
+    errors,
+    duplicate: duplicate && { ...duplicate, message: serverProblem(duplicate.message, codes[duplicate.field]) },
+  })
 }
 
 async function headers(hasBody: boolean): Promise<Record<string, string>> {
@@ -98,11 +112,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     })
   } catch {
     serverStatus.set(true)
-    throw new ApiError(0, DOWN_MESSAGE, { serverDown: true })
+    throw new ApiError(0, DOWN, { serverDown: true })
   }
   if (isServerDownReply(response)) {
     serverStatus.set(true)
-    throw new ApiError(response.status, DOWN_MESSAGE, { serverDown: true })
+    throw new ApiError(response.status, DOWN, { serverDown: true })
   }
   serverStatus.set(false)
   if (response.status === 401) auth.refused()
@@ -118,8 +132,12 @@ export const api = {
   delete: (path: string) => request<void>('DELETE', path),
 }
 
-/** The words to show for a failed request that isn't about a field. */
+/** What's wrong when a request failed: the problem to keep until it's drawn, so that it changes with the language. */
+export function errorProblem(error: unknown): string {
+  return error instanceof ApiError ? error.message : problem('went_wrong')
+}
+
+/** The words to show for a failed request that isn't about a field, in the language as it is now. */
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  return 'Something went wrong. Try again.'
+  return problemText(errorProblem(error))
 }

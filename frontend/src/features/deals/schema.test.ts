@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { problemText } from '../../lib/problems'
 import { makeDeal } from '../../test/records'
 import { dealDefaults, dealSchema, defaultCloseDate, editedDealPayload, newDealPayload } from './schema'
 
@@ -16,7 +17,7 @@ const VALID = {
 function errors(values: Record<string, string>): Record<string, string> {
   const result = dealSchema.safeParse({ ...VALID, ...values })
   if (result.success) return {}
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
+  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), problemText(issue.message)]))
 }
 
 describe('the deal form', () => {

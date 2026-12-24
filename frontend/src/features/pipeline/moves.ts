@@ -31,14 +31,9 @@ export function isClosed(stage: StageId): boolean {
 export type Place = { stage: StageId; index: number }
 
 /** The moves a card's menu has within its stage, in the menu's order (PIPE-4). */
-export const DIRECTIONS = [
-  { id: 'up', label: 'Move up' },
-  { id: 'down', label: 'Move down' },
-  { id: 'top', label: 'Move to top' },
-  { id: 'bottom', label: 'Move to bottom' },
-] as const
+export const DIRECTIONS = ['up', 'down', 'top', 'bottom'] as const
 
-export type Direction = (typeof DIRECTIONS)[number]['id']
+export type Direction = (typeof DIRECTIONS)[number]
 
 /** The place a move within a stage takes a card to, or null when the card is there already. */
 export function placeWithin({ index, count }: { index: number; count: number }, direction: Direction): number | null {

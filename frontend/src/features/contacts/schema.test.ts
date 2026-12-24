@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { problemText } from '../../lib/problems'
 import { contactSchema } from './schema'
 
 const VALID = { first_name: 'Grace', last_name: '', email: '', phone: '', job_title: '', organization_id: '', status: 'lead' }
@@ -7,7 +8,7 @@ const VALID = { first_name: 'Grace', last_name: '', email: '', phone: '', job_ti
 function errors(values: Record<string, string>): Record<string, string> {
   const result = contactSchema.safeParse({ ...VALID, ...values })
   if (result.success) return {}
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
+  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), problemText(issue.message)]))
 }
 
 describe('the contact form', () => {

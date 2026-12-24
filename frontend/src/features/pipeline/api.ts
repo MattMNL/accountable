@@ -5,6 +5,7 @@ import { keys, refreshAfterChange } from '../../api/keys'
 import type { Deal, MoveResult, Pipeline } from '../../api/types'
 import { useToast } from '../../components/Toasts'
 import { todayISO } from '../../lib/dates'
+import { t } from '../../lib/language'
 import { apiPath } from '../../lib/paths'
 import { moveCard, shareCards, type MoveBody, type Moved, type Place } from './moves'
 
@@ -53,7 +54,7 @@ export function useMoveDeal(): MoveDeal {
     },
     onError: (_error, { deal, before }) => {
       client.setQueryData(keys.pipeline(), before)
-      toast(`Couldn't move ${deal.name}. It's back where it was.`, 'error')
+      toast(t('board.moveFailed', { name: deal.name }), 'error')
     },
     onSettled: () => {
       // This move still counts as running here.

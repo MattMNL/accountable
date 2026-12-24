@@ -6,19 +6,19 @@ import { useNavigate } from 'react-router'
 import type { RecordKind, SearchHit } from '../../api/types'
 import { Button } from '../../components/Button'
 import { useReturnFocus } from '../../components/useReturnFocus'
+import { useText } from '../../lib/language'
+import { industryName } from '../../lib/meta'
 import { recordPath } from '../../lib/paths'
 import { useScreen } from '../../lib/screen'
 import { useDebounced } from '../../lib/useDebounced'
 import { useSearch } from './api'
 import styles from './GlobalSearch.module.css'
 
-const GROUPS: { key: 'organizations' | 'contacts' | 'deals'; heading: string; icon: LucideIcon }[] = [
-  { key: 'organizations', heading: 'Organizations', icon: Building2 },
-  { key: 'contacts', heading: 'Contacts', icon: User },
-  { key: 'deals', heading: 'Deals', icon: CircleDollarSign },
+const GROUPS: { key: 'organizations' | 'contacts' | 'deals'; icon: LucideIcon }[] = [
+  { key: 'organizations', icon: Building2 },
+  { key: 'contacts', icon: User },
+  { key: 'deals', icon: CircleDollarSign },
 ]
-
-const LABEL = 'Search organizations, contacts and deals'
 
 /** True for Ctrl+K, or ⌘K on a Mac. */
 export function isSearchShortcut(event: KeyboardEvent): boolean {
@@ -31,6 +31,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void }
  * after the last key, grouped by kind, and the arrow keys and Enter open one. On a tablet and a
  * phone a Close button takes the place of the key hints, and on a phone it fills the screen. */
 export function GlobalSearch({ open, onOpenChange }: Props) {
+  const t = useText()
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (!isSearchShortcut(event)) return
@@ -48,7 +49,7 @@ export function GlobalSearch({ open, onOpenChange }: Props) {
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.content} aria-describedby={undefined} {...focus}>
-          <Dialog.Title className="sr-only">Search</Dialog.Title>
+          <Dialog.Title className="sr-only">{t('search.title')}</Dialog.Title>
           <SearchPanel onChosen={() => onOpenChange(false)} />
         </Dialog.Content>
       </Dialog.Portal>
@@ -57,6 +58,7 @@ export function GlobalSearch({ open, onOpenChange }: Props) {
 }
 
 function SearchPanel({ onChosen }: { onChosen: () => void }) {
+  const t = useText()
   const navigate = useNavigate()
   const [text, setText] = useState('')
   const settled = useDebounced(text, 150)
@@ -72,23 +74,30 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
   }
 
   return (
-    <Command className={styles.panel} shouldFilter={false} label={LABEL} loop>
+    <Command className={styles.panel} shouldFilter={false} label={t('search.label')} loop>
       <div className={styles.field}>
         <Search size={18} aria-hidden="true" />
-        <Command.Input className={styles.input} value={text} onValueChange={setText} placeholder={isPhone ? 'Search' : LABEL} />
+        <Command.Input
+          className={styles.input}
+          value={text}
+          onValueChange={setText}
+          placeholder={isPhone ? t('search.title') : t('search.label')}
+        />
         <Dialog.Close asChild>
           <Button variant="subtle" className={styles.close}>
-            Close
+            {t('actions.close')}
           </Button>
         </Dialog.Close>
       </div>
       <Command.List className={styles.list}>
-        {!query ? <p className={styles.message}>Type a name or an email.</p> : null}
-        {query && results && count === 0 && settled.trim() === query ? <p className={styles.message}>Nothing matches “{query}”.</p> : null}
+        {!query ? <p className={styles.message}>{t('search.prompt')}</p> : null}
+        {query && results && count === 0 && settled.trim() === query ? (
+          <p className={styles.message}>{t('search.nothing', { query })}</p>
+        ) : null}
         {results
           ? GROUPS.map((group) =>
               results[group.key].length > 0 ? (
-                <Command.Group key={group.key} heading={group.heading}>
+                <Command.Group key={group.key} heading={t(`pages.${group.key}`)}>
                   {results[group.key].map((hit) => (
                     <Hit key={`${hit.kind}-${hit.id}`} hit={hit} icon={group.icon} onChoose={choose} />
                   ))}
@@ -98,15 +107,18 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
           : null}
       </Command.List>
       <div className={styles.foot} aria-hidden="true">
-        <span>↑↓ to move</span>
-        <span>Enter to open</span>
-        <span>Esc to close</span>
+        <span>{t('search.toMove')}</span>
+        <span>{t('search.toOpen')}</span>
+        <span>{t('search.toClose')}</span>
       </div>
     </Command>
   )
 }
 
 function Hit({ hit, icon: Icon, onChoose }: { hit: SearchHit; icon: LucideIcon; onChoose: (hit: SearchHit) => void }) {
+  useText()
+  // An organization's detail is its industry, which is stored in English.
+  const detail = hit.kind === 'organization' && hit.detail ? industryName(hit.detail) : hit.detail
   return (
     <Command.Item className={styles.item} value={`${hit.kind satisfies RecordKind}-${hit.id}`} onSelect={() => onChoose(hit)}>
       <span className={styles.itemIcon} aria-hidden="true">
@@ -114,7 +126,7 @@ function Hit({ hit, icon: Icon, onChoose }: { hit: SearchHit; icon: LucideIcon; 
       </span>
       <span className={styles.itemText}>
         <span className={styles.itemName}>{hit.name}</span>
-        {hit.detail ? <span className={styles.itemDetail}>{hit.detail}</span> : null}
+        {detail ? <span className={styles.itemDetail}>{detail}</span> : null}
       </span>
     </Command.Item>
   )

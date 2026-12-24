@@ -15,9 +15,10 @@ import {
   type SortFn,
 } from '@tanstack/react-table'
 import type { ReactNode } from 'react'
-import type { Contact, Deal, StageId, StatusId } from '../api/types'
-import { formatCount, formatNumber, type Noun } from './format'
-import { OPEN_STAGES, STAGES, STATUSES } from './meta'
+import type { Contact, Deal, RecordKind, StageId, StatusId } from '../api/types'
+import type { en } from '../locales/en'
+import { perLanguage, type Language, t, type Translate } from './language'
+import { OPEN_STAGES, STAGE_IDS, stageName, STATUSES, statusName } from './meta'
 
 export type ColumnKind = 'text' | 'number' | 'date'
 type Value = string | number | null | undefined
@@ -28,7 +29,8 @@ type SortKey = string | number
 
 export type ColumnSpec<TRow extends RowData> = {
   id: string
-  header: string
+  /** The name of what it shows, in the catalogues. It's looked up as it's drawn, so it changes with the language. */
+  header: keyof typeof en.fields
   kind: ColumnKind
   /** The value the column sorts and searches by. */
   value: (row: TRow) => Value
@@ -42,9 +44,11 @@ export type ColumnSpec<TRow extends RowData> = {
   wraps?: boolean
   /** A width such as "20%". */
   width?: string
+  /** Its width in a language whose words need more room, or less. The others, and any added later, use `width`. */
+  widthIn?: Partial<Record<Language, string>>
 }
 
-const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+const collator = perLanguage((locale) => new Intl.Collator(locale, { sensitivity: 'base', numeric: true }))
 
 /** Empty values have no value, so they sort last both ways. */
 function present(value: Value): CellValue {
@@ -61,8 +65,9 @@ export function cellContent<TRow extends RowData>(spec: ColumnSpec<TRow>, row: T
   return spec.cell ? spec.cell(row) : (spec.value(row) ?? '')
 }
 
+/** Sorts text by the chosen language's alphabet, ignoring capitals and with numbers in order (LANG-3). */
 export function compareText(a: string, b: string): number {
-  return collator.compare(a, b)
+  return collator().compare(a, b)
 }
 
 // Built with TanStack's constructors, which take each row's value and work with every table's rows.
@@ -99,7 +104,6 @@ export type Features = typeof features
 export function toColumnDefs<TRow extends RowData>(specs: readonly ColumnSpec<TRow>[]): ColumnDef<Features, TRow>[] {
   return specs.map((spec) => ({
     id: spec.id,
-    header: spec.header,
     accessorFn: (row: TRow) => present(spec.value(row)),
     sortFn: spec.sortBy ? byOrder(spec.sortBy) : spec.kind,
     sortUndefined: 'last' as const,
@@ -147,8 +151,8 @@ export function readFilter<T extends string>(value: string | null, allowed: read
 }
 
 /** "Showing 12 of 3,000 contacts" (TBL-5). */
-export function showingLine(shown: number, total: number, word: Noun): string {
-  return `Showing ${formatNumber(shown)} of ${formatCount(total, word)}`
+export function showingLine(shown: number, total: number, kind: RecordKind): string {
+  return t(`tables.showing.${kind}`, { shown, count: total })
 }
 
 // --- The filter buttons ------------------------------------------------------------------
@@ -156,13 +160,14 @@ export function showingLine(shown: number, total: number, word: Noun): string {
 export type FilterOption<T extends string> = { id: T; label: string; count: number }
 
 export type StatusFilter = 'all' | StatusId
-export const STATUS_FILTERS: readonly StatusFilter[] = ['all', ...STATUSES.map((s) => s.id)]
+export const STATUS_FILTERS: readonly StatusFilter[] = ['all', ...STATUSES]
 
-export function statusFilterOptions(contacts: readonly Contact[]): FilterOption<StatusFilter>[] {
+/** The status filter's buttons, named by `text`, in its language. */
+export function statusFilterOptions(contacts: readonly Contact[], text: Translate): FilterOption<StatusFilter>[] {
   const counts = countBy(contacts, (c) => c.status)
   return [
-    { id: 'all', label: 'All', count: contacts.length },
-    ...STATUSES.map((s) => ({ id: s.id, label: s.name, count: counts.get(s.id) ?? 0 })),
+    { id: 'all', label: text('tables.all'), count: contacts.length },
+    ...STATUSES.map((id) => ({ id, label: statusName(id), count: counts.get(id) ?? 0 })),
   ]
 }
 
@@ -171,15 +176,16 @@ export function matchesStatus(contact: Contact, filter: StatusFilter): boolean {
 }
 
 export type StageFilter = 'all' | 'open' | StageId
-export const STAGE_FILTERS: readonly StageFilter[] = ['all', 'open', ...STAGES.map((s) => s.id)]
+export const STAGE_FILTERS: readonly StageFilter[] = ['all', 'open', ...STAGE_IDS]
 
-export function stageFilterOptions(deals: readonly Deal[]): FilterOption<StageFilter>[] {
+/** The stage filter's buttons, named by `text`, in its language. */
+export function stageFilterOptions(deals: readonly Deal[], text: Translate): FilterOption<StageFilter>[] {
   const counts = countBy(deals, (d) => d.stage)
   const open = OPEN_STAGES.reduce((sum, stage) => sum + (counts.get(stage) ?? 0), 0)
   return [
-    { id: 'all', label: 'All', count: deals.length },
-    { id: 'open', label: 'Open', count: open },
-    ...STAGES.map((s) => ({ id: s.id, label: s.name, count: counts.get(s.id) ?? 0 })),
+    { id: 'all', label: text('tables.all'), count: deals.length },
+    { id: 'open', label: text('tables.open'), count: open },
+    ...STAGE_IDS.map((id) => ({ id, label: stageName(id), count: counts.get(id) ?? 0 })),
   ]
 }
 

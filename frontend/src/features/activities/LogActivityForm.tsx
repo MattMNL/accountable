@@ -7,7 +7,9 @@ import form from '../../components/Form.module.css'
 import layout from '../../components/Layout.module.css'
 import { useToast } from '../../components/Toasts'
 import { cx } from '../../lib/cx'
+import { useText } from '../../lib/language'
 import { isMac } from '../../lib/platform'
+import { problemText } from '../../lib/problems'
 import { showServerErrors } from '../../lib/serverErrors'
 import { ActivityFields } from './ActivityFields'
 import styles from './Activity.module.css'
@@ -27,15 +29,17 @@ function goToForm(event: MouseEvent) {
 /** Goes to the "Log activity" form, for the top of a contact's or deal's page on a phone, where
  * the form is below the other panels. */
 export function LogActivityLink() {
+  const t = useText()
   return (
     <a href={`#${FORM_ID}`} onClick={goToForm} className={cx(buttonStyles.button, buttonStyles.secondary, layout.logLink)}>
-      Log activity
+      {t('actions.logActivity')}
     </a>
   )
 }
 
 /** The "Log activity" form at the top of a contact's or deal's timeline. Ctrl+Enter saves. */
 export function LogActivityForm({ logOn }: { logOn: LogOn }) {
+  const t = useText()
   const values = useForm<ActivityInput, unknown, ActivityValues>({
     resolver: zodResolver(activitySchema),
     defaultValues: newActivityDefaults(),
@@ -52,7 +56,7 @@ export function LogActivityForm({ logOn }: { logOn: LogOn }) {
     const occurred_at = dirtyFields.occurred_at ? data.occurred_at : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
     try {
       await log.mutateAsync({ ...data, occurred_at, ...logOn })
-      toast('Activity logged')
+      toast(t('done.activityLogged'))
       // Keeping the fields' references lets the focus go straight back to the description.
       values.reset(newActivityDefaults(data.type), { keepFieldsRef: true })
       values.setFocus('description')
@@ -70,17 +74,17 @@ export function LogActivityForm({ logOn }: { logOn: LogOn }) {
   }
 
   return (
-    <form id={FORM_ID} tabIndex={-1} className={styles.log} onSubmit={submit} noValidate aria-label="Log activity">
+    <form id={FORM_ID} tabIndex={-1} className={styles.log} onSubmit={submit} noValidate aria-label={t('actions.logActivity')}>
       <ActivityFields values={values} rows={2} onKeyDown={handleKeyDown} />
       {problem ? (
         <p role="alert" className={form.problem}>
-          {problem}
+          {problemText(problem)}
         </p>
       ) : null}
       <div className={styles.logEnd}>
-        <span className={styles.shortcut}>{isMac() ? '⌘' : 'Ctrl'}+Enter saves</span>
+        <span className={styles.shortcut}>{t('timeline.shortcut', { key: isMac() ? '⌘' : 'Ctrl' })}</span>
         <Button type="submit" variant="primary" disabled={values.formState.isSubmitting}>
-          Log activity
+          {t('actions.logActivity')}
         </Button>
       </div>
     </form>

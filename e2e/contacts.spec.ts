@@ -1,4 +1,4 @@
-import { STATUSES } from '../frontend/src/lib/meta'
+import { STATUSES, statusName } from '../frontend/src/lib/meta'
 import { getJson, statusOf, type Contact, type Deal, type Organization, type TimelinePage } from './support/api'
 import { count, expect, reseed, test, toast } from './support/fixtures'
 import { checkEverySort, columnTexts, countLine, rows, table } from './support/tables'
@@ -121,19 +121,19 @@ test.describe(() => {
 
 test('the status filter shows its counts and the contacts with that status', async ({ page, request }) => {
   const contacts = await getJson<Contact[]>(request, '/api/contacts')
-  const counts = Object.fromEntries(STATUSES.map((s) => [s.id, contacts.filter((c) => c.status === s.id).length]))
+  const counts = Object.fromEntries(STATUSES.map((id) => [id, contacts.filter((c) => c.status === id).length]))
   await page.goto('/contacts')
   const filter = page.getByRole('group', { name: 'Filter by status' })
-  await expect(filter.getByRole('button')).toHaveText([`All${contacts.length}`, ...STATUSES.map((s) => `${s.name}${counts[s.id]}`)])
+  await expect(filter.getByRole('button')).toHaveText([`All${contacts.length}`, ...STATUSES.map((id) => `${statusName(id)}${counts[id]}`)])
   await expect(filter.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true')
 
   for (const status of STATUSES) {
-    await filter.getByRole('button', { name: new RegExp(`^${status.name}`) }).click()
-    await expect(filter.getByRole('button', { name: new RegExp(`^${status.name}`) })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page).toHaveURL(new RegExp(`filter=${status.id}`))
-    await expect(countLine(page)).toHaveText(`Showing ${counts[status.id]} of ${contacts.length} contacts`)
+    await filter.getByRole('button', { name: new RegExp(`^${statusName(status)}`) }).click()
+    await expect(filter.getByRole('button', { name: new RegExp(`^${statusName(status)}`) })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page).toHaveURL(new RegExp(`filter=${status}`))
+    await expect(countLine(page)).toHaveText(`Showing ${counts[status]} of ${contacts.length} contacts`)
     const statuses = await columnTexts(table(page, 'Contacts'), 5)
-    expect(new Set(statuses)).toEqual(new Set([status.name]))
+    expect(new Set(statuses)).toEqual(new Set([statusName(status)]))
   }
 
   // The search works within the filter.

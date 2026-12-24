@@ -6,7 +6,7 @@ import { api } from '../../api/client'
 import { createQueryClient } from '../../api/queryClient'
 import { serveApi } from '../../test/fetch'
 import { RequireSignIn } from './RequireSignIn'
-import { MESSAGES, STORAGE_KEY, useSignedIn, type AppConfig } from './session'
+import { STORAGE_KEY, useSignedIn, type AppConfig } from './session'
 import { SessionProvider } from './SessionProvider'
 
 const LOCAL: AppConfig = { mode: 'local', supabase_url: null, publishable_key: null }
@@ -112,7 +112,7 @@ describe('the session (AUTH-2, AUTH-4)', () => {
     await userEvent.type(screen.getByLabelText(/^Password/), 'wrong')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const problem = await screen.findByRole('alert')
-    expect(problem).toHaveTextContent(MESSAGES.wrongPassword)
+    expect(problem).toHaveTextContent("That email and password don't match. Check them and try again.")
     expect(problem).toHaveFocus()
     expect(screen.getByLabelText(/^Password/)).toHaveValue('')
   })

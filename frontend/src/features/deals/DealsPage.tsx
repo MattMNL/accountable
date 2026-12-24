@@ -15,7 +15,8 @@ import { LatePill } from '../../components/Pill'
 import { SearchBox } from '../../components/SearchBox'
 import { SkeletonRows } from '../../components/Skeleton'
 import { StageLabel, StageMarker } from '../../components/StageMarker'
-import { formatCount, formatMoney, formatPercent, noun } from '../../lib/format'
+import { formatCount, formatMoney, formatPercent } from '../../lib/format'
+import { useText } from '../../lib/language'
 import { STAGE_IDS, stageName } from '../../lib/meta'
 import { matchesStage, STAGE_FILTERS, stageFilterOptions, type ColumnSpec, type SortState, type StageFilter } from '../../lib/table'
 import { useTableParams } from '../../lib/useTableParams'
@@ -27,16 +28,17 @@ import styles from './Deals.module.css'
 const COLUMNS: ColumnSpec<Deal>[] = [
   {
     id: 'name',
-    header: 'Name',
+    header: 'name',
     kind: 'text',
     value: (d) => d.name,
     cell: (d) => <TableLink to={`/deals/${d.id}`}>{d.name}</TableLink>,
     wraps: true,
     width: '16.7%',
+    widthIn: { es: '16.3%' },
   },
   {
     id: 'organization',
-    header: 'Organization',
+    header: 'organization',
     kind: 'text',
     value: (d) => d.organization_name,
     cell: (d) => <TableLink to={`/organizations/${d.organization_id}`}>{d.organization_name}</TableLink>,
@@ -45,34 +47,36 @@ const COLUMNS: ColumnSpec<Deal>[] = [
   },
   {
     id: 'main_contact',
-    header: 'Main contact',
+    header: 'main_contact',
     kind: 'text',
     value: (d) => d.main_contact_name,
     cell: (d) => (d.main_contact_id ? <TableLink to={`/contacts/${d.main_contact_id}`}>{d.main_contact_name}</TableLink> : null),
     wraps: true,
     width: '9%',
+    widthIn: { es: '9.5%' },
   },
   {
     id: 'stage',
-    header: 'Stage',
+    header: 'stage',
     kind: 'text',
     value: (d) => stageName(d.stage),
     sortBy: (d) => STAGE_IDS.indexOf(d.stage),
     cell: (d) => <StageLabel stage={d.stage} />,
     width: '11.6%',
   },
-  { id: 'value', header: 'Value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '11.1%' },
+  { id: 'value', header: 'value', kind: 'number', value: (d) => d.value, cell: (d) => formatMoney(d.value), width: '11.1%' },
   {
     id: 'probability',
-    header: 'Probability',
+    header: 'probability',
     kind: 'number',
     value: (d) => d.probability,
     cell: (d) => formatPercent(d.probability),
     width: '10.4%',
+    widthIn: { nl: '7.6%', es: '10.1%' },
   },
   {
     id: 'close_date',
-    header: 'Close date',
+    header: 'close_date',
     kind: 'date',
     value: (d) => d.close_date,
     cell: (d) => (
@@ -83,14 +87,22 @@ const COLUMNS: ColumnSpec<Deal>[] = [
     ),
     width: '11.8%',
   },
-  { id: 'added_by', header: 'Added by', kind: 'text', value: (d) => d.created_by_name, wraps: true, width: '8.7%' },
+  {
+    id: 'added_by',
+    header: 'added_by',
+    kind: 'text',
+    value: (d) => d.created_by_name,
+    wraps: true,
+    width: '8.7%',
+    widthIn: { nl: '11.2%', es: '8.9%' },
+  },
 ]
 const COLUMN_IDS = COLUMNS.map((c) => c.id)
 const DEFAULT_SORT: SortState = { id: 'close_date', desc: false }
-const NOUN = noun('deal')
 const NONE: Deal[] = []
 
 export function DealsPage() {
+  const t = useText()
   const deals = useDeals()
   const table = useTableParams<StageFilter>({
     columns: COLUMN_IDS,
@@ -102,25 +114,25 @@ export function DealsPage() {
   const remove = useDeleteRecord('deal')
   const all = deals.data ?? NONE
   const rows = useMemo(() => (table.filter === 'all' ? all : all.filter((d) => matchesStage(d, table.filter))), [all, table.filter])
-  const options = useMemo(() => stageFilterOptions(all), [all])
+  const options = useMemo(() => stageFilterOptions(all, t), [all, t])
 
   const add = (
     <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setEditing('new')}>
-      Add deal
+      {t('actions.addDeal')}
     </Button>
   )
 
   return (
     <div className={layout.tablePage}>
       <TableHeader
-        title="Deals"
-        facts={deals.data ? formatCount(all.length, NOUN) : undefined}
+        title={t('pages.deals')}
+        facts={deals.data ? formatCount(all.length, 'deal') : undefined}
         add={add}
-        search={<SearchBox label="Search deals" value={table.search} onChange={table.setSearch} />}
+        search={<SearchBox label={t('tables.search.deal')} value={table.search} onChange={table.setSearch} />}
         filter={
           <FilterButtons
-            label="Filter by stage"
-            name="Stage"
+            label={t('tables.filterByStage')}
+            name={t('fields.stage')}
             options={options}
             value={table.filter}
             onChange={table.setFilter}
@@ -131,13 +143,13 @@ export function DealsPage() {
         isFilterWide
       />
       {deals.isPending ? (
-        <SkeletonRows columns={7} label="Loading deals" />
+        <SkeletonRows columns={7} label={t('loading.deals')} />
       ) : deals.isError ? (
         <LoadProblem what="deals" error={deals.error} />
       ) : (
         <DataTable
-          label="Deals"
-          noun={NOUN}
+          label={t('pages.deals')}
+          kind="deal"
           rows={rows}
           total={all.length}
           columns={COLUMNS}
@@ -148,7 +160,7 @@ export function DealsPage() {
           rowName={(d) => d.name}
           onEdit={(d) => setEditing(d)}
           onDelete={(d) => remove.ask(d)}
-          empty={<EmptyState message="No deals yet.">{add}</EmptyState>}
+          empty={<EmptyState message={t('tables.none.deal')}>{add}</EmptyState>}
         />
       )}
       <DealForm

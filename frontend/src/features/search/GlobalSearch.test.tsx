@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
+import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
 import { PHONE_SIZE, setWindowSize } from '../../test/screen'
 import { GlobalSearch } from './GlobalSearch'
@@ -109,5 +110,15 @@ describe('GlobalSearch', () => {
     await user.keyboard('{Enter}')
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/contacts/4'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('names the kinds and the industries in the chosen language', async () => {
+    chooseLanguage('es')
+    const { user } = setup()
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.getByRole('combobox', { name: 'Busca organizaciones, contactos y negocios' })).toHaveFocus()
+    await user.keyboard('gr')
+    const organizations = await screen.findByRole('group', { name: 'Organizaciones' })
+    expect(within(organizations).getByRole('option')).toHaveTextContent('Servicios financieros')
   })
 })

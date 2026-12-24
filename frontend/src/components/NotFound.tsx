@@ -1,12 +1,15 @@
 import { Link } from 'react-router'
+import { useText } from '../lib/language'
 import { PageHeader } from './PageHeader'
 
-export function NotFound({ what = 'page' }: { what?: string }) {
+/** An address that has no page. */
+export function NotFound() {
+  const t = useText()
   return (
     <>
-      <PageHeader title={`This ${what} isn't here`} />
+      <PageHeader title={t('notFound.page')} />
       <p>
-        It may have been deleted. <Link to="/">Go to the dashboard</Link>
+        {t('notFound.mayBeDeleted')} <Link to="/">{t('actions.goToDashboard')}</Link>
       </p>
     </>
   )

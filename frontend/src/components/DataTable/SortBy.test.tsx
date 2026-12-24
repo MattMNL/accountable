@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import type { Contact } from '../../api/types'
-import { noun } from '../../lib/format'
 import type { ColumnSpec, SortState } from '../../lib/table'
 import { useTableParams } from '../../lib/useTableParams'
 import { giveElementsHeight } from '../../test/layout'
@@ -14,8 +13,8 @@ import { DataTable } from './DataTable'
 import { SortBy } from './SortBy'
 
 const COLUMNS: ColumnSpec<Contact>[] = [
-  { id: 'name', header: 'Name', kind: 'text', value: (c) => c.name },
-  { id: 'job_title', header: 'Job title', kind: 'text', value: (c) => c.job_title },
+  { id: 'name', header: 'name', kind: 'text', value: (c) => c.name },
+  { id: 'job_title', header: 'job_title', kind: 'text', value: (c) => c.job_title },
 ]
 const COLUMN_IDS = COLUMNS.map((column) => column.id)
 const DEFAULT_SORT: SortState = { id: 'name', desc: false }
@@ -34,7 +33,7 @@ function Page() {
       <SortBy columns={COLUMNS} sort={table.sort} onSortChange={table.setSort} />
       <DataTable
         label="Contacts"
-        noun={noun('contact')}
+        kind="contact"
         rows={CONTACTS}
         total={CONTACTS.length}
         columns={COLUMNS}

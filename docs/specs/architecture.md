@@ -121,6 +121,7 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 - A request without a valid token returns `401` with "Sign in to continue.". If Supabase's keys can't be fetched, `503` (Decision 29).
 - Every error has its words in English and a code, which the page turns into the chosen language (Decision 43).
 - A form error returns `422` with `{"errors": {"field": "message"}, "codes": {"field": {"code": "too_long", "limit": 120}}}` (Decision 4).
+- An error about the whole request, a `401`, `404` or `503`, returns `{"detail": "Deal not found.", "code": {"code": "deal_not_found"}}`.
 - A duplicate returns `409` with the message and the existing record (`{"kind", "id", "name"}`), so the form can link to it.
 - A missing record returns `404`.
 - A request addressed to any name other than `localhost`, `127.0.0.1` or, on Render, the service's own address returns `400` (Decision 21).

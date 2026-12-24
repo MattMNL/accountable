@@ -3,6 +3,7 @@
 // endpoints for the test user (AUTH-6, Decision 30), so the code here is the same in both modes.
 import { createClient, isAuthRetryableFetchError, type AuthError, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { createContext, useContext } from 'react'
+import { problem } from '../../lib/problems'
 
 /** What `/api/config` gives, the one route open while signed out (Decision 31). */
 export type AppConfig = {
@@ -17,7 +18,12 @@ export type SignedInUser = { id: string; email: string | null; name: string }
 export type Session =
   | { status: 'loading' }
   | { status: 'unavailable'; retry: () => void }
-  | { status: 'signed-out'; mode: AppConfig['mode']; signIn: (email: string, password: string) => Promise<string | null> }
+  | {
+      status: 'signed-out'
+      mode: AppConfig['mode']
+      /** Signs in. A failure gives its problem, for `problemText`. */
+      signIn: (email: string, password: string) => Promise<string | null>
+    }
   | { status: 'signed-in'; user: SignedInUser; signOut: () => Promise<void> }
 
 /** Where supabase-js keeps the session in this browser. */
@@ -25,13 +31,6 @@ export const STORAGE_KEY = 'accountable-session'
 
 /** The local test user (AUTH-6). Local mode runs only on this computer (Decision 30). */
 export const TEST_USER = { email: 'test@example.com', password: 'accountable' } as const
-
-export const MESSAGES = {
-  wrongPassword: "That email and password don't match. Check them and try again.",
-  unconfirmed: 'This email address isn’t confirmed yet. Ask whoever added you to confirm it in Supabase.',
-  unreachable: "Accountable can't reach the sign-in service. Check your internet connection and try again.",
-  other: "Accountable couldn't sign you in. Try again.",
-} as const
 
 export async function loadConfig(): Promise<AppConfig> {
   const response = await fetch('/api/config', { headers: { Accept: 'application/json' } })
@@ -76,12 +75,12 @@ export function signedInUser(user: User): SignedInUser {
   return { id: user.id, email: user.email ?? null, name: nameFor(user) }
 }
 
-/** The words to show when signing in fails. */
-export function signInMessage(error: AuthError): string {
-  if (isAuthRetryableFetchError(error)) return MESSAGES.unreachable
-  if (error.code === 'invalid_credentials') return MESSAGES.wrongPassword
-  if (error.code === 'email_not_confirmed') return MESSAGES.unconfirmed
-  return MESSAGES.other
+/** Why signing in failed, as a problem that `problemText` puts into words. */
+export function signInProblem(error: AuthError): string {
+  if (isAuthRetryableFetchError(error)) return problem('sign_in_unreachable')
+  if (error.code === 'invalid_credentials') return problem('wrong_password')
+  if (error.code === 'email_not_confirmed') return problem('email_not_confirmed')
+  return problem('sign_in_failed')
 }
 
 export const SessionContext = createContext<Session>({ status: 'loading' })

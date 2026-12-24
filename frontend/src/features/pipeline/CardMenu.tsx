@@ -4,7 +4,8 @@ import buttonStyles from '../../components/Button.module.css'
 import { isTouch, Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from '../../components/Menu'
 import { StageMarker } from '../../components/StageMarker'
 import { cx } from '../../lib/cx'
-import { STAGES, stageName } from '../../lib/meta'
+import { useText } from '../../lib/language'
+import { STAGE_IDS, stageName } from '../../lib/meta'
 import { useScreen } from '../../lib/screen'
 import { DIRECTIONS, placeWithin } from './moves'
 import styles from './Pipeline.module.css'
@@ -45,12 +46,13 @@ const startsNoDrag = {
  * press, tap or key would open it (PERF-1). A tap opens it as the finger lifts, so a swipe that
  * starts on the button scrolls (Decision 40). */
 export const CardMenu = memo(function CardMenu({ deal, actions }: { deal: Deal; actions: CardActions }) {
+  const t = useText()
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   // The key that opened the menu came before the menu was there to see it.
   const [focusFirst, setFocusFirst] = useState(false)
   const focusedFirst = useCallback(() => setFocusFirst(false), [])
-  const label = `Actions for ${deal.name}`
+  const label = t('board.actionsFor', { name: deal.name })
 
   if (!ready) {
     const openNow = (byKeyboard: boolean) => {
@@ -166,48 +168,49 @@ function ReadyMenu({ deal, actions, label, open, onOpenChange, focusFirst, onFoc
 /** What's in an open menu. The card's place is looked up as the menu opens, and the moves that
  * would change nothing are left out, such as "Move up" on the top card. */
 function MenuItems({ deal, actions, onMove }: { deal: Deal; actions: CardActions; onMove: () => void }) {
+  const t = useText()
   const [place] = useState(() => actions.placeOf(deal))
-  const directions = place ? DIRECTIONS.filter((direction) => placeWithin(place, direction.id) !== null) : []
+  const directions = place ? DIRECTIONS.filter((direction) => placeWithin(place, direction) !== null) : []
   return (
     <>
-      <MenuItem onSelect={() => actions.open(deal)}>Open</MenuItem>
-      <MenuItem onSelect={() => actions.edit(deal)}>Edit</MenuItem>
+      <MenuItem onSelect={() => actions.open(deal)}>{t('board.open')}</MenuItem>
+      <MenuItem onSelect={() => actions.edit(deal)}>{t('actions.edit')}</MenuItem>
       <MenuSeparator />
       {directions.length > 0 ? (
         <>
-          <MenuGroup label={`In ${stageName(deal.stage)}`}>
+          <MenuGroup label={t('board.within', { stage: stageName(deal.stage) })}>
             {directions.map((direction) => (
               <MenuItem
-                key={direction.id}
+                key={direction}
                 onSelect={() => {
                   onMove()
-                  actions.moveWithin(deal, direction.id)
+                  actions.moveWithin(deal, direction)
                 }}
               >
-                {direction.label}
+                {t(`board.${direction}`)}
               </MenuItem>
             ))}
           </MenuGroup>
           <MenuSeparator />
         </>
       ) : null}
-      <MenuGroup label="Move to">
-        {STAGES.filter((stage) => stage.id !== deal.stage).map((stage) => (
+      <MenuGroup label={t('board.moveTo')}>
+        {STAGE_IDS.filter((stage) => stage !== deal.stage).map((stage) => (
           <MenuItem
-            key={stage.id}
-            icon={<StageMarker stage={stage.id} size={12} />}
+            key={stage}
+            icon={<StageMarker stage={stage} size={12} />}
             onSelect={() => {
               onMove()
-              actions.moveTo(deal, stage.id)
+              actions.moveTo(deal, stage)
             }}
           >
-            {stage.name}
+            {stageName(stage)}
           </MenuItem>
         ))}
       </MenuGroup>
       <MenuSeparator />
       <MenuItem danger onSelect={() => actions.remove(deal)}>
-        Delete deal
+        {t('delete.deal.confirm')}
       </MenuItem>
     </>
   )

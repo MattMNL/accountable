@@ -15,7 +15,7 @@ const DUPLICATE: Duplicate = {
   message: 'Another contact has this email: Grace Liu.',
 }
 
-const ERRORS: FieldErrors<Values> = { name: { type: 'too_small', message: 'Enter a name.' } }
+const ERRORS: FieldErrors<Values> = { name: { type: 'too_small', message: 'enter_name' } }
 
 describe('fieldError', () => {
   it("gives the duplicate's message, with its link, on the field the duplicate is about", () => {

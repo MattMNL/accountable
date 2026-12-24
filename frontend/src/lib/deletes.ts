@@ -1,7 +1,7 @@
-// The words of each delete dialog (DEL-1). A line with a count of zero is left out.
-import type { ActivityType, ContactImpact, DealImpact, OrganizationImpact } from '../api/types'
-import { formatCount, noun } from './format'
-import { activityTypeName } from './meta'
+// The words of each delete dialog (DEL-1), in the chosen language. A line with a count of zero is left out.
+import type { ActivityType, ContactImpact, DealImpact, OrganizationImpact, RecordKind } from '../api/types'
+import { formatCount } from './format'
+import { t } from './language'
 
 export type DeleteQuestion = {
   title: string
@@ -12,51 +12,48 @@ export type DeleteQuestion = {
   done: string
 }
 
-const CANT_UNDO = "You can't undo this."
-const ACTIVITIES = noun('activity', 'activities')
+/** The button and the message afterwards, the same whatever the counts are. */
+function words(kind: RecordKind, name: string) {
+  return { title: t('delete.title', { name }), confirm: t(`delete.${kind}.confirm`), done: t(`delete.${kind}.done`) }
+}
 
 export function deleteOrganizationQuestion(name: string, impact: OrganizationImpact): DeleteQuestion {
   const body: string[] = []
   if (impact.deals > 0) {
-    const deals = `its ${formatCount(impact.deals, 'deal')}`
-    const owner = impact.deals === 1 ? 'its' : 'their'
     body.push(
       impact.activities > 0
-        ? `This also deletes ${deals} and ${owner} ${formatCount(impact.activities, ACTIVITIES)}.`
-        : `This also deletes ${deals}.`,
+        ? t('delete.organization.dealsAndActivities', {
+            count: impact.deals,
+            deals: formatCount(impact.deals, 'deal'),
+            activities: formatCount(impact.activities, 'activity'),
+          })
+        : t('delete.organization.deals', { count: impact.deals }),
     )
   }
-  if (impact.contacts > 0) {
-    const verb = impact.contacts === 1 ? 'stays' : 'stay'
-    body.push(`Its ${formatCount(impact.contacts, 'contact')} ${verb}, without an organization.`)
-  }
-  body.push(CANT_UNDO)
-  return { title: `Delete ${name}?`, body, confirm: 'Delete organization', done: 'Organization deleted' }
+  if (impact.contacts > 0) body.push(t('delete.organization.contacts', { count: impact.contacts }))
+  return { ...words('organization', name), body: [...body, t('delete.cantUndo')] }
 }
 
 export function deleteContactQuestion(name: string, impact: ContactImpact): DeleteQuestion {
   const body: string[] = []
-  if (impact.activities > 0) {
-    body.push(`This also deletes the ${formatCount(impact.activities, ACTIVITIES)} logged on them.`)
-  }
-  if (impact.deals > 0) {
-    const verb = impact.deals === 1 ? 'stays' : 'stay'
-    body.push(`Their ${formatCount(impact.deals, 'deal')} ${verb}, without a main contact.`)
-  }
-  body.push(CANT_UNDO)
-  return { title: `Delete ${name}?`, body, confirm: 'Delete contact', done: 'Contact deleted' }
+  if (impact.activities > 0) body.push(t('delete.contact.activities', { count: impact.activities }))
+  if (impact.deals > 0) body.push(t('delete.contact.deals', { count: impact.deals }))
+  return { ...words('contact', name), body: [...body, t('delete.cantUndo')] }
 }
 
 export function deleteDealQuestion(name: string, impact: DealImpact): DeleteQuestion {
   const body: string[] = []
-  if (impact.activities > 0) body.push(`This also deletes its ${formatCount(impact.activities, ACTIVITIES)}.`)
-  body.push(CANT_UNDO)
-  return { title: `Delete ${name}?`, body, confirm: 'Delete deal', done: 'Deal deleted' }
+  if (impact.activities > 0) body.push(t('delete.deal.activities', { count: impact.activities }))
+  return { ...words('deal', name), body: [...body, t('delete.cantUndo')] }
 }
 
 export function deleteActivityQuestion(type: ActivityType): DeleteQuestion {
-  const name = activityTypeName(type).toLowerCase()
-  return { title: `Delete this ${name}?`, body: [CANT_UNDO], confirm: 'Delete activity', done: 'Activity deleted' }
+  return {
+    title: t(`delete.activity.${type}`),
+    body: [t('delete.cantUndo')],
+    confirm: t('delete.activity.confirm'),
+    done: t('delete.activity.done'),
+  }
 }
 
 export type DeleteTarget =
@@ -64,16 +61,10 @@ export type DeleteTarget =
   | { kind: 'contact'; name: string; impact: ContactImpact | undefined }
   | { kind: 'deal'; name: string; impact: DealImpact | undefined }
 
-const LOADING: Record<DeleteTarget['kind'], Omit<DeleteQuestion, 'title' | 'body'>> = {
-  organization: { confirm: 'Delete organization', done: 'Organization deleted' },
-  contact: { confirm: 'Delete contact', done: 'Contact deleted' },
-  deal: { confirm: 'Delete deal', done: 'Deal deleted' },
-}
-
 /** The question for a record. Its body is null while the counts are still loading. */
 export function deleteQuestion(target: DeleteTarget): DeleteQuestion {
   if (target.kind === 'organization' && target.impact) return deleteOrganizationQuestion(target.name, target.impact)
   if (target.kind === 'contact' && target.impact) return deleteContactQuestion(target.name, target.impact)
   if (target.kind === 'deal' && target.impact) return deleteDealQuestion(target.name, target.impact)
-  return { title: `Delete ${target.name}?`, body: null, ...LOADING[target.kind] }
+  return { ...words(target.kind, target.name), body: null }
 }

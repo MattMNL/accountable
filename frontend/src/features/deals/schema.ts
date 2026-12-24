@@ -1,28 +1,29 @@
 import { z } from 'zod'
 import type { Deal, StageId } from '../../api/types'
 import { addDaysISO, todayISO } from '../../lib/dates'
-import { MESSAGES, optionalId, readWhole, requiredChoice, requiredDate, requiredText, wholeNumber } from '../../lib/forms'
+import { optionalId, readWhole, requiredChoice, requiredDate, requiredText, wholeNumber } from '../../lib/forms'
 import { CLOSED_STAGES, STAGE_IDS } from '../../lib/meta'
+import { problem } from '../../lib/problems'
 
 /** DEAL-1: a name, an organization, a stage, a value and a close date; the main contact and a
  * probability set by hand are optional. An empty probability means the stage's usual one. */
 export const dealSchema = z
   .object({
-    name: requiredText(120, MESSAGES.name),
+    name: requiredText(120, 'enter_name'),
     organization_id: z
       .string()
-      .refine((value) => value !== '', MESSAGES.organization)
+      .refine((value) => value !== '', problem('choose_organization'))
       .transform(Number),
     main_contact_id: optionalId,
     stage: requiredChoice(STAGE_IDS),
-    value: wholeNumber(0, 100_000_000, MESSAGES.value),
+    value: wholeNumber(0, 100_000_000, 'enter_value'),
     probability: z.string(),
     close_date: requiredDate,
   })
   .superRefine((deal, context) => {
     if (deal.probability.trim() === '' || CLOSED_STAGES.includes(deal.stage)) return
     const number = readWhole(deal.probability.replace(/%$/, ''))
-    if (number === null || number > 100) context.addIssue({ code: 'custom', path: ['probability'], message: MESSAGES.probability })
+    if (number === null || number > 100) context.addIssue({ code: 'custom', path: ['probability'], message: problem('enter_probability') })
   })
   .transform((deal) => ({
     ...deal,

@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { Dialog as Radix } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { cx } from '../lib/cx'
+import { useText } from '../lib/language'
 import { IconButton } from './Button'
 import styles from './Dialog.module.css'
 import { useReturnFocus } from './useReturnFocus'
@@ -18,6 +19,7 @@ type Props = {
 /** A dialog on Radix: it keeps the focus inside, closes with Escape and gives the focus back
  * to where it was (A11Y-5). */
 export function Dialog({ open, onOpenChange, title, description, children, size = 'normal' }: Props) {
+  const t = useText()
   const focus = useReturnFocus()
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
@@ -35,7 +37,7 @@ export function Dialog({ open, onOpenChange, title, description, children, size 
           {children}
           {/* Last, so the focus starts on the dialog's first field. */}
           <Radix.Close asChild>
-            <IconButton label="Close" icon={<X size={18} aria-hidden="true" />} className={styles.close} />
+            <IconButton label={t('actions.close')} icon={<X size={18} aria-hidden="true" />} className={styles.close} />
           </Radix.Close>
         </Radix.Content>
       </Radix.Portal>

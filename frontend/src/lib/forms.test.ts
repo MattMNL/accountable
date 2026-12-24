@@ -1,5 +1,6 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { chooseLanguage } from '../test/language'
+import { formatMoney } from './format'
 import {
   email,
   normalizeWebsite,
@@ -14,18 +15,19 @@ import {
   website,
   wholeNumber,
 } from './forms'
+import { problemText } from './problems'
 
 function message(result: { success: boolean; error?: { issues: { message: string }[] } }): string | undefined {
-  return result.success ? undefined : result.error?.issues[0]?.message
+  return result.success ? undefined : problemText(result.error?.issues[0]?.message ?? '')
 }
 
 describe('the shared form checks', () => {
   it('words the length limits as the server does', () => {
-    expect(tooLong(120)).toBe('Use 120 characters or fewer.')
-    expect(tooLong(5000)).toBe('Use 5,000 characters or fewer.')
-    expect(message(requiredText(120, 'Enter a name.').safeParse('   '))).toBe('Enter a name.')
-    expect(message(requiredText(120, 'Enter a name.').safeParse('x'.repeat(121)))).toBe('Use 120 characters or fewer.')
-    expect(requiredText(120, 'Enter a name.').parse('  Halcyon Bank ')).toBe('Halcyon Bank')
+    expect(problemText(tooLong(120))).toBe('Use 120 characters or fewer.')
+    expect(problemText(tooLong(5000))).toBe('Use 5,000 characters or fewer.')
+    expect(message(requiredText(120, 'enter_name').safeParse('   '))).toBe('Enter a name.')
+    expect(message(requiredText(120, 'enter_name').safeParse('x'.repeat(121)))).toBe('Use 120 characters or fewer.')
+    expect(requiredText(120, 'enter_name').parse('  Halcyon Bank ')).toBe('Halcyon Bank')
     expect(optionalText(60).parse('  ')).toBeNull()
   })
 
@@ -51,10 +53,48 @@ describe('the shared form checks', () => {
     expect(readWhole(' 48500 ')).toBe(48500)
     expect(readWhole('48.5')).toBeNull()
     expect(readWhole('-5')).toBeNull()
-    const value = wholeNumber(0, 100_000_000, 'Enter a whole number of dollars from $0 to $100,000,000.')
+    expect(readWhole('$ 1,048,500')).toBe(1_048_500)
+    const value = wholeNumber(0, 100_000_000, 'enter_value')
     expect(value.parse('0')).toBe(0)
     expect(message(value.safeParse('100000001'))).toBe('Enter a whole number of dollars from $0 to $100,000,000.')
     expect(message(value.safeParse(''))).toBe('Enter a whole number of dollars from $0 to $100,000,000.')
+  })
+
+  it('reads an amount the way its language writes it, and refuses it in another (detail 29)', () => {
+    const typed = [
+      '48500',
+      '$48500',
+      '$48,500',
+      '48,500',
+      '$ 48.500',
+      '48.500 $',
+      '48.500',
+      '48500.00',
+      '48500,00',
+      '48,5',
+      '48.5',
+      '4,8500',
+      '$',
+      '1 000',
+    ]
+    const read = () => typed.filter((text) => readWhole(text) === 48_500)
+    const refused = () => typed.filter((text) => readWhole(text) === null)
+    const never = ['48500.00', '48500,00', '48,5', '48.5', '4,8500', '$', '1 000']
+
+    expect(read()).toEqual(['48500', '$48500', '$48,500', '48,500'])
+    expect(refused()).toEqual(['$ 48.500', '48.500 $', '48.500', ...never])
+    for (const language of ['nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(read()).toEqual(['48500', '$48500', '$ 48.500', '48.500 $', '48.500'])
+      expect(refused()).toEqual(['$48,500', '48,500', ...never])
+    }
+  })
+
+  it('reads every amount as the app itself writes it', () => {
+    for (const language of ['en', 'nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect([0, 950, 4_850, 48_500, 100_000_000].map(formatMoney).map(readWhole)).toEqual([0, 950, 4_850, 48_500, 100_000_000])
+    }
   })
 
   it('checks dates', () => {

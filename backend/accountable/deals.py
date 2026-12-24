@@ -7,15 +7,13 @@ from typing import Any
 
 from sqlalchemy import Connection, insert, select, update
 
-from accountable import clock, meta, rules, users
+from accountable import clock, errors, meta, rules, users
 from accountable.changes import differing
 from accountable.contacts import full_name
 from accountable.db import contacts, deals, organizations
 from accountable.errors import FieldErrors, NotFound
-from accountable.schemas import FIXED_PROBABILITY_MESSAGE
 
 NEW_DEAL_CLOSES_IN = timedelta(days=30)
-CHOOSE_ORGANIZATION = "Choose an organization."
 
 main_contact = contacts.alias("main_contact")
 
@@ -66,7 +64,7 @@ def list_deals(
 def get_deal(conn: Connection, deal_id: int) -> dict[str, Any]:
     row = conn.execute(deal_query().where(deals.c.id == deal_id)).first()
     if row is None:
-        raise NotFound("Deal")
+        raise NotFound(errors.DEAL_NOT_FOUND)
     return shape_deal(row, clock.today())
 
 
@@ -79,7 +77,7 @@ def column(conn: Connection, stage: str) -> list[dict[str, Any]]:
 def _organization_name(conn: Connection, organization_id: int) -> str:
     name = conn.execute(select(organizations.c.name).where(organizations.c.id == organization_id)).scalar()
     if name is None:
-        raise FieldErrors({"organization_id": CHOOSE_ORGANIZATION})
+        raise FieldErrors({"organization_id": errors.CHOOSE_ORGANIZATION})
     return str(name)
 
 
@@ -91,13 +89,13 @@ def _is_at(conn: Connection, contact_id: int, organization_id: int) -> bool:
 def _check_main_contact(conn: Connection, contact_id: int, organization_id: int, organization: str) -> None:
     """BR-4: the main contact must be one of the organization's contacts."""
     if not _is_at(conn, contact_id, organization_id):
-        raise FieldErrors({"main_contact_id": f"Choose a contact at {organization}."})
+        raise FieldErrors({"main_contact_id": errors.choose_contact_at(organization)})
 
 
 def _check_probability(stage: str, probability: int | None) -> None:
     """BR-2: Won and Lost have a fixed probability."""
     if probability is not None and stage in meta.CLOSED_STAGES and probability != meta.USUAL_PROBABILITY[stage]:
-        raise FieldErrors({"probability": FIXED_PROBABILITY_MESSAGE})
+        raise FieldErrors({"probability": errors.FIXED_PROBABILITY})
 
 
 def create_deal(
@@ -169,7 +167,7 @@ def _main_contact_change(
 def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any], *, by: str) -> None:
     deal = conn.execute(select(deals).where(deals.c.id == deal_id)).first()
     if deal is None:
-        raise NotFound("Deal")
+        raise NotFound(errors.DEAL_NOT_FOUND)
     organization_id = changes.get("organization_id") or deal.organization_id
     organization = _organization_name(conn, organization_id)
     stage = changes.get("stage") or deal.stage

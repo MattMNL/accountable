@@ -12,14 +12,16 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 40px;
+  min-height: 40px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--r-control);
   background: transparent;
   color: var(--ink);
   font-weight: 500;
-  white-space: nowrap;
+  /* A name too long for its button, such as "Onderhandeling", takes two lines. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 .stage:hover {
   background: var(--page);
@@ -58,7 +60,7 @@
   .stage {
     flex-direction: column;
     gap: 2px;
-    height: 52px;
+    min-height: 52px;
     padding: var(--space-1);
     font-size: 13px;
     line-height: 16px;

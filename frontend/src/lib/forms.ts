@@ -1,28 +1,16 @@
-// The checks every form shares, in the same words as the server (Decision 4).
-// Fields hold text, as inputs do, and each schema turns them into what the API takes.
+// The checks every form shares, with the same codes as the server's, which `problemText` puts into words as they're drawn
+// (Decision 4). Fields hold text, as inputs do, and each schema turns them into what the API takes.
 import { z } from 'zod'
+import { perLanguage } from './language'
+import { problem, type ProblemCode } from './problems'
 
-export const MESSAGES = {
-  name: 'Enter a name.',
-  firstName: 'Enter a first name.',
-  choose: 'Choose one from the list.',
-  website: 'Enter a web address like company.com.',
-  email: 'Enter an email like name@company.com.',
-  organization: 'Choose an organization.',
-  value: 'Enter a whole number of dollars from $0 to $100,000,000.',
-  probability: 'Enter a whole percentage from 0 to 100.',
-  fixedProbability: 'Won and Lost have a fixed probability.',
-  date: 'Enter a date.',
-  dateTime: 'Enter a date and time.',
-  description: 'Enter a description.',
-} as const
-
+/** Text over its limit, such as 5,000 characters for notes. */
 export function tooLong(limit: number): string {
-  return `Use ${limit.toLocaleString('en-US')} characters or fewer.`
+  return problem('too_long', { limit })
 }
 
-export function requiredText(limit: number, message: string) {
-  return z.string().trim().min(1, message).max(limit, tooLong(limit))
+export function requiredText(limit: number, missing: ProblemCode) {
+  return z.string().trim().min(1, problem(missing)).max(limit, tooLong(limit))
 }
 
 /** Empty text is sent as null. */
@@ -49,7 +37,7 @@ export function normalizeWebsite(text: string): string | null {
 export const website = z
   .string()
   .trim()
-  .refine((text) => !text || normalizeWebsite(text) !== null, MESSAGES.website)
+  .refine((text) => !text || normalizeWebsite(text) !== null, problem('enter_website'))
   .transform((text) => (text ? normalizeWebsite(text) : null))
 
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/
@@ -57,22 +45,33 @@ const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/
 export const email = z
   .string()
   .trim()
-  .refine((text) => !text || (text.length <= 254 && EMAIL.test(text)), MESSAGES.email)
+  .refine((text) => !text || (text.length <= 254 && EMAIL.test(text)), problem('enter_email'))
   .transform((text) => text || null)
 
-/** "$48,500", "48,500" and "48500" are all 48500. */
+/** What the chosen language puts between groups of three digits: "," or ".". */
+const separator = perLanguage(
+  (locale) => new Intl.NumberFormat(locale).formatToParts(1_000_000).find((part) => part.type === 'group')?.value,
+)
+
+/** "$48,500", "48,500" and "48500" are all 48500, and so are "$ 48.500" in Dutch and "48.500 $" in Spanish. A separator
+ * counts only between groups of three digits, so an amount that means something else in another language is refused
+ * rather than guessed at (detail 29). */
 export function readWhole(text: string): number | null {
-  const plain = text.trim().replace(/^\$/, '').replace(/,/g, '').trim()
-  return /^\d+$/.test(plain) ? Number(plain) : null
+  const plain = text
+    .trim()
+    .replace(/^\$\s*|\s*\$$/, '')
+    .split(separator() ?? ',')
+  const isGrouped = /^\d{1,3}$/.test(plain[0] ?? '') && plain.slice(1).every((group) => /^\d{3}$/.test(group))
+  return isGrouped || (plain.length === 1 && /^\d+$/.test(plain[0] ?? '')) ? Number(plain.join('')) : null
 }
 
-export function wholeNumber(low: number, high: number, message: string) {
+export function wholeNumber(low: number, high: number, wrong: ProblemCode) {
   return z
     .string()
     .refine((text) => {
       const number = readWhole(text)
       return number !== null && number >= low && number <= high
-    }, message)
+    }, problem(wrong))
     .transform((text) => readWhole(text) as number)
 }
 
@@ -80,14 +79,14 @@ export function wholeNumber(low: number, high: number, message: string) {
 export function optionalChoice(values: readonly string[]) {
   return z
     .string()
-    .refine((value) => value === '' || values.includes(value), MESSAGES.choose)
+    .refine((value) => value === '' || values.includes(value), problem('choose_from_list'))
     .transform((value) => value || null)
 }
 
 export function requiredChoice<T extends string>(values: readonly T[]) {
   return z
     .string()
-    .refine((value) => values.includes(value as T), MESSAGES.choose)
+    .refine((value) => values.includes(value as T), problem('choose_from_list'))
     .transform((value) => value as T)
 }
 
@@ -96,11 +95,11 @@ export function isDate(text: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
 }
 
-export const requiredDate = z.string().refine(isDate, MESSAGES.date)
+export const requiredDate = z.string().refine(isDate, problem('enter_date'))
 
 export const optionalDate = z
   .string()
-  .refine((text) => text === '' || isDate(text), MESSAGES.date)
+  .refine((text) => text === '' || isDate(text), problem('enter_date'))
   .transform((text) => text || null)
 
 /** A record chosen from a list: "" for none. */
