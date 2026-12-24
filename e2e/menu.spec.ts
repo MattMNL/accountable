@@ -50,6 +50,7 @@ test('the menu works by keyboard alone', async ({ page }) => {
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeFocused()
   await page.keyboard.press('Escape')
@@ -58,7 +59,10 @@ test('the menu works by keyboard alone', async ({ page }) => {
 
   await page.keyboard.press('Space')
   await expect(menu(page)).toBeVisible()
+  await expect(page.getByRole('menuitemradio', { name: 'Light' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
+  // Radix moves the focus in a timer, so Enter waits for it, or it would choose Light.
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(menu(page)).toBeHidden()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

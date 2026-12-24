@@ -141,6 +141,9 @@ export async function pickUpAndMove(page: Page, dealId: number, keys: string[]) 
   await cardLink(page, dealId).focus()
   await page.keyboard.press('Space')
   await expect(said).toHaveText(/^Picked up /)
+  // dnd-kit starts listening for the arrow keys in a timer it sets as it picks the card up, so a
+  // key pressed at once, sooner than a person could, does nothing. This timer runs after that one.
+  await page.evaluate(() => new Promise((done) => setTimeout(done)))
   for (const key of keys) {
     const before = await said.textContent()
     await page.keyboard.press(key)

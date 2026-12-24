@@ -20,8 +20,9 @@ function key(params: Params): string {
  *
  * The table keeps its own copy and the address follows it. The router changes the address in a
  * transition, a moment later: a search box that showed only the address would lose keys typed
- * in between, and a sort would wait its turn (PERF-1). When the address changes for another
- * reason, such as Back, the table follows the address. */
+ * in between, and a sort would wait its turn (PERF-1). A second change can also come before the
+ * address has the first, so each one writes the whole of the table's latest copy. When the address
+ * changes for another reason, such as Back, the table follows the address. */
 export function useTableParams<F extends string = never>({ columns, defaultSort, filters, defaultFilter }: Options<F>) {
   const [address, setAddress] = useSearchParams()
   const fromAddress: Params = {
@@ -31,29 +32,37 @@ export function useTableParams<F extends string = never>({ columns, defaultSort,
   }
   const addressKey = key(fromAddress)
   const [params, setParams] = useState<Params>(fromAddress)
+  // The table's copy as of the last change, which may not have been drawn yet.
+  const latest = useRef(params)
   const written = useRef(new Set<string>())
 
   useEffect(() => {
-    if (written.current.delete(addressKey)) return
+    const hasCaughtUp = addressKey === key(latest.current)
+    // An earlier change of the table's own, with a later one still on its way.
+    if (!hasCaughtUp && written.current.has(addressKey)) return
+    // The router can skip an address that a later one replaced at once. Forget those here, or a
+    // link to one of them would look like the table's own change.
+    written.current.clear()
+    if (hasCaughtUp) return
     const [q = '', sort = '', filter = ''] = addressKey.split('\n')
-    setParams({ q, sort, filter })
+    latest.current = { q, sort, filter }
+    setParams(latest.current)
   }, [addressKey])
 
   const change = useCallback(
     (changes: Partial<Params>) => {
-      setParams((current) => {
-        const next = { ...current, ...changes }
-        written.current.add(key(next))
-        return next
-      })
+      const next = { ...latest.current, ...changes }
+      latest.current = next
+      written.current.add(key(next))
+      setParams(next)
       setAddress(
         (current) => {
-          const next = new URLSearchParams(current)
-          for (const [name, value] of Object.entries(changes)) {
-            if (value) next.set(name, value)
-            else next.delete(name)
+          const nextAddress = new URLSearchParams(current)
+          for (const [name, value] of Object.entries(next)) {
+            if (value) nextAddress.set(name, value)
+            else nextAddress.delete(name)
           }
-          return next
+          return nextAddress
         },
         { replace: true },
       )

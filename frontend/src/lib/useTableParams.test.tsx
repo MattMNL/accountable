@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -89,6 +89,29 @@ describe('useTableParams', () => {
     await act(() => router.navigate('/deals?q=harbour&filter=won'))
     expect(screen.getByRole('textbox', { name: 'Search deals' })).toHaveValue('harbour')
     expect(screen.getByText('Sorted by name ascending, showing won')).toBeInTheDocument()
+  })
+
+  /** Clears the search and picks a filter before the address has caught up with the first of them. */
+  function clearSearchAndPickWon() {
+    act(() => {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search deals' }), { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Won' }))
+    })
+  }
+
+  it('keeps both of two changes made before the address catches up (Decision 11)', () => {
+    renderAt('/deals?q=pilot&sort=-value')
+    clearSearchAndPickWon()
+    expect(screen.getByRole('textbox', { name: 'Search deals' })).toHaveValue('')
+    expect(screen.getByText('Sorted by value descending, showing won')).toBeInTheDocument()
+    expect(address()).toBe('?sort=-value&filter=won')
+  })
+
+  it('follows a link to an address that a quick second change had skipped', async () => {
+    const router = renderAt('/deals?q=pilot')
+    clearSearchAndPickWon()
+    await act(() => router.navigate('/deals'))
+    expect(screen.getByText('Sorted by name ascending, showing open')).toBeInTheDocument()
   })
 
   it('has no filter for a table that has none', () => {
