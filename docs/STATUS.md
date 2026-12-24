@@ -259,3 +259,7 @@ Run these in the project folder.
   - Fixed, in the app: a second change to a table's search, sort or filter, made before the address had the first, brought the old value back. Clearing the search and picking a filter at once showed the old search again. `useTableParams` now writes the whole of the table's latest copy each time (Decision 11), and a link to an address that such a change had skipped is followed. Two new Vitest tests fail without the fix.
   - Fixed, in the tests: dnd-kit starts listening for the arrow keys, and Radix moves a menu's focus, in a timer. `pickUpAndMove` and `e2e/menu.spec.ts` now wait for that before the next key. No time limit was changed.
   - The four passed five times each, then `npm run check` passed in one run: 538 Vitest tests at 97.6%, 92.8%, 98.4% and 98.8% coverage, 204 pytest tests at 94.9%, and all 157 end-to-end tests, the speed tests included.
+
+## i18n (branch `i18n`)
+
+- **Intent: written and questioned.** `docs/changes/i18n/intent.md` holds the change's text and the answers to eight questions: a picker in the user menu and on the sign-in screen, System as the default from the browser's languages, the choice kept in the browser, formats that follow the language, translated stages, statuses, activity types and industries, informal Dutch and Spanish, Spain's Spanish, and a check of the Dutch by you. No Spanish speaker will check the Spanish.
