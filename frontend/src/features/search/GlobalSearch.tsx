@@ -89,7 +89,7 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
           </Button>
         </Dialog.Close>
       </div>
-      <Command.List className={styles.list}>
+      <Command.List className={styles.list} label={t('search.suggestions')}>
         {!query ? <p className={styles.message}>{t('search.prompt')}</p> : null}
         {query && results && count === 0 && settled.trim() === query ? (
           <p className={styles.message}>{t('search.nothing', { query })}</p>

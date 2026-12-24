@@ -233,7 +233,7 @@ for (const [language, name] of [
   ['nl', 'Nederlands'],
   ['es', 'Español'],
 ] as const) {
-  test(`no page keeps a text in English when it changes to ${name}, with its charts as tables and its forms open`, async ({
+  test(`no page keeps a text in English when it changes to ${name}, with its charts as tables, and its forms and the search open`, async ({
     page,
     request,
   }) => {
@@ -263,6 +263,12 @@ for (const [language, name] of [
     await expect(showTable).toHaveCount(4)
     while ((await showTable.count()) > 0) await showTable.first().click()
     await look("the charts' tables")
+    await page.keyboard.press('Control+k')
+    const search = page.getByRole('dialog', { name: texts.search.title })
+    await look('the search')
+    await search.getByRole('combobox').fill('a')
+    await expect(search.getByRole('option').first()).toBeVisible()
+    await look("the search's results")
     for (const [path, open] of [
       ['/deals', texts.actions.addDeal],
       ['/contacts', texts.actions.addContact],

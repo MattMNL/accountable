@@ -364,6 +364,8 @@ export const es: Catalogue<'many'> = {
     // A phone shows only what comes before <kinds>.
     field: 'Busca <kinds>organizaciones, contactos y negocios</kinds>',
     label: 'Busca organizaciones, contactos y negocios',
+    // The list of results, for a screen reader.
+    suggestions: 'Sugerencias',
     prompt: 'Escribe un nombre o un correo.',
     nothing: 'Nada coincide con «{{query}}».',
     toMove: '↑↓ para moverte',

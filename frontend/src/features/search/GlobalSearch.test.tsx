@@ -121,4 +121,15 @@ describe('GlobalSearch', () => {
     const organizations = await screen.findByRole('group', { name: 'Organizaciones' })
     expect(within(organizations).getByRole('option')).toHaveTextContent('Servicios financieros')
   })
+
+  it.each([
+    ['en', 'Suggestions'],
+    ['nl', 'Suggesties'],
+    ['es', 'Sugerencias'],
+  ] as const)('tells a screen reader the name of the list of results in "%s"', async (language, name) => {
+    chooseLanguage(language)
+    const { user } = setup()
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.getByRole('listbox')).toHaveAccessibleName(name)
+  })
 })

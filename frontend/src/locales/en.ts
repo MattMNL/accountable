@@ -351,6 +351,8 @@ export const en = {
     // A phone shows only what comes before <kinds>.
     field: 'Search <kinds>organizations, contacts and deals</kinds>',
     label: 'Search organizations, contacts and deals',
+    // The list of results, for a screen reader.
+    suggestions: 'Suggestions',
     prompt: 'Type a name or an email.',
     nothing: 'Nothing matches “{{query}}”.',
     toMove: '↑↓ to move',

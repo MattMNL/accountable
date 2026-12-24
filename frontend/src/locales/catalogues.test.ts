@@ -37,12 +37,11 @@ it("finds the server's codes", () => {
 describe.each(catalogues)('the $id catalogue', ({ id, texts }) => {
   it("has places for the same names and numbers as the English in every text, and no text that's empty", () => {
     const wrong = [...texts].filter(([key, text]) => {
-      const source = english.get(key) ?? english.get(key.replace(PLURAL, '_other'))
+      const source = english.get(key.replace(PLURAL, '_other'))
       if (source === undefined || text.trim() === '') return true
-      // "1 deal" may leave the number out, as in "its deal".
-      const wanted = places(source)
-      const given = places(text)
-      return key.endsWith('_one') ? given.some((place) => !wanted.includes(place) && place !== 'count') : wanted.join() !== given.join()
+      // "1 deal" may leave its number out, as in "its deal", but no other place.
+      const needed = (words: string) => places(words).filter((place) => !(key.endsWith('_one') && place === 'count'))
+      return needed(source).join() !== needed(text).join()
     })
     expect(wrong).toEqual([])
   })

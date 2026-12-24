@@ -349,6 +349,8 @@ export const nl: Catalogue = {
     // A phone shows only what comes before <kinds>.
     field: 'Zoek <kinds>organisaties, contacten en deals</kinds>',
     label: 'Zoek organisaties, contacten en deals',
+    // The list of results, for a screen reader.
+    suggestions: 'Suggesties',
     prompt: 'Typ een naam of een e-mailadres.',
     nothing: 'Niets gevonden voor “{{query}}”.',
     toMove: '↑↓ om te bewegen',
