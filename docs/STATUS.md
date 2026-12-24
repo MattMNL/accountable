@@ -286,6 +286,4 @@ Run these in the project folder.
 - **The Dutch: read by you** (Dec 24). You read through the main pages and found nothing more to change. Before that, the full `npm run check` passed once more on the committed build, and the four screenshots, taken again, were identical to the ones in the folder.
 - **ui-check again, on every page behind the sign-in** (Dec 24), on the committed build in English, at the three sizes, light and dark: nothing broken and nothing in the console. The local data was the same before and after. The 86 screenshots are in `.playwright-mcp/ui-check/signed-in/`, which git ignores.
   - Fixed from its findings, in the spec only: `docs/specs/visual-design.md` and `docs/specs/general.md` gave the wrong space left of the content and the wrong width. It's 8 px on a computer and a tablet, as in Mockup C, and the content is 1,008 px wide at 1280 px. The app, which is the same as on `main` here, didn't change.
-- **Still to do before the review, by you:**
-  - use the app in Dutch on the iPhone and the iPad, with VoiceOver on the iPhone
-  - Safari on the computer, in Dutch and in Spanish
+- **The rest of the plan's checks by hand, done by you** (Dec 24): nothing found. They were the app in Dutch on the iPhone and the iPad, with VoiceOver on the iPhone, and Safari on the computer in Dutch and in Spanish. Every check in the plan is now done, and the branch is ready for the review.
