@@ -190,16 +190,19 @@ function textsIn(section: object, path = ''): [key: string, text: string][] {
   )
 }
 
+/** A place for a name or a number, such as {{name}}, or {hotkey}, which Radix fills in. */
+const PLACE = /\{\{?.*?\}\}?/
+
 /** What a text looks like on the page: a sentence with elements in it is in several parts, and a name or a number
  * may be anything. Parts with no words of their own are left out. */
 function patternsOf(text: string): string[] {
   return text
     .split(/<[^>]+>/)
     .map((part) => part.trim())
-    .filter((part) => /\p{L}{2}/u.test(part.replace(/\{\{.*?\}\}/g, '')))
+    .filter((part) => /\p{L}{2}/u.test(part.split(PLACE).join('')))
     .map((part) =>
       part
-        .split(/\{\{.*?\}\}/)
+        .split(PLACE)
         .map((words) => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
         .join('.+'),
     )
@@ -229,6 +232,15 @@ function everythingSaid(page: Page): Promise<string[]> {
   })
 }
 
+/** The names that only a screen reader hears. A library may give one of its own, in English, that no code of ours shows. */
+function hiddenNames(page: Page): Promise<string[]> {
+  return page
+    .locator('[aria-label], [aria-roledescription]')
+    .evaluateAll((elements) =>
+      elements.flatMap((element) => ['aria-label', 'aria-roledescription'].flatMap((name) => element.getAttribute(name)?.trim() || [])),
+    )
+}
+
 for (const [language, name] of [
   ['nl', 'Nederlands'],
   ['es', 'Español'],
@@ -239,10 +251,14 @@ for (const [language, name] of [
   }) => {
     const english = onlyInEnglish(language)
     const texts = TEXTS[language]
+    const ours = textsIn(texts).flatMap(([, text]) => patternsOf(text).map((pattern) => new RegExp(`^${pattern}$`)))
     const stillEnglish: string[] = []
+    const notOurs: string[] = []
     const look = async (where: string) => {
       for (const text of new Set(await everythingSaid(page)))
         if (english.some((pattern) => pattern.test(text))) stillEnglish.push(`${where}: ${text}`)
+      for (const hidden of new Set(await hiddenNames(page)))
+        if (!ours.some((pattern) => pattern.test(hidden))) notOurs.push(`${where}: ${hidden}`)
     }
     const pages = await everyPage(request, language)
     for (const [index, [path, heading]] of (await everyPage(request)).entries()) {
@@ -285,7 +301,8 @@ for (const [language, name] of [
     await page.goto('/no-such-page')
     await expect(page.getByRole('heading', { name: texts.notFound.page })).toBeVisible()
     await look('a page that is not there')
-    expect(stillEnglish).toEqual([])
+    expect.soft(stillEnglish, 'texts still in English').toEqual([])
+    expect.soft(notOurs, 'names for a screen reader that are in no catalogue').toEqual([])
   })
 }
 

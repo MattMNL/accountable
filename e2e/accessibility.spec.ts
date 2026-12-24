@@ -48,7 +48,7 @@ async function focusRingShows(page: Page): Promise<string | null> {
   return page.evaluate(() => {
     const focused = document.activeElement as HTMLElement | null
     if (!focused || focused === document.body) return null
-    const ringed = (el: Element | null) => {
+    const ringed = (el: Element | null | undefined) => {
       if (!el) return false
       const style = getComputedStyle(el)
       return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2

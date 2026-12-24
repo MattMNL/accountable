@@ -1,0 +1,8 @@
+{
+  "extends": "../frontend/tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["vite/client", "node"]
+  },
+  "include": ["."]
+}

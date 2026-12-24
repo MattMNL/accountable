@@ -17,9 +17,10 @@ export const CHECKS = [
   ['check:gitleaks', 'Secrets (gitleaks)'],
 ]
 
-/** npm test: the frontend's type check and every set of tests, with coverage for the unit tests. */
+/** npm test: the type check of the frontend and the end-to-end tests, and every set of tests, with coverage for the
+ * unit tests. */
 export const TESTS = [
-  ['test:types', 'Type check, frontend (tsc)'],
+  ['test:types', 'Type check, frontend and e2e (tsc)'],
   ['test:unit', 'Frontend unit tests and coverage (Vitest)'],
   ['test:api', 'Backend tests and coverage (pytest)'],
   ['test:e2e', 'End-to-end tests (Playwright)'],

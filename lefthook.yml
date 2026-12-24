@@ -34,7 +34,7 @@ pre-commit:
             glob: '**/*.py'
             run: uv run ruff check --force-exclude {staged_files}
           - name: tsc
-            glob: 'frontend/**/*.{ts,tsx}'
+            glob: '{frontend,e2e}/**/*.{ts,tsx}'
             run: npm run --silent test:types
           - name: ty
             glob: 'backend/**/*.py'

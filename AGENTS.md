@@ -26,13 +26,14 @@ Update `docs/STATUS.md` when you finish a piece of work
 Each change has a folder named after its branch, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. The MVP's is `docs/changes/mvp/`.
 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
+- Before you write in the spec how the app is today, check it: read the code, and measure any size in the browser. Take care with words such as "every" and "always".
 - A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. Once it's merged, the spec describes the product with the change in it.
 - Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Text and languages
 
-Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every text is in the catalogues, `frontend/src/locales/en.ts`, `nl.ts` and `es.ts`: add a new one to all three, with the terms in "The main terms". ESLint refuses text in the rest of the frontend. A component that shows text, a date, a number or an amount calls `useText`.
+Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every text is in the catalogues, `frontend/src/locales/en.ts`, `nl.ts` and `es.ts`: add a new one to all three, with the terms in "The main terms". ESLint refuses text in the rest of the frontend. A component that shows text, a date, a number or an amount calls `useText`. A library can bring English of its own, such as the name cmdk gives its list for a screen reader, which ESLint can't see: look for its defaults, and give it a text from the catalogues.
 
 ## Checks and tests
 
@@ -40,7 +41,7 @@ Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every t
 
 - formatting: Prettier for the frontend and ruff format for the backend
 - lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. In `e2e/`, ESLint also refuses a key press straight after another: wait for what the first one did.
-- types: tsc for the frontend and ty for the backend
+- types: tsc for the frontend and the end-to-end tests, and ty for the backend
 - citations: code cites the spec's IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
 - `npm test`: the frontend unit tests (Vitest) and the backend tests (pytest), each with at least 80% coverage, and the end-to-end tests (Playwright, in the installed Chrome)
@@ -58,6 +59,7 @@ How to use them:
 - The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
 - The end-to-end tests run only in Chrome, so they can't show a fault of Safari's. When a change touches a form field, a control's look or the phone's layout, ask the person to look at it on an iPhone before the review.
+- See each new or changed test fail once, by breaking on purpose what it checks. A test that compares nothing passes too.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
 - The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, the others still run. Rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.
 - If any other test fails only by running out of time, such as "Test timed out in 5000ms", look at the machine's load (`uptime`), then rerun that test's file once, with nothing else running. If it times out again, it's a real failure. Say in your report that it needed a rerun, and never raise the time limit to get past it.

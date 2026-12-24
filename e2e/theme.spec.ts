@@ -93,7 +93,7 @@ test('Dark turns every section dark, and stays from page to page', async ({ page
     ['Contacts', 'Contacts'],
     ['Organizations', 'Organizations'],
     ['Dashboard', 'Dashboard'],
-  ]) {
+  ] as const) {
     await nav.getByRole('link', { name: link }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
     await expectDark(page)
