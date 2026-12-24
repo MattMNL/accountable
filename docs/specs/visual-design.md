@@ -94,7 +94,8 @@ The sizes are the same in every layout, with one exception: text in fields is 16
 
   | | Phone | Tablet | Desktop |
   |---|---|---|---|
-  | Content margins | 16 px | 24 px | 32 px |
+  | Content margin, right | 16 px | 24 px | 32 px |
+  | Content margin, left | 16 px | 8 px, beside the rail | 8 px, beside the sidebar |
   | Gaps between panels | 16 px | 24 px | 24 px |
   | Panel padding | 20 px | 24 px | 28 px |
   | The dashboard's hero padding | 20 px | 28 px | 32 px |

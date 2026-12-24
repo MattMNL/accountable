@@ -49,7 +49,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
   - **Tablet, a rail:** 96 px wide, or as wide as its longest name needs, as "Organizaciones" does in Spanish, on the page background, with each name under its icon. The open page has the sidebar's pill. The wordmark isn't shown.
   - **Phone, a tab bar:** fixed along the bottom, 56 px tall plus the room a phone needs for its home bar, in `--panel` with a very soft shadow and no line along its top. Each name sits under its icon, at 12 px. The open page has a pill in the page's colour, its icon in `--primary-text` and its name in semibold. Each tab is as wide as its name needs, so all five names show in full at 320 px, in every language. The page ends above the bar, so its last lines are never covered.
 - **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4). It scrolls away with the page. On a phone and a tablet the hint isn't shown, and on a phone the field just says "Search".
-- **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is about 984 px wide. A tablet has 24 px margins, and a phone has 16 px margins and gaps.
+- **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is 1,008 px wide, with 8 px between it and the sidebar and a 32 px margin at its right. A tablet has 8 px beside the rail and a 24 px margin at its right, and a phone has 16 px margins and gaps.
 
 ## Screens
 
