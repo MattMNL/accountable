@@ -13,7 +13,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 - **DATA-1** In Supabase mode the team's data is kept in Postgres on Supabase. In local mode, and in the tests, it's kept in a SQLite file on the computer, which git ignores (AUTH-6). The code is the same for both (Decision 33).
 - **DATA-2** Each time it starts, the app brings the database's tables up to date (Decision 33). When the database is new, it then fills it with the sample data, so Supabase gets the sample data on its first start.
 - **DATA-3** `npm run seed` warns that it will replace all the data with the sample data, and does so only if you type `yes`. It works while the app is running; refresh the browser afterwards. It works on the local SQLite file only, whatever the settings say, so it can never replace the team's data on Supabase.
-- **DATA-4** The sample data is for a business selling B2B software and services, with deals from about $5,000 to $150,000. It contains:
+- **DATA-4** The sample data is for a business selling B2B software and services, with deals from about $5,000 to $150,000. It's in English, whichever language the app is shown in (LANG-4). It contains:
   - organizations across several industries
   - contacts at every status, with job titles that fit
   - deals at every stage: deals won and lost spread over the past 12 months, some of them in the last 30 days; open deals expected to close in the months ahead; and a few running late

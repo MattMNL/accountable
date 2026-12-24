@@ -10,7 +10,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 These apply to the Organizations, Contacts and Deals tables. On a phone and a tablet their rows are cards (TBL-7).
 
-- **TBL-1** A search box filters the rows as you type. It matches any text column shown, ignoring capitals.
+- **TBL-1** A search box filters the rows as you type. It matches any text column shown, ignoring capitals, in the words on the page, such as "Offerte" for a stage in Dutch.
 - **TBL-2** Clicking a column heading sorts by it, and clicking again reverses the order. The heading shows which way the column is sorted. Cards are sorted with "Sort by" (TBL-7).
 - **TBL-3** An Add button opens a form for a new record. When it's saved, the new record appears in the table.
 - **TBL-4** Each row or card has Edit, which opens the same form filled in, and Delete (DEL-1). Clicking a record's name opens its page.
@@ -20,7 +20,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
 
 ## Decisions
 
-- **Decision 4. Error messages.** Pydantic validators raise `ValueError` with the words the user sees. A handler for `RequestValidationError` turns each error into `{"errors": {field: message}}`, strips Pydantic's "Value error, " prefix, and gives type errors the field's own message. The frontend's form checks (`lib/forms.ts` and each feature's `schema.ts`) use the same words:
+- **Decision 4. Error messages.** Each message has a code, its English words and a text in each catalogue. The server's checks answer with the code and the English words, and a type error gets the field's own message. The frontend's form checks (`lib/forms.ts` and each feature's `schema.ts`) use the same codes. The page shows the text in the chosen language (Decision 43), and an error already under a field changes with it. In English:
 
   | Field | Message |
   |---|---|
@@ -39,7 +39,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   | When an activity happened | "Enter a date and time." |
   | Industry, status, stage, type | "Choose one from the list." |
 
-- **Decision 11. Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3). The table and the cards use the same ones, so changing layout keeps them too (GEN-7).
+- **Decision 11. Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3). The table and the cards use the same ones, so changing layout keeps them too (GEN-7). Sorts and filters are kept by ID, such as `?filter=proposal`, so a link gives everyone the same rows. A search is kept as it was typed, so a link that searches for a translated word, such as "Offerte", finds nothing for someone reading in another language.
 - **Decision 39. The cards are a list, and only those in view are drawn.** A table restyled as cards stops being a table to some screen readers, so the cards are a list of their own: each has the name as a heading and a link, and its fields as a description list.
   - Both come from the same column definitions and the same sorted and searched rows, so they can't disagree.
   - The cards scroll with the page, not in a panel of their own, which is awkward by touch. TanStack Virtual draws only the cards in view and measures each one, because long text makes some taller. Each card says its place and how many there are, such as 12 of 3,000, since a screen reader can't count the ones that aren't drawn.

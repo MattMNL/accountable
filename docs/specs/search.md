@@ -23,6 +23,6 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 ## Screens
 
-- **The search** opens over the page: the field, the results in their groups, each with its kind's icon, name and detail, and a line of key hints at the foot.
+- **The search** opens over the page: the field, the results in their groups, each with its kind's icon, name and detail, and a line of key hints at the foot. An organization's detail is its industry, in the chosen language.
   - On a tablet, a "Close" button beside the field takes the place of the hints.
   - On a phone it's the same, but fills the screen, with the field at the top so that the on-screen keyboard doesn't cover the results. Long names wrap rather than being cut off.

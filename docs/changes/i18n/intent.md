@@ -17,6 +17,7 @@ A language picker on every page, across every section.
 - The choice is remembered in the browser, like the theme, not in the database.
 - Current English text stays as it is.
 - Allows for other languages to be easily added later.
+- A lint rule refuses text written in the frontend's code instead of the translations, so the app stays fully translated after this change.
 - Adds Dutch(nl) and Spanish(es).
 - Dates, times, numbers and money follow the language, such as "15 dec 2026", "15:30" and "$ 48.500" in Dutch. Amounts stay in US dollars. The value field on a deal also accepts amounts typed the language's way.
 - The stages, contact statuses, activity types and industries are translated too, such as "Proposal" as "Offerte" and "Propuesta". A usual loanword, such as "Lead" in Dutch, stays. What's stored in the database doesn't change.

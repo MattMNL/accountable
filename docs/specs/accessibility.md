@@ -22,6 +22,7 @@ The pipeline's, the tables' and the charts' accessibility design are in [pipelin
 ## Accessibility design
 
 - **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green. In dark mode it's a lighter Cerulean, `#5BBDE0` (7.63:1 on the page, 9.80:1 on black), stays Sea Green on the hero, and is the page's colour on Sea Mist surfaces such as a toast (11.24:1).
+- **Language:** the page says which language it's in, and changes that with the choice ([language.md](language.md)).
 - **Motion:** with "reduce motion" turned on, there are no animations except the drag itself.
 - **Full dates:** a time such as "2 hours ago" or "Dec 15, 3:30 PM" is a button that shows its full date, "Tuesday, December 15, 2026 at 3:30 PM", on hover, a tap or keyboard focus. Escape or a tap elsewhere closes it. The full date is always the button's description, so a screen reader reads it without opening anything.
 - **Text that's cut off:** only the desktop's tables cut long text off, after two lines. Its tooltip needs a pointer or the keyboard, so on a touch screen that wide, the record's page is where all of it shows.

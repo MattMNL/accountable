@@ -8,7 +8,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## The product
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for a small team, who share it on the web, on their computers, tablets and phones. Think of it as a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and it's a pleasure to use.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for a small team, who share it on the web, on their computers, tablets and phones. Think of it as a private Salesforce that does the everyday CRM essentials really well, in English, Dutch or Spanish. It feels sharp, modern and professional, and it's a pleasure to use.
 
 **Who it's for.** The sales team of a small business that sells B2B software and services to companies in many industries. They use Accountable every day, each signed in as themselves, and aren't technical. No other systems are involved yet.
 
@@ -23,14 +23,15 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - A search in the top bar finds organizations, contacts and deals from any page.
 - Activities (notes, calls, emails and meetings) are logged on contacts and deals, and a follow-up date turns one into a task on the dashboard.
 - Realistic sample data, for a business selling B2B software and services, makes every screen look alive the first time it starts.
-- A menu under your initials, with your name and email, the theme, Light, Dark or System, remembered in the browser, and signing out. System, the default, follows the device.
+- **In English, Dutch and Spanish**: everything Accountable says, with dates, numbers and money written each language's way. Everyone works on the same data, and what people typed stays as they wrote it.
+- A menu under your initials, with your name and email, the theme, the language and signing out. The theme is Light, Dark or System, and the language English, Dutch, Spanish or System. Both are remembered in the browser. System, the default for both, follows the device's theme and the browser's language. The sign-in screen has the language too.
 - It runs on Render's free plan, with the data in Postgres on Supabase. On a computer, `npm run dev` uses Supabase too, and `npm run dev:local` runs on a local SQLite file, signed in as a built-in test user, for the tests and for working offline.
 
-**Not included.** Roles and permissions, as everyone can do everything; signing up, signing in with Google or a magic link, and resetting a password; moving the data from a local SQLite file to Supabase; seeing another person's changes without refreshing; an app to install from an app store, or working offline on a phone; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; undo after a delete; selecting several rows at once; archiving; and any history beyond the timelines. "Later", at the end, says which of these are planned.
+**Not included.** Roles and permissions, as everyone can do everything; signing up, signing in with Google or a magic link, and resetting a password; moving the data from a local SQLite file to Supabase; seeing another person's changes without refreshing; an app to install from an app store, or working offline on a phone; AI features; email, calendar or phone integrations; currencies other than US dollars; languages other than English, Dutch and Spanish; choosing a language by where someone is; keeping someone's language with their account, so that it follows them to another device; translating what people typed; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; undo after a delete; selecting several rows at once; archiving; and any history beyond the timelines. "Later", at the end, says which of these are planned.
 
 ## Index
 
-The detail is in one file per area of the product, such as deals or the dashboard, and one for each concern that runs across them, such as the visual design or the tests. Each ID is defined in one file, listed here.
+The detail is in one file per area of the product, such as deals or the dashboard, and one for each concern that runs across them, such as the visual design or the tests. Each ID is defined in one file, listed here. The spec quotes the app's English text; [language.md](specs/language.md) has the main terms in Dutch and Spanish.
 
 | File | What it covers | Its IDs |
 |---|---|---|
@@ -38,6 +39,7 @@ The detail is in one file per area of the product, such as deals or the dashboar
 | [general.md](specs/general.md) | Where it runs, saving and money; navigation and the page layout; what dates mean; record pages; loading, empty and error states; speed | GEN-1, GEN-2, GEN-4, GEN-5, NAV-1 to NAV-3, PERF-1, BR-3, detail 6, Decisions 2, 6, 19 and 22 |
 | [screen-sizes.md](specs/screen-sizes.md) | Phone, tablet and desktop: which layout a window gets, the browsers, what the layouts share, and touch | GEN-3, GEN-7, Decision 38 |
 | [theme.md](specs/theme.md) | The theme and the user menu: Light, Dark or System, where the choice is kept, drawing a page dark from the start, and the menu under your initials | GEN-6, NAV-4, Decision 26 |
+| [language.md](specs/language.md) | English, Dutch and Spanish: choosing one, what's translated and what isn't, the main terms, the catalogues, the server's messages, formats, reading typed amounts, and adding a language | LANG-1 to LANG-5, details 28 and 29, Decisions 41 to 44 |
 | [tables.md](specs/tables.md) | Tables and forms: the Organizations, Contacts and Deals tables, their cards on a phone and a tablet, their search, sort and filters, the forms, duplicates and the error messages | TBL-1 to TBL-7, detail 18, Decisions 4, 11 and 39 |
 | [organizations.md](specs/organizations.md) | What an organization has, its table and page, and the industries | ORG-1 to ORG-3, detail 19 |
 | [contacts.md](specs/contacts.md) | What a contact has, their name and status, status changes, their table and page | CON-1 to CON-3, BR-5, details 16 and 17 |

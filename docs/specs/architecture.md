@@ -82,7 +82,9 @@ frontend/src/
   features/             one folder per area, with its pages, forms, query hooks and logic;
                         features/auth/ holds the session and the sign-in screen
   lib/                  formatting, dates, table search and sort, delete messages, the colour
-                        mode (theme.ts), the layout (screen.ts) and contrast maths (contrast.ts)
+                        mode (theme.ts), the language (language.ts), the layout (screen.ts) and
+                        contrast maths (contrast.ts)
+  locales/              the catalogues: every text in English, Dutch and Spanish (Decision 42)
   styles/               tokens.css (brand variables, light and dark) and its test, global.css, and
                         the test of the layouts' sizes (Decision 38)
 e2e/                    Playwright Test, with the installed Chrome; support/ starts the servers
@@ -100,7 +102,7 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 | Endpoint | What it does |
 |---|---|
 | `GET /api/config` | Open while signed out: the mode, and in Supabase mode Supabase's address and publishable key (Decision 31) |
-| `GET /api/meta` | Stages with their usual probabilities, statuses, activity types and industries: one source for both ends |
+| `GET /api/meta` | Stages with their usual probabilities, statuses, activity types and industries, with their English names: one source for both ends |
 | `GET /api/organizations` | Every organization, with its contact count, open deal count and open value |
 | `POST /api/organizations`, `PATCH /api/organizations/{id}` | Create or edit one |
 | `GET /api/organizations/{id}` | One organization with its contacts and deals |
@@ -117,7 +119,8 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 
 - Records carry `created_by_name` and `updated_by_name`, and timeline entries `by_name` (WHO-2).
 - A request without a valid token returns `401` with "Sign in to continue.". If Supabase's keys can't be fetched, `503` (Decision 29).
-- A form error returns `422` with `{"errors": {"field": "message"}}`, in the words shown to the user (Decision 4).
+- Every error has its words in English and a code, which the page turns into the chosen language (Decision 43).
+- A form error returns `422` with `{"errors": {"field": "message"}, "codes": {"field": {"code": "too_long", "limit": 120}}}` (Decision 4).
 - A duplicate returns `409` with the message and the existing record (`{"kind", "id", "name"}`), so the form can link to it.
 - A missing record returns `404`.
 - A request addressed to any name other than `localhost`, `127.0.0.1` or, on Render, the service's own address returns `400` (Decision 21).
@@ -135,7 +138,8 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
   - Radix UI primitives for dialogs, alert dialogs, menus, selects, tooltips, toasts and checkboxes.
   - cmdk for the Ctrl+K search.
   - React Hook Form with Zod for forms.
-  - date-fns for dates and lucide-react for icons.
+  - i18next with react-i18next for the texts in each language (Decision 42).
+  - date-fns to work out dates, the browser's `Intl` to write them (Decision 44), and lucide-react for icons.
   - Fontsource for the fonts.
   - supabase-js to sign in, keep and refresh the session, and sign out, in both modes (AUTH-4).
 - **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed, from one list in `api/keys.ts`.

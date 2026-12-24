@@ -29,4 +29,4 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 | notes | text | optional, ≤ 5,000 |
 | created_at, updated_at | datetime | set by the server |
 
-The industries are Software & IT, Financial services, Healthcare, Manufacturing, Retail & e-commerce, Education, Professional services, Logistics & transport, Media & marketing, Real estate & construction, Energy & utilities, Hospitality & travel, Non-profit, Public sector and Other.
+The industries are Software & IT, Financial services, Healthcare, Manufacturing, Retail & e-commerce, Education, Professional services, Logistics & transport, Media & marketing, Real estate & construction, Energy & utilities, Hospitality & travel, Non-profit, Public sector and Other. They're stored under these English names, listed in this order in every language, and shown in the chosen one (LANG-1).

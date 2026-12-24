@@ -18,7 +18,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - an organization: required
   - a main contact: optional, chosen from the organization's contacts
   - a stage
-  - a value: required, whole dollars from $0 to $100,000,000
+  - a value: required, whole dollars from $0 to $100,000,000, typed the way the chosen language writes it (detail 29)
   - a probability of close: a whole percentage from 0 to 100
   - a close date: required
 - **DEAL-2** Each stage has a usual probability: New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100% and Lost 0%.

@@ -6,7 +6,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 
 ## Rules in detail
 
-- **Detail 26. A person's name.** The display name set on their user in Supabase: the first of `display_name`, `full_name` and `name` in their user metadata that isn't blank. Without one, the part of their email before the @, and without an email, "Someone". Up to 120 characters. The backend and the frontend work it out the same way, from the token.
+- **Detail 26. A person's name.** The display name set on their user in Supabase: the first of `display_name`, `full_name` and `name` in their user metadata that isn't blank. Without one, the part of their email before the @, and without an email, "Someone", which is saved as their name and so is the same in every language (LANG-4). Up to 120 characters. The backend and the frontend work it out the same way, from the token.
 - **Detail 27. What counts as a change.** Saving a record's form with something different, changing a deal's stage by any route, a status change, and ticking a follow-up done or not done each set who last changed the record and when. A save that changes nothing, even one that sends every field, moving a card up or down within its column, and logging an activity on a record change no one. A stage change that makes the main contact a customer (BR-5) records the person who moved the deal, on the contact and on both changes.
 
 ## Requirements
@@ -39,7 +39,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 
 ## Screens
 
-- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable". On a phone the panel takes the screen's width, with 16 px on either side, up to 480 px when the phone is turned.
+- **Sign-in screen.** One panel in the middle of the page, on the page background: the "Accountable" wordmark, the title "Sign in", Email and Password, both marked "Required", and a full-width primary button, "Sign in" ("Signing in…" while it works). In local mode a note under the form, on the Cerulean tint, says "Local mode, on this computer only. Sign in as test@example.com with the password accountable.", with the email and password in JetBrains Mono. The browser tab says "Sign in · Accountable". A small "Language" dropdown sits under the panel (LANG-2, "Screens" in [language.md](language.md)). On a phone the panel takes the screen's width, with 16 px on either side, up to 480 px when the phone is turned.
 - **Messages.**
 
   | When | What it says |

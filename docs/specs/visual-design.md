@@ -103,6 +103,8 @@ The sizes are the same in every layout, with one exception: text in fields is 16
 
 ## Words and formats
 
+This is the English text. The Dutch and the Spanish follow the same rules, with the terms in [language.md](language.md).
+
 - **Tone:** plain business English, short labels, no exclamation marks and no jargon.
   - The stages are New, Qualified, Proposal, Negotiation, Won and Lost. The statuses are Lead, Qualified and Customer, and the activity types Note, Call, Email and Meeting.
   - Buttons say what they do: "Add deal", "Log activity", "Mark done", "Delete contact".
@@ -110,6 +112,18 @@ The sizes are the same in every layout, with one exception: text in fields is 16
 - **Money:** `$48,500`. Chart axes may shorten it to `$50K` or `$1.2M`. Tiles, tables and cards always show the full amount.
 - **Dates:** the month is written as a word, so nothing is ambiguous: "Dec 15, 2026", or "Dec 15" in the current year. Times look like "3:30 PM". Recent activity uses "2 hours ago" for the last 24 hours and dates after that, with the full date in a tooltip.
 - **Counts:** "1 deal", "3 deals". **Percentages:** "25%".
+- **In each language** (LANG-3):
+
+  | | English | Dutch | Spanish |
+  |---|---|---|---|
+  | Money | `$48,500`, `$4,850` | `$ 48.500`, `$ 4.850` | `48.500 $`, `4850 $` |
+  | Chart axes | `$50K`, `$1.2M` | `$ 50K`, `$ 1,2 mln.` | `50 mil $`, `1,2 M$` |
+  | Percentages | 25% | 25% | 25 % |
+  | Dates | Dec 15, 2026 | 15 dec 2026 | 15 dic 2026 |
+  | Times | 3:30 PM | 15:30 | 15:30 |
+  | Full dates | Tuesday, December 15, 2026 at 3:30 PM | dinsdag 15 december 2026 om 15:30 | martes, 15 de diciembre de 2026, 15:30 |
+
+  Spanish groups the digits only from five up. An amount and its sign, or a number and its `%`, never split over two lines.
 
 ## Frontend
 
