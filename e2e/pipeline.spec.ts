@@ -5,6 +5,7 @@ import { addDaysISO, formatDate, todayISO } from '../frontend/src/lib/dates'
 import { formatMoney } from '../frontend/src/lib/format'
 import { getJson, type Deal, type Pipeline } from './support/api'
 import {
+  arrowDownTo,
   boardColumn,
   card,
   cardIds,
@@ -360,7 +361,7 @@ for (const [item, place] of [
         await expect(menuButton).toBeFocused()
         await page.keyboard.press('Enter')
         await expect(page.getByRole('menuitem', { name: 'Open' })).toBeFocused()
-        while (!(await choice.evaluate((element) => element === document.activeElement))) await page.keyboard.press('ArrowDown')
+        await arrowDownTo(page, choice)
         await saved(page, () => page.keyboard.press('Enter'))
       }
 

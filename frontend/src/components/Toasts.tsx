@@ -36,6 +36,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [])
   const remove = useCallback((id: number) => setItems((current) => current.filter((item) => item.id !== id)), [])
   const value = useMemo(() => show, [show])
+  // A closed message is removed once it has faded out, unless the page has gone by then.
+  const removals = useRef(new Set<number>())
+  useEffect(() => {
+    const timers = removals.current
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
   const viewportRef = useRef<HTMLOListElement>(null)
   const side = useClearOfFocus(viewportRef, items.length)
 
@@ -59,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             type={item.tone === 'error' ? 'foreground' : 'background'}
             duration={item.tone === 'error' ? Infinity : 5000}
             onOpenChange={(open) => {
-              if (!open) window.setTimeout(() => remove(item.id), 200)
+              if (!open) removals.current.add(window.setTimeout(() => remove(item.id), 200))
             }}
           >
             {item.tone === 'error' ? (

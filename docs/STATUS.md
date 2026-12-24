@@ -31,6 +31,13 @@ Accountable needs two free tools: **Node** (version 24 or later), which runs the
 
 The first `npm run dev` downloads Python 3.12 and the packages Accountable uses, so it needs the internet once and takes a few minutes. Later starts take seconds.
 
+### To change the code
+
+`npm run check` and every commit also need **gitleaks**, which looks for passwords and keys in the code.
+
+1. Install it. On a Mac, run `brew install gitleaks`. On Windows, run `winget install -e --id Gitleaks.Gitleaks`. On Linux, download it from https://github.com/gitleaks/gitleaks/releases.
+2. In the project folder, run `npm install`, which also sets up the check that runs at each commit, then `uv sync`.
+
 ## Connect to Supabase once
 
 `npm run dev` keeps the team's data in Supabase and signs people in there. `npm run dev:local`, below, needs none of this.
@@ -50,7 +57,7 @@ Run these in the project folder.
 - **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
 - **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
 - **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. A full run takes about ten minutes, including the speed tests on a large set of data.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
 
@@ -247,7 +254,7 @@ Run these in the project folder.
   - On the iPhone and the iPad, in Safari: a look at the pages, logging a call and adding a deal with the keyboard open, and on the iPad pressing and holding to drag a card.
   - On the iPhone: VoiceOver on the tab bar, the cards and moving a card, text at 200%, and a tap on the rows of the dashboard's two charts, which the review's fixes changed.
   - Safari on the computer at the three layouts.
-- **The full `npm run check` passes in one run, on the final code** (Dec 23, on a quiet Mac): 536 Vitest tests at 97.7%, 92.9%, 98.4% and 98.8% coverage (statements, branches, functions, lines), 204 pytest tests at 94.9%, and all 157 end-to-end tests, the 14 speed tests included. That was the last of the plan's checks. Next: `docs/IMPROVE.md`, then the merge.
+- **The full `npm run check` passes in one run, on the final code** (Dec 23, on a quiet Mac): 536 Vitest tests at 97.7%, 92.9%, 98.4% and 98.8% coverage (statements, branches, functions, lines), 204 pytest tests at 94.9%, and all 157 end-to-end tests, the 14 speed tests included. That was the last of the plan's checks.
 - **Four end-to-end tests that failed on every run on Dec 24: fixed.** They sent keys or changes within a few milliseconds of each other, which found one fault in the app and two in the tests.
   - Fixed, in the app: a second change to a table's search, sort or filter, made before the address had the first, brought the old value back. Clearing the search and picking a filter at once showed the old search again. `useTableParams` now writes the whole of the table's latest copy each time (Decision 11), and a link to an address that such a change had skipped is followed. Two new Vitest tests fail without the fix.
   - Fixed, in the tests: dnd-kit starts listening for the arrow keys, and Radix moves a menu's focus, in a timer. `pickUpAndMove` and `e2e/menu.spec.ts` now wait for that before the next key. No time limit was changed.

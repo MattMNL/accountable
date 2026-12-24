@@ -8,6 +8,14 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+// A key pressed before the app has done what the last one asked can get lost: Radix moves a menu's
+// focus, and dnd-kit starts listening for the arrow keys, in a timer. On a slow computer such a test
+// passes, and on a fast one it fails.
+const KEY_PRESS =
+  "ExpressionStatement[expression.argument.callee.object.property.name='keyboard'][expression.argument.callee.property.name='press']"
+const LOOP = ':matches(ForStatement, ForOfStatement, WhileStatement, DoWhileStatement)'
+const WAIT_FOR_THE_KEY = 'Wait for what a key did, such as with expect(…).toBeFocused(), before pressing the next.'
+
 export default defineConfig(
   globalIgnores(['**/dist/', '**/coverage/', 'test-results/', 'playwright-report/', 'docs/', 'course/', 'community_contributions/']),
   js.configs.recommended,
@@ -26,6 +34,17 @@ export default defineConfig(
   {
     files: ['frontend/src/components/DataTable/DataTable.tsx'],
     rules: { 'react-hooks/incompatible-library': 'off' },
+  },
+  {
+    files: ['e2e/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: `${KEY_PRESS} + ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
+        { selector: `${LOOP} > ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
+        { selector: `${LOOP} > BlockStatement > ${KEY_PRESS}:first-child:last-child`, message: WAIT_FOR_THE_KEY },
+      ],
+    },
   },
   // No function above a cyclomatic complexity of 15 (docs/STANDARDS.md).
   { rules: { complexity: ['error', 15] } },

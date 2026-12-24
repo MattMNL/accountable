@@ -6,7 +6,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
-import { expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
+import { arrowDownTo, expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
 import { touchScreen } from './support/screens'
 
 test.beforeAll(() => reseed())
@@ -134,6 +134,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByRole('alertdialog')).toBeVisible()
       await expectNoAxeProblems(page, 'the delete question')
       await page.keyboard.press('Escape')
+      await expect(page.getByRole('alertdialog')).toBeHidden()
 
       await page.keyboard.press('Control+k')
       await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('a')
@@ -324,8 +325,7 @@ test.describe('with the keyboard alone', () => {
     await expect(card.getByRole('button', { name: `Actions for ${deal.name}` })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menuitem', { name: 'Open' })).toBeFocused()
-    while (!(await page.getByRole('menuitem', { name: 'Qualified' }).evaluate((el) => el === document.activeElement)))
-      await page.keyboard.press('ArrowDown')
+    await arrowDownTo(page, page.getByRole('menuitem', { name: 'Qualified' }))
     await page.keyboard.press('Enter')
     await expect(toast(page, `Moved ${deal.name} to Qualified`)).toBeVisible()
     await expect(page.locator(`[data-stage="qualified"] a[data-deal="${deal.id}"]`)).toBeFocused()

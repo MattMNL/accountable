@@ -112,6 +112,15 @@ describe('the toasts', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Harbour expansion')
   })
 
+  it('leave no timer running when the page goes just after a message is closed', () => {
+    vi.useFakeTimers()
+    const { unmount } = renderWithProviders(<Saver />)
+    fireEvent.click(screen.getByRole('button', { name: 'Fail' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('do nothing for a page drawn without them', () => {
     render(<Saver />)
     act(() => screen.getByRole('button', { name: 'Save' }).click())

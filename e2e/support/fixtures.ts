@@ -88,6 +88,17 @@ export function count(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
+/** Presses the down arrow until `item` of the open menu has the focus. Radix moves the focus in a
+ * timer, so each press waits for the last one to have moved it. */
+export async function arrowDownTo(page: Page, item: Locator) {
+  const focused = page.locator(':focus')
+  while (!(await item.evaluate((element) => element === document.activeElement))) {
+    const before = await focused.textContent()
+    await page.keyboard.press('ArrowDown')
+    await expect(focused).not.toHaveText(before ?? '')
+  }
+}
+
 // --- The pipeline board -------------------------------------------------------------------
 
 /** A board column, found by its stage's name, such as "Qualified". */

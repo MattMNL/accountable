@@ -35,7 +35,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 `npm run check` runs every check in turn, each even when one before it fails, then prints a summary, and exits with 1 if anything failed:
 
 - formatting: Prettier for the frontend and ruff format for the backend
-- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15.
+- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. In `e2e/`, ESLint also refuses a key press straight after another: wait for what the first one did.
 - types: tsc for the frontend and ty for the backend
 - citations: code cites the spec's IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
@@ -43,7 +43,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 
 How to use them:
 
-- Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about ten minutes. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
+- Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
 - Run the checks and tests one run at a time, because two at once make each other fail. `npm run check`, `npm run check:quick` and `npm test` refuse to start beside each other. Nothing stops a single step or set, such as `npm run test:unit`, so don't start one beside another run, or end your turn while one runs in the background.
 - `npm run format` fixes the formatting.
 - `git commit` runs a pre-commit hook (lefthook, `lefthook.yml`): it formats the staged files and adds the fixes, then runs ESLint, ruff check, tsc, ty and gitleaks. Don't skip it with `--no-verify`; fix what it finds.
@@ -53,6 +53,7 @@ How to use them:
 - To run one step: `npm run check:prettier`, `check:eslint`, `check:ruff-format`, `check:ruff`, `check:ty`, `check:citations` or `check:gitleaks`, or one set of tests: `npm run test:types`, `test:unit`, `test:api` or `test:e2e`. Playwright also takes a spec's name: `npm run test:e2e -- pipeline`.
 - The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
+- The end-to-end tests run only in Chrome, so they can't show a fault of Safari's. When a change touches a form field, a control's look or the phone's layout, ask the person to look at it on an iPhone before the review.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
-- The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.
+- The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, the others still run. Rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.
 - If any other test fails only by running out of time, such as "Test timed out in 5000ms", look at the machine's load (`uptime`), then rerun that test's file once, with nothing else running. If it times out again, it's a real failure. Say in your report that it needed a rerun, and never raise the time limit to get past it.

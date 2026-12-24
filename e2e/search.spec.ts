@@ -94,9 +94,14 @@ test('a contact is found by email, and the arrow keys and Enter open a result', 
   const dialog = searchDialog(page)
   await expect(dialog.getByRole('group', { name: 'Deals' }).getByRole('option')).toHaveCount(5)
   const before = results.organizations.length + results.contacts.length + 1
-  for (let i = 0; i < before; i++) await page.keyboard.press('ArrowDown')
+  const selected = dialog.getByRole('option', { selected: true })
+  for (let i = 0; i < before; i++) {
+    const last = await selected.textContent()
+    await page.keyboard.press('ArrowDown')
+    await expect(selected).not.toHaveText(last ?? '')
+  }
   const second = results.deals[1]!
-  await expect(dialog.getByRole('option', { selected: true })).toContainText(second.name)
+  await expect(selected).toContainText(second.name)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/deals/${second.id}$`))
 })

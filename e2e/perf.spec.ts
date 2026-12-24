@@ -12,8 +12,6 @@ import { countRecords, seed } from './support/servers'
 import { touchScreen } from './support/screens'
 import { timeIt, type Done } from './support/timing'
 
-test.describe.configure({ mode: 'serial' })
-
 test.beforeAll(() => {
   test.setTimeout(180_000)
   seed('large')
