@@ -339,5 +339,5 @@ Run these in the project folder.
   - Happened twice, now in AGENTS.md: something the change added was missing from one of the spec's lists (dark mode's tokens, and now the end-to-end tests); and something the plan promised wasn't done, which only the review saw (i18n's speed comparison, and now a test).
   - `docs/IMPROVE.md`: those two are gone from "Seen once" and three mistakes are new there. It also says to look under `main` for what led to a change.
   - Every path and npm script that AGENTS.md, the review policy, the standards, the agents' files and the spec name exists, apart from the ones that are made when the app or the checks run.
-  - CI passed on `main` after the last merge (`349a727`, Dec 24). This branch isn't pushed yet, so CI hasn't run on it.
+  - CI passed on `main` after the last merge (`349a727`, Dec 24). It passed on this branch too, before the merge (`323a52e`, Dec 25).
 - **After the merge:** on the live site, check that `index-….js` has the one-year cache, and whether it's compressed. The backend doesn't compress it. If Render doesn't either, that's worth more than this whole change.
