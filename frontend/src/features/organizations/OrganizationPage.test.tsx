@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -157,5 +157,23 @@ describe('OrganizationPage', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Organization' })).toBeInTheDocument()
     expect(await screen.findByRole('status', { name: 'Loading the organization' })).toBeInTheDocument()
+  })
+
+  it('asks for the timeline without waiting for the organization (PERF-4)', async () => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(() => new Promise(() => {}))
+    vi.stubGlobal('fetch', fetch)
+    renderPage('/organizations/5')
+    const asked = () => fetch.mock.calls.map(([url]) => url)
+    await waitFor(() => expect(asked()).toHaveLength(2))
+    expect(asked().sort()).toEqual(['/api/organizations/5', '/api/organizations/5/timeline?limit=50'])
+  })
+
+  it("asks for nothing at an address that has no organization's ID", async () => {
+    const fetch = serveApi(() => undefined)
+    renderPage('/organizations/first')
+    expect(screen.getByRole('heading', { level: 1, name: 'No such organization' })).toBeInTheDocument()
+    // A request goes out a moment after the page is drawn, once the token is known.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

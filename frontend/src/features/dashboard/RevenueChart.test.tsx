@@ -35,7 +35,21 @@ function chart() {
   return screen.getByRole('group', { name: 'Revenue won, last 12 months' })
 }
 
+/** The drawing, which comes a moment after the rest (Decision 45). */
+function drawing() {
+  return screen.findByRole('application', { name: 'Revenue won per month' })
+}
+
 describe('RevenueChart', () => {
+  it('shows its title, figure, summary and "Show as table" at once, then draws the line', async () => {
+    renderWithProviders(<RevenueChart months={MONTHS} />)
+    expect(within(chart()).getByRole('heading', { name: 'Revenue won, last 12 months' })).toBeInTheDocument()
+    expect(within(chart()).getByText('$514,000', { selector: 'p' })).toBeInTheDocument()
+    expect(within(chart()).getByRole('button', { name: 'Show as table' })).toBeInTheDocument()
+    expect(screen.queryByRole('application')).toBeNull()
+    expect(chart()).toContainElement(await drawing())
+  })
+
   it("heads the chart with the year's revenue and a summary of its months", () => {
     renderWithProviders(<RevenueChart months={MONTHS} />)
     expect(within(chart()).getByText('$514,000', { selector: 'p' })).toBeInTheDocument()
@@ -44,17 +58,19 @@ describe('RevenueChart', () => {
     ).toBeInTheDocument()
   })
 
-  it('labels the latest month at the end of the line', () => {
+  it('labels the latest month at the end of the line', async () => {
     renderWithProviders(<RevenueChart months={MONTHS} />)
+    await drawing()
     expect(screen.getByText('$91,000', { selector: 'text' })).toBeInTheDocument()
     expect(screen.queryByText('$80,000', { selector: 'text' })).toBeNull()
   })
 
-  it('names every month, or every third on an upright phone, with the latest value above the end of its line', () => {
+  it('names every month, or every third on an upright phone, with the latest value above the end of its line', async () => {
     const months = () => screen.getAllByText(/^[A-Z][a-z]{2}$/, { selector: 'tspan' }).map((label) => label.textContent)
     const latest = () => screen.getByText('$91,000', { selector: 'text' })
     const resize = setWindowSize(844, 390)
     renderWithProviders(<RevenueChart months={MONTHS} />)
+    await drawing()
     expect(months()).toHaveLength(12)
     expect(latest()).toHaveAttribute('text-anchor', 'start')
     resize(...PHONE_SIZE)
@@ -65,7 +81,8 @@ describe('RevenueChart', () => {
   it("shows the first month's revenue and deals when the chart has the focus, and the next with the right arrow key", async () => {
     const user = userEvent.setup()
     renderWithProviders(<RevenueChart months={MONTHS} />)
-    act(() => screen.getByRole('application', { name: 'Revenue won per month' }).focus())
+    const line = await drawing()
+    act(() => line.focus())
     expect((await screen.findByText('January 2026:')).parentElement).toHaveTextContent('January 2026: $20,000 from 1 deal')
     await user.keyboard('{ArrowRight}')
     expect((await screen.findByText('February 2026:')).parentElement).toHaveTextContent('February 2026: $35,000 from 2 deals')
@@ -89,8 +106,9 @@ describe('RevenueChart', () => {
     expect(within(chart()).getByText('Nothing won in the last 12 months.', { selector: 'p' })).toBeInTheDocument()
   })
 
-  it('changes language with its months, its axis and its latest value', () => {
+  it('changes language with its months, its axis and its latest value', async () => {
     renderWithProviders(<RevenueChart months={MONTHS} />)
+    await drawing()
     expect(screen.getByText('$100K', { selector: 'tspan' })).toBeInTheDocument()
     chooseLanguage('nl')
     const drawn = [...document.querySelectorAll('svg text')].map((label) => label.textContent?.replaceAll('\u00a0', ' '))

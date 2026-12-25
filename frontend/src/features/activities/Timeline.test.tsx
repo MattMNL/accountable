@@ -6,6 +6,7 @@ import { addDaysISO, todayISO } from '../../lib/dates'
 import { serveApi } from '../../test/fetch'
 import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
+import { useEarlyTimeline } from './api'
 import { Timeline } from './Timeline'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -422,5 +423,28 @@ describe('the timeline in another language', () => {
     expect(stage).toHaveTextContent('Verplaatst van Offerte naar Gewonnen')
     expect(status).toHaveTextContent('Status gewijzigd van Lead naar Klant')
     expect(screen.getByRole('button', { name: 'Dit gesprek bewerken' })).toBeInTheDocument()
+  })
+})
+
+describe('a timeline that its page asked for early (PERF-4)', () => {
+  it('is drawn when it arrives and when it changes, without the page being drawn again', async () => {
+    let done = false
+    const fetch = serveApi((url, init) => {
+      if (init?.method === 'PATCH') done = true
+      return url.includes('/timeline')
+        ? { body: { entries: [entry({ follow_up_on: todayISO(), done })], next_before: null } }
+        : { body: {} }
+    })
+    const drawn = vi.fn()
+    function Page() {
+      useEarlyTimeline('contact', 5)
+      drawn()
+      return <Timeline kind="contact" id={5} />
+    }
+    renderWithProviders(<Page />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Done' }))
+    await waitFor(() => expect(fetch.mock.calls.filter(([url]) => String(url).includes('/timeline'))).toHaveLength(2))
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Done' })).toBeChecked())
+    expect(drawn).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,7 +1,8 @@
-// Who's signed in (AUTH-2, AUTH-4). supabase-js signs in, keeps the session in this browser,
-// refreshes it and signs out. In local mode the backend answers the same Supabase Auth
-// endpoints for the test user (AUTH-6, Decision 30), so the code here is the same in both modes.
-import { createClient, isAuthRetryableFetchError, type AuthError, type SupabaseClient, type User } from '@supabase/supabase-js'
+// Who's signed in (AUTH-2, AUTH-4). auth-js, the part of supabase-js that does this, signs in, keeps
+// the session in this browser, refreshes it and signs out. In local mode the backend answers the same
+// Supabase Auth endpoints for the test user (AUTH-6, Decision 30), so the code here is the same in
+// both modes.
+import { GoTrueClient, isAuthRetryableFetchError, type AuthError, type User } from '@supabase/auth-js'
 import { createContext, useContext } from 'react'
 import { problem } from '../../lib/problems'
 
@@ -26,7 +27,7 @@ export type Session =
     }
   | { status: 'signed-in'; user: SignedInUser; signOut: () => Promise<void> }
 
-/** Where supabase-js keeps the session in this browser. */
+/** Where auth-js keeps the session in this browser. */
 export const STORAGE_KEY = 'accountable-session'
 
 /** The local test user (AUTH-6). Local mode runs only on this computer (Decision 30). */
@@ -40,19 +41,24 @@ export async function loadConfig(): Promise<AppConfig> {
 
 // One client per address: React runs effects twice while developing, and two clients on one
 // storage key would compete to refresh the same session.
-const clients = new Map<string, SupabaseClient>()
+const clients = new Map<string, GoTrueClient>()
 
-/** The Supabase client: Supabase's address in Supabase mode, and this page's own in local mode,
- * where the backend answers /auth/v1. */
-export function authClient(config: AppConfig): SupabaseClient {
+/** Supabase Auth's client, set up as supabase-js would: at Supabase's address in Supabase mode, and
+ * at this page's own in local mode, where the backend answers /auth/v1. */
+export function authClient(config: AppConfig): GoTrueClient {
   const url = config.supabase_url ?? window.location.origin
-  // Local mode has no key, but supabase-js needs one to send.
+  // Local mode has no key, but Supabase Auth's requests always send one.
   const key = config.publishable_key ?? 'local'
   const name = `${url} ${key}`
   let client = clients.get(name)
   if (!client) {
-    client = createClient(url, key, {
-      auth: { storageKey: STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    client = new GoTrueClient({
+      url: `${url}/auth/v1`,
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      storageKey: STORAGE_KEY,
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
     })
     clients.set(name, client)
   }

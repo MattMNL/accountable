@@ -78,3 +78,12 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 - Each message is a whole sentence with places for names and numbers, never put together from parts.
 - A component that shows text, or a date, a number or an amount, calls `useText`, even if it uses only a formatter. Without it, it can keep the old language.
 - Dates, numbers and money are written by `lib/dates.ts` and `lib/format.ts`, never by hand.
+
+## 12. Speed
+
+- Use Vercel's React skill when writing, reviewing or restructuring React code: `vercel:react-best-practices` in Claude Code's Vercel plugin, or [its source](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices). Where it disagrees with this file or the spec, they win.
+- The skill is written for Next.js. Its `server-` rules don't apply here. Read `next/dynamic` as `React.lazy`, and SWR as TanStack Query.
+- Requests that don't need each other's answer start together. A child component never waits for its parent's data to ask for something the address already gives.
+- A large library that only one page needs is loaded with `import()`, not with the rest of the app. Small pages and components aren't split up.
+- Import the part of a library that's used, not the whole of it.
+- Measure on a production build before and after a change made for speed, and keep it only if it's faster. Memoize what a measurement shows is slow, not by habit.

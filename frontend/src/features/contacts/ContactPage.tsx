@@ -21,6 +21,7 @@ import { StageLabel } from '../../components/StageMarker'
 import { useText } from '../../lib/language'
 import { useRecordId } from '../../lib/useRecordId'
 import { LogActivityLink } from '../activities/LogActivityForm'
+import { useEarlyTimeline } from '../activities/api'
 import { Timeline } from '../activities/Timeline'
 import { DealForm } from '../deals/DealForm'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
@@ -31,6 +32,7 @@ export function ContactPage() {
   const t = useText()
   const id = useRecordId()
   const contact = useContact(id)
+  useEarlyTimeline('contact', id)
   if (id === null || (contact.error instanceof ApiError && contact.error.status === 404)) {
     return <RecordNotFound kind="contact" />
   }

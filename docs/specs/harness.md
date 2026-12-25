@@ -58,7 +58,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - sign-in: every route but `/api/config` refusing a missing, expired, badly signed or misdirected token, the person coming from the token, local mode's sign-in and where it refuses to run, and Supabase's keys fetched once
   - the migrations: the same tables as `db.py` on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
   - who did it: added and changed by, on each kind of record, a stage change and the status change it causes, and the names in lists, pages and timelines
-  - the built frontend: a page address gets the page, an asset gets the asset, and nothing hides the API
+  - the built frontend: a page address gets the page, an asset gets the asset and is kept for a year, and nothing hides the API
 - **Vitest:**
   - formatting money, numbers and dates in each language, and reading typed amounts (detail 29)
   - which language System gives, a browser that blocks site data, and the catalogues: the same places for names and numbers in each, and every plural its language needs. The type check finds a missing text
@@ -73,6 +73,8 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - which layout each window size gets, a turned phone's included, and that every size in a media query is one of the layouts' (Decision 38)
   - the cards and "Sort by", the moves in a card's menu, a phone's one stage at a time, and the full dates by hover, tap and keyboard
   - an error message staying until it's closed, when newer messages come too, and no timer left running once the messages are gone
+  - what the build puts in the files every page loads: their size, no Recharts, no fonts inside the CSS, and which letters each font file is for (PERF-4)
+  - a chart whose drawing can't be loaded, and a record's page asking for its timeline before the record has arrived
   - the tokens: contrast in both modes, a dark value for every colour, and no colour written outside `tokens.css`
 - **Playwright, in the installed Chrome:**
   - every section and action, including moving a card by dragging and by keyboard
@@ -81,6 +83,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - who did it: a new contact, an edit, a moved card and the sample records
   - the delete dialogs
   - the reset prompt
+  - what loads when: `/api/config` while the JavaScript is still on its way, the charts' file beside the figures, nothing on the dashboard moving when the charts appear, and the dashboard without the charts' file (PERF-4, Decision 45)
   - the speed targets with the large data set, whose size the setup checks first
   - axe on every page, the sign-in screen, the dialogs, the search, the user menu, the chart tables and the card menu, and the focus visible on every control, in light and dark mode (Decision 12)
   - the theme: Dark on every section, Light, Dark and System each remembered after a reload and after `npm run seed`, System following an emulated change on the device, a dark page dark before the app's script runs, and each browser keeping its own choice

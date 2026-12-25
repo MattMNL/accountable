@@ -68,7 +68,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
 
 ## Type
 
-All three fonts are bundled through the Fontsource packages, so they work without an internet connection.
+All three fonts are bundled through the Fontsource packages, so they work without an internet connection. Instrument Sans and Instrument Serif have Latin letters only, which cover English, Dutch and Spanish and the accents of most other European languages, so a name in another script, such as Greek, shows in the computer's own font. JetBrains Mono shows numbers, so only its basic Latin letters are included (PERF-4).
 
 | Style | Font | Size and line height | Weight |
 |---|---|---|---|

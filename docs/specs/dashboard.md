@@ -34,7 +34,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Decisions
 
 - **Decision 8. Marking a follow-up done on the dashboard** leaves it in the list, struck through, with its button now reading "Undo", until the dashboard is next opened. The figures update at once (detail 12).
-- **Decision 10. Charts.** The revenue line and the deals won bars use Recharts, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG. Their shapes are simple, and Recharts' own funnel draws trapezoids, not Mockup C's centred bars and bands.
+- **Decision 10. Charts.** The revenue line and the deals won bars use Recharts, with its accessibility layer. The bullet bars and the funnel are small React components in HTML and SVG. Their shapes are simple, and Recharts' own funnel draws trapezoids, not Mockup C's centred bars and bands. What Recharts draws loads on its own, after the rest of the dashboard (Decision 45).
 - **Decision 20. Won this month's comparison** reads "Up 14% on November" or "Down 12% on November", and "Same as November" when the two months are equal. When nothing was won last month, it reads "Nothing won in November".
 
 ## Screens
@@ -55,6 +55,8 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - a headline figure
   - the chart itself
   - a "Show as table" button
+
+  The revenue and deals won charts are drawn a moment after the rest of their panel, in a space kept for them, so nothing moves. If that takes more than 300 ms, the space has a grey shape. If the drawing can't be loaded, as in a tab left open since before a release, it says "Couldn't load the chart. Refresh this page, or show it as a table.", and "Show as table" still works. The page never refreshes by itself, because that could lose what someone is typing.
 
   Charts have 2 px lines, 4 px rounded bar ends, quiet grid lines, a tooltip on hover, a tap and keyboard focus, and no legend for a single series.
 

@@ -9,7 +9,7 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-Supabase provides sign-in (Supabase Auth, through supabase-js in the browser) and the database. The backend checks each request's token with PyJWT against the keys Supabase publishes. The app is deployed to Render's free plan as one web service, with FastAPI serving the built frontend and the API.
+Supabase provides sign-in (Supabase Auth, through `@supabase/auth-js` in the browser) and the database. The backend checks each request's token with PyJWT against the keys Supabase publishes. The app is deployed to Render's free plan as one web service, with FastAPI serving the built frontend and the API.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 

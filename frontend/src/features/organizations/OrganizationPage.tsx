@@ -22,6 +22,7 @@ import { WebsiteLink } from '../../components/WebsiteLink'
 import { useText } from '../../lib/language'
 import { industryName } from '../../lib/meta'
 import { useRecordId } from '../../lib/useRecordId'
+import { useEarlyTimeline } from '../activities/api'
 import { Timeline } from '../activities/Timeline'
 import { ContactForm } from '../contacts/ContactForm'
 import { DealForm } from '../deals/DealForm'
@@ -33,6 +34,7 @@ export function OrganizationPage() {
   const t = useText()
   const id = useRecordId()
   const organization = useOrganization(id)
+  useEarlyTimeline('organization', id)
   if (id === null || (organization.error instanceof ApiError && organization.error.status === 404)) {
     return <RecordNotFound kind="organization" />
   }

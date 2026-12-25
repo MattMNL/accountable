@@ -135,6 +135,28 @@
   min-width: 0;
 }
 
+/* A chart's place, before it's drawn and when it can't be. It's as tall as RevenueLine and
+   DealsWonBars draw their charts, so nothing moves when they appear. */
+.chartArea {
+  --chart-height: 250px;
+  min-height: var(--chart-height);
+}
+.chartLoading {
+  height: var(--chart-height);
+  border-radius: var(--r-card);
+  background: var(--divider);
+}
+.chartProblem {
+  font: var(--text-accent);
+  color: var(--ink-muted);
+}
+.hero .chartLoading {
+  background: var(--hero-rule);
+}
+.hero .chartProblem {
+  color: var(--ink-on-dark-muted);
+}
+
 /* Recharts: the axis labels in JetBrains Mono, and no outline on the parts it draws. */
 .chart :global(.recharts-cartesian-axis-tick-value) {
   font-family: var(--font-mono);

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { Dashboard } from '../../api/types'
 import { LoadProblem } from '../../components/LoadProblem'
 import { PageHeader } from '../../components/PageHeader'
@@ -10,6 +11,7 @@ import { DealsWonChart } from './DealsWonChart'
 import { FollowUps } from './FollowUps'
 import { Funnel } from './Funnel'
 import { Hero } from './Hero'
+import { startLoadingCharts } from './lazyCharts'
 import { PipelineBullets } from './PipelineBullets'
 import { RecentActivity } from './RecentActivity'
 
@@ -17,6 +19,7 @@ import { RecentActivity } from './RecentActivity'
 export function DashboardPage() {
   const t = useText()
   const dashboard = useDashboard()
+  useEffect(startLoadingCharts, [])
   return (
     <>
       <PageHeader title={t('pages.dashboard')} accent={formatLongDate(new Date())} />

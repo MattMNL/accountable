@@ -27,8 +27,8 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - Before you write in the spec how the app is today, check it: read the code, and measure any size in the browser. Take care with words such as "every" and "always".
-- A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. Once it's merged, the spec describes the product with the change in it.
-- Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
+- A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. That includes the spec's lists, such as the tokens in `visual-design.md` and the tests in `harness.md`. Once it's merged, the spec describes the product with the change in it.
+- Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. Go through its Proof line by line: each test it names is written, and each check has its result. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Text and languages

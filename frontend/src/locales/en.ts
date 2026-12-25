@@ -209,6 +209,7 @@ export const en = {
     timeline: 'Loading the timeline',
     pipeline: 'Loading the pipeline',
     dashboard: 'Loading the dashboard',
+    chart: 'Loading the chart',
     impact: 'Counting the linked records',
   },
   loadProblems: {
@@ -268,6 +269,7 @@ export const en = {
   charts: {
     showAsChart: 'Show as chart',
     showAsTable: 'Show as table',
+    problem: "Couldn't load the chart. Refresh this page, or show it as a table.",
   },
   tables: {
     none: {

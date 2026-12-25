@@ -301,3 +301,43 @@ Run these in the project folder.
   - `docs/IMPROVE.md`: it also looks at ui-check's findings, at commands that failed for the same reason, and at the errors listed in a long session's summaries, and says what to do for a branch that was never pushed and for a new check that trips on something right. Three mistakes under "Seen once" are dealt with and gone, and three are new.
   - CI on `main` passed after the last merge. `i18n` is pushed, and CI passed on it (`00286d2`, Dec 24).
   - The full `npm run check` passed in one run on this code: 612 Vitest tests at 97.8%, 92.9%, 98.5% and 98.9% coverage, 230 pytest tests at 95%, and all 180 end-to-end tests, the speed tests included.
+
+## Faster loading (branch `faster-loading`)
+
+- **Where it came from:** a review of `frontend/src` against Vercel's React performance rules, on Dec 25. Drawing was in good shape, and the time to gain was in the first load.
+- **Intent and plan: written, and agreed by you.** `docs/changes/faster-loading/`. The same change adds section 12, Speed, to `docs/STANDARDS.md`, at your request.
+- **Design: spec done.** New: PERF-4, what a first visit downloads, and Decision 45, why only the charts load on their own.
+- **Build: done, all six fixes.** The charts' drawing loads on its own, `/api/config` is asked for while the JavaScript loads, a record and its timeline are asked for together, `@supabase/auth-js` replaces `@supabase/supabase-js`, JetBrains Mono comes with its basic Latin letters only, and browsers keep the built files for a year.
+  - **Measured on built copies of the app,** `main` beside this branch, on the final code: the middle of five loads in Chrome with nothing cached, on simulated fast 4G (9 Mbps, 165 ms) with a processor four times slower, over HTTP/2 with Brotli, on the large data and a local backend.
+
+    | | Before | After |
+    |---|---|---|
+    | Dashboard's figures | 1,512 ms | 1,043 ms |
+    | Dashboard's charts | 1,512 ms | 1,426 ms |
+    | A deal with its timeline | 1,552 ms | 1,043 ms |
+    | Contacts, 3,000 rows | 1,580 ms | 1,218 ms |
+    | JavaScript every page loads, with gzip | 482 kB | 324 kB |
+    | CSS, with gzip | 26.7 kB | 12.8 kB |
+
+  - **Looks the same as `main`:** 36 screenshots of the two built copies are identical, pixel for pixel. In English they're the dashboard, a deal, Contacts and the pipeline, at the three sizes, light and dark. In Dutch and Spanish they're the dashboard, a deal and Organizations, on a computer and a phone.
+  - **A fault this comparison found, and fixed:** the plan's way of importing the fonts changed the spacing in words that start with "A", such as "Accountable". Fontsource's files for one alphabet don't say which letters they're for, so the accented letters' file also drew the ordinary ones. No test had seen it. `build.test.ts` now does.
+  - **A chart that's loading or can't be loaded** was looked at in light and dark mode, and nothing around it moves.
+- **Signing in, in local mode, by the agent, on the built app:** a session made by `main`'s build still works on this one, also after a refresh. Signing out clears it, a wrong password says so, and `/api/config` is asked for once.
+- **Tests:** each new one was seen to fail with what it checks broken on purpose. The three for an address without an ID passed at first even then, because they looked before a request could go out. They now wait.
+- **`npm run check` passes in one run** (Dec 25): 626 Vitest tests at 97.8%, 92.9%, 98.5% and 98.9% coverage (statements, branches, functions, lines), 231 pytest tests at 95%, and all 183 end-to-end tests, the speed tests included.
+- **The plan's checks by hand, done by you** (Dec 25): nothing found. They were signing in with real Supabase on `npm run dev`, and Safari on the iPhone.
+- **ui-check** (Dec 25), on every page at the three sizes, light and dark: nothing broken and nothing off-brand. The screenshots are in `.playwright-mcp/ui-check/faster-loading/`, which git ignores.
+  - Seen, not changed: a record that doesn't exist logs two 404s, one for its timeline, as the plan accepts; and on the dev server `/api/config` is asked for twice, because React runs effects twice there. The built app asks once.
+- **Review: done** (Dec 25), by the `reviewer` subagent. No fault in the code that blocks the merge. Its one Important finding was that your two checks had no result yet, and they have now. The rest is fixed:
+  - Signing in dropped a path in Supabase's address, such as `https://host.example/supabase`. supabase-js and the backend keep it. An address on supabase.co has no path, so yours worked.
+  - A record's page was drawn again at every change to its timeline. Now only the timeline is.
+  - A chart that can't be loaded now says so to a screen reader too, and the CSS gives the chart's height once.
+  - Tests added: the Deals won panel before its bars are drawn, which the plan had promised; the charts' file asked for beside the figures; a path in Supabase's address; and a page that isn't drawn again. Each was seen to fail.
+  - `docs/specs/harness.md` now lists this change's end-to-end tests.
+- **The full `npm run check` passes in one run after the fixes** (Dec 25): 629 Vitest tests at 97.8%, 92.9%, 98.5% and 98.9% coverage, 231 pytest tests at 95%, and all 184 end-to-end tests, the speed tests included.
+- **Deploy: the harness improved** (`docs/IMPROVE.md`).
+  - Happened twice, now in AGENTS.md: something the change added was missing from one of the spec's lists (dark mode's tokens, and now the end-to-end tests); and something the plan promised wasn't done, which only the review saw (i18n's speed comparison, and now a test).
+  - `docs/IMPROVE.md`: those two are gone from "Seen once" and three mistakes are new there. It also says to look under `main` for what led to a change.
+  - Every path and npm script that AGENTS.md, the review policy, the standards, the agents' files and the spec name exists, apart from the ones that are made when the app or the checks run.
+  - CI passed on `main` after the last merge (`349a727`, Dec 24). This branch isn't pushed yet, so CI hasn't run on it.
+- **After the merge:** on the live site, check that `index-….js` has the one-year cache, and whether it's compressed. The backend doesn't compress it. If Render doesn't either, that's worth more than this whole change.

@@ -207,6 +207,7 @@ export const nl: Catalogue = {
     timeline: 'De tijdlijn laden',
     pipeline: 'De pipeline laden',
     dashboard: 'Het dashboard laden',
+    chart: 'De grafiek laden',
     impact: 'De gekoppelde gegevens tellen',
   },
   loadProblems: {
@@ -266,6 +267,7 @@ export const nl: Catalogue = {
   charts: {
     showAsChart: 'Toon als grafiek',
     showAsTable: 'Toon als tabel',
+    problem: 'De grafiek kon niet worden geladen. Laad deze pagina opnieuw, of toon de cijfers als tabel.',
   },
   tables: {
     none: {

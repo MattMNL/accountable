@@ -88,3 +88,17 @@ test('the sign-in screen passes axe in dark mode', async ({ page }) => {
   await expect(page.getByText('Enter your email.')).toBeVisible()
   await expectNoAxeProblems(page, 'the sign-in screen with its messages, in dark mode')
 })
+
+test('the page asks for its config while its JavaScript is still loading (PERF-4)', async ({ page }) => {
+  let send = () => {}
+  const held = new Promise<void>((resolve) => (send = resolve))
+  await page.route('**/src/main.tsx', async (route) => {
+    await held
+    await route.continue()
+  })
+  const config = page.waitForResponse('**/api/config')
+  await page.goto('/', { waitUntil: 'commit' })
+  expect((await config).status()).toBe(200)
+  send()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+})

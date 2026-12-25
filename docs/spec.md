@@ -36,7 +36,7 @@ The detail is in one file per area of the product, such as deals or the dashboar
 | File | What it covers | Its IDs |
 |---|---|---|
 | [sign-in.md](specs/sign-in.md) | Signing in, the two modes, people, and who added, changed or made each record and change | AUTH-1 to AUTH-6, WHO-1, WHO-2, details 26 and 27, Decisions 29 to 32 |
-| [general.md](specs/general.md) | Where it runs, saving and money; navigation and the page layout; what dates mean; record pages; loading, empty and error states; speed | GEN-1, GEN-2, GEN-4, GEN-5, NAV-1 to NAV-3, PERF-1, BR-3, detail 6, Decisions 2, 6, 19 and 22 |
+| [general.md](specs/general.md) | Where it runs, saving and money; navigation and the page layout; what dates mean; record pages; loading, empty and error states; speed | GEN-1, GEN-2, GEN-4, GEN-5, NAV-1 to NAV-3, PERF-1, PERF-4, BR-3, detail 6, Decisions 2, 6, 19 and 22 |
 | [screen-sizes.md](specs/screen-sizes.md) | Phone, tablet and desktop: which layout a window gets, the browsers, what the layouts share, and touch | GEN-3, GEN-7, Decision 38 |
 | [theme.md](specs/theme.md) | The theme and the user menu: Light, Dark or System, where the choice is kept, drawing a page dark from the start, and the menu under your initials | GEN-6, NAV-4, Decision 26 |
 | [language.md](specs/language.md) | English, Dutch and Spanish: choosing one, what's translated and what isn't, the main terms, the catalogues, the server's messages, formats, reading typed amounts, and adding a language | LANG-1 to LANG-5, details 28 and 29, Decisions 41 to 44 |
@@ -51,7 +51,7 @@ The detail is in one file per area of the product, such as deals or the dashboar
 | [deleting.md](specs/deleting.md) | What each delete does, and the delete dialog | DEL-1, DEL-2 |
 | [data.md](specs/data.md) | Data, commands and sample data: the databases, their indexes and settings, migrations, row-level security, times, the sample data, and the commands from `npm run dev` to `npm start` | DATA-1 to DATA-4, RUN-1, details 22 to 24, Decisions 3, 14, 17, 33 and 34 |
 | [accessibility.md](specs/accessibility.md) | WCAG 2.2 AA, keyboard, touch, focus, contrast, colour, dialogs, charts and motion, and how they're checked | A11Y-1 to A11Y-8, Decision 12 |
-| [architecture.md](specs/architecture.md) | How it's built: where it runs, the architecture, the repository layout, the API, the frontend's libraries and Render | Decisions 21 and 36 |
+| [architecture.md](specs/architecture.md) | How it's built: where it runs, the architecture, the repository layout, the API, the frontend's libraries, what loads on its own, and Render | Decisions 21, 36 and 45 |
 | [visual-design.md](specs/visual-design.md) | Colour in light and dark mode, type, shape and spacing, words and formats, styling, and what the mockups decide | Decision 27 |
 | [harness.md](specs/harness.md) | Tests, checks, hooks, CI and the subagents, and how the tests sign in | Decisions 13, 15, 23, 24, 25, 28 and 37 |
 

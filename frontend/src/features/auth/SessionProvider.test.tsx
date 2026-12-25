@@ -103,6 +103,20 @@ describe('the session (AUTH-2, AUTH-4)', () => {
     const [url, init] = fetch.mock.calls.find(([u]) => String(u).includes('/auth/v1/token'))!
     expect(String(url)).toBe('https://project.supabase.example/auth/v1/token?grant_type=password')
     expect(new Headers(init?.headers).get('apikey')).toBe('sb_publishable_test')
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer sb_publishable_test')
+    // The key a session was kept under before, so nobody is signed out by a release.
+    expect(JSON.parse(localStorage.getItem('accountable-session')!)).toMatchObject({ access_token: 'new-token' })
+  })
+
+  it('keeps a path in Supabase’s address, as the backend does', async () => {
+    const fetch = serve({ mode: 'supabase', supabase_url: 'https://host.example/supabase', publishable_key: 'sb_publishable_test' })
+    start()
+    await userEvent.type(await screen.findByLabelText(/^Email/), 'dana@northwind.example')
+    await userEvent.type(screen.getByLabelText(/^Password/), 'right')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await screen.findByRole('heading', { name: 'Deals for Dana Ortiz' })
+    const asked = fetch.mock.calls.map(([url]) => String(url))
+    expect(asked).toContain('https://host.example/supabase/auth/v1/token?grant_type=password')
   })
 
   it('says when the email and password don’t match, and moves the focus to it', async () => {

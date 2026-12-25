@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { GoTrueClient } from '@supabase/auth-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { connectAuth } from '../../api/client'
@@ -16,9 +16,9 @@ import {
 type State =
   | { status: 'loading' }
   | { status: 'unavailable' }
-  | { status: 'ready'; config: AppConfig; client: SupabaseClient; user: SignedInUser | null }
+  | { status: 'ready'; config: AppConfig; client: GoTrueClient; user: SignedInUser | null }
 
-/** Loads `/api/config`, starts supabase-js and follows the session (AUTH-2). Signing out, or the
+/** Loads `/api/config`, starts auth-js and follows the session (AUTH-2). Signing out, or the
  * API refusing the token, clears the cached data, so the next person sees none of it (AUTH-4). */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -33,11 +33,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (stopped) return
         const client = authClient(config)
         connectAuth({
-          token: async () => (await client.auth.getSession()).data.session?.access_token ?? null,
-          refused: () => void client.auth.signOut({ scope: 'local' }),
+          token: async () => (await client.getSession()).data.session?.access_token ?? null,
+          refused: () => void client.signOut({ scope: 'local' }),
         })
         // Fires at once with the saved session, if any, then on each sign-in, refresh and sign-out.
-        const { data } = client.auth.onAuthStateChange((event, session) => {
+        const { data } = client.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') queryClient.clear()
           setState({ status: 'ready', config, client, user: session ? signedInUser(session.user) : null })
         })
@@ -67,7 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         status: 'signed-out',
         mode: config.mode,
         signIn: async (email, password) => {
-          const { error } = await client.auth.signInWithPassword({ email: email.trim(), password })
+          const { error } = await client.signInWithPassword({ email: email.trim(), password })
           return error ? signInProblem(error) : null
         },
       }
@@ -76,7 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status: 'signed-in',
       user,
       signOut: async () => {
-        const { error } = await client.auth.signOut({ scope: 'local' })
+        const { error } = await client.signOut({ scope: 'local' })
         if (error) throw error
       },
     }

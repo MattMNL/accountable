@@ -273,3 +273,69 @@ test('each chart can be shown as a table, and back', async ({ page }) => {
     await expect(chart.panel.getByRole('button', { name: 'Show as table' })).toBeFocused()
   }
 })
+
+/** The charts' own file (Decision 45), as the dev server names it. */
+const CHARTS_FILE = '**/dashboard/drawnCharts.ts*'
+const drawings = (page: Page) => page.getByRole('application', { name: /won per month$/ })
+
+test('the charts’ file is asked for beside the figures, not after them (PERF-4)', async ({ page }) => {
+  let send = () => {}
+  const held = new Promise<void>((resolve) => (send = resolve))
+  await page.route('**/api/dashboard', async (route) => {
+    await held
+    await route.continue()
+  })
+  const charts = page.waitForResponse(CHARTS_FILE)
+  await page.goto('/')
+  expect((await charts).ok()).toBe(true)
+  await expect(hero(page)).toHaveCount(0)
+  send()
+  await expect(drawings(page)).toHaveCount(2)
+})
+
+test('nothing on the dashboard moves when its charts appear', async ({ page }) => {
+  let send = () => {}
+  const held = new Promise<void>((resolve) => (send = resolve))
+  await page.route(CHARTS_FILE, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/')
+  await expect(page.getByRole('status', { name: 'Loading the chart' })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Show as table' })).toHaveCount(4)
+  await expect(drawings(page)).toHaveCount(0)
+  await page.evaluate(() => document.fonts.ready)
+  const places = () =>
+    page.locator('main').evaluate((main) =>
+      [...main.querySelectorAll('section, section h2, section button')].map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return [element.textContent?.slice(0, 20), x, y, width, element.tagName === 'SECTION' ? height : 0]
+      }),
+    )
+  const before = await places()
+  expect(before.length).toBeGreaterThan(10)
+  send()
+  await expect(drawings(page)).toHaveCount(2)
+  await expect(drawings(page).first().locator('.recharts-line-curve')).toBeVisible()
+  expect(await places()).toEqual(before)
+})
+
+test.describe('without the charts’ file, as in a tab left open since before a release', () => {
+  // The browser reports the file, and React the chart that needed it.
+  test.use({ allowedConsoleErrors: /ERR_FAILED|dynamically imported module/ })
+
+  test('the rest of the dashboard shows, and the charts as tables', async ({ page }) => {
+    await page.route(CHARTS_FILE, (route) => route.abort())
+    await page.goto('/')
+    const won = page.getByRole('region', { name: 'Deals won, last 12 months' })
+    const problem = "Couldn't load the chart. Refresh this page, or show it as a table."
+    for (const panel of [hero(page), won]) await expect(panel.getByText(problem)).toBeVisible()
+    await expect(hero(page).locator('dl dd').first()).toHaveText(/^\$[1-9]/)
+    await expect(page.getByRole('region', { name: 'Follow-ups' }).getByRole('listitem').first()).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Funnel, deals added in the last 12 months' })).toBeVisible()
+    for (const panel of [hero(page), won]) {
+      await panel.getByRole('button', { name: 'Show as table' }).click()
+      await expect(panel.getByRole('table').locator('tbody tr')).toHaveCount(12)
+    }
+  })
+})

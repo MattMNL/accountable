@@ -127,4 +127,22 @@ describe("a contact's page", () => {
     expect(await screen.findByText("Couldn't load the contact. The database is busy.")).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Contact' })).not.toBeInTheDocument())
   })
+
+  it('asks for the timeline without waiting for the contact (PERF-4)', async () => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(() => new Promise(() => {}))
+    vi.stubGlobal('fetch', fetch)
+    showPage('/contacts/5')
+    const asked = () => fetch.mock.calls.map(([url]) => url)
+    await waitFor(() => expect(asked()).toHaveLength(2))
+    expect(asked().sort()).toEqual(['/api/contacts/5', '/api/contacts/5/timeline?limit=50'])
+  })
+
+  it("asks for nothing at an address that has no contact's ID", async () => {
+    const fetch = serveApi(() => undefined)
+    showPage('/contacts/first')
+    expect(screen.getByRole('heading', { level: 1, name: 'No such contact' })).toBeInTheDocument()
+    // A request goes out a moment after the page is drawn, once the token is known.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetch).not.toHaveBeenCalled()
+  })
 })

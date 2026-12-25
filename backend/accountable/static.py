@@ -6,6 +6,7 @@ React Router can draw it, and a refresh on /deals/12 works. Nothing under /api o
 answered with the page, nor is a missing asset: an address there that isn't found stays a 404.
 """
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -13,11 +14,23 @@ from fastapi.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import Scope
 
 from accountable.db import REPO_ROOT
 
 DIST = REPO_ROOT / "frontend" / "dist"
 NOT_PAGES = ("/api", "/auth", "/assets")
+
+
+class Assets(StaticFiles):
+    """The built files, which browsers keep for a year: a file's name changes with its content."""
+
+    def file_response(
+        self, full_path: str | os.PathLike[str], stat_result: os.stat_result, scope: Scope, status_code: int = 200
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 def is_page_address(request: Request) -> bool:
@@ -35,7 +48,7 @@ def mount(app: FastAPI, folder: Path | None = None) -> bool:
     if not index.is_file():
         return False
     if (folder / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=folder / "assets"), name="assets")
+        app.mount("/assets", Assets(directory=folder / "assets"), name="assets")
 
     async def not_found(request: Request, exc: Exception) -> Response:
         if is_page_address(request):

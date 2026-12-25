@@ -41,7 +41,7 @@ export default defineConfig({
       'i18next',
       'react-i18next',
       'lucide-react',
-      '@supabase/supabase-js',
+      '@supabase/auth-js',
     ],
   },
   test: {

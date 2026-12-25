@@ -213,6 +213,7 @@ export const es: Catalogue<'many'> = {
     timeline: 'Cargando la cronología',
     pipeline: 'Cargando el pipeline',
     dashboard: 'Cargando el panel',
+    chart: 'Cargando el gráfico',
     impact: 'Contando los registros vinculados',
   },
   loadProblems: {
@@ -272,6 +273,7 @@ export const es: Catalogue<'many'> = {
   charts: {
     showAsChart: 'Ver como gráfico',
     showAsTable: 'Ver como tabla',
+    problem: 'No se ha podido cargar el gráfico. Recarga esta página o mira las cifras como tabla.',
   },
   tables: {
     none: {

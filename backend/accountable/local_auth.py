@@ -1,6 +1,6 @@
 """Local mode's sign-in, for `npm run dev:local`, ui-check and the tests (AUTH-6, Decision 30).
 
-It answers the few Supabase Auth endpoints the browser's supabase-js uses, the way Supabase
+It answers the few Supabase Auth endpoints the browser's auth-js uses, the way Supabase
 does, for one built-in test user. So the frontend signs in the same way in both modes, and no
 test ever needs Supabase or anyone's real password. Its tokens are signed with a key made when
 the app starts, so a restart signs everyone out. The end-to-end tests pass a seed for the key
@@ -137,9 +137,9 @@ def _is_valid_refresh_token(token: str) -> bool:
     return claims.get("sub") == TEST_USER_ID
 
 
-# --- The endpoints supabase-js calls --------------------------------------------------------
+# --- The endpoints auth-js calls ------------------------------------------------------------
 
-# Supabase Auth's error replies carry their version, so supabase-js reads `code` from them.
+# Supabase Auth's error replies carry their version, so auth-js reads `code` from them.
 API_VERSION_HEADERS = {"X-Supabase-Api-Version": "2024-01-01"}
 
 

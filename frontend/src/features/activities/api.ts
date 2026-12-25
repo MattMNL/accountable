@@ -1,4 +1,11 @@
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { keys, refreshAfterChange } from '../../api/keys'
 import type { Activity, RecordKind, TimelinePage } from '../../api/types'
@@ -8,8 +15,8 @@ import type { ActivityValues } from './schema'
 
 export const PAGE_SIZE = 50
 
-export function useTimeline(kind: RecordKind, id: number) {
-  return useInfiniteQuery({
+function timelineQuery(kind: RecordKind, id: number) {
+  return infiniteQueryOptions({
     queryKey: keys.timeline(kind, id),
     queryFn: ({ pageParam }) => {
       const before = pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''
@@ -18,6 +25,18 @@ export function useTimeline(kind: RecordKind, id: number) {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_before,
   })
+}
+
+/** A record's timeline, a page at a time. */
+export function useTimeline(kind: RecordKind, id: number) {
+  return useInfiniteQuery(timelineQuery(kind, id))
+}
+
+/** For a record's page: asks for the timeline beside the record and not after it, so that it's there
+ * when the `Timeline` is drawn (PERF-4). Without an ID it asks for nothing. Only the `Timeline` is
+ * drawn again when something in it changes, not the page. */
+export function useEarlyTimeline(kind: RecordKind, id: number | null): void {
+  useInfiniteQuery({ ...timelineQuery(kind, id ?? 0), enabled: id !== null, notifyOnChangeProps: [] })
 }
 
 export type LogOn = { contact_id: number } | { deal_id: number }

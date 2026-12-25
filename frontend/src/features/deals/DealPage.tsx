@@ -21,6 +21,7 @@ import { stageName } from '../../lib/meta'
 import { useText } from '../../lib/language'
 import { useRecordId } from '../../lib/useRecordId'
 import { LogActivityLink } from '../activities/LogActivityForm'
+import { useEarlyTimeline } from '../activities/api'
 import { Timeline } from '../activities/Timeline'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useDeal } from './api'
@@ -32,6 +33,7 @@ export function DealPage() {
   const t = useText()
   const id = useRecordId()
   const deal = useDeal(id)
+  useEarlyTimeline('deal', id)
   if (id === null || (deal.error instanceof ApiError && deal.error.status === 404)) {
     return <RecordNotFound kind="deal" />
   }

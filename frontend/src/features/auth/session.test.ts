@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { AuthApiError, AuthRetryableFetchError, type AuthError } from '@supabase/supabase-js'
+import { AuthApiError, AuthRetryableFetchError, type AuthError } from '@supabase/auth-js'
 import { describe, expect, it } from 'vitest'
 import { problemText } from '../../lib/problems'
 import { nameFor, signInProblem } from './session'

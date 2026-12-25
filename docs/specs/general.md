@@ -30,6 +30,10 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 ### Speed
 
 - **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals and 10,000 activities), every page shows its data within 1 second, and sorting, searching and filtering a table or its cards update within 100 ms. This holds in every layout, measured on a computer.
+- **PERF-4** A first visit downloads what the page needs and little more.
+  - The JavaScript that every page loads is at most 350 kB compressed with gzip. The code that draws the revenue and deals won charts isn't in it: only the dashboard fetches that (Decision 45).
+  - The CSS is at most 15 kB compressed with gzip, with no font files inside it.
+  - `/api/config` is asked for while the JavaScript is still loading (Decision 31), and a record's page asks for the record and its timeline together.
 
 ## Business rules
 
@@ -40,7 +44,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Decision 2. The clock.** All code gets today and now from `clock.py`, and only pytest fixes them.
 - **Decision 6. Date windows.** "Due in the next 7 days" runs from today to 7 days from today, both included. The Won and Lost columns show close dates from 29 days ago to today.
 - **Decision 19. When the server can't be reached.** A fetch that fails, a 502 or 504, or a 500 or 503 that isn't JSON, from Vite's proxy or Render, shows the banner in "States". The next request that succeeds hides it. The app's own 503, when it can't reach Supabase (Decision 29), is JSON and shows as an error instead.
-- **Decision 22. A page that fails while it's drawn.** An error boundary, `components/PageErrorBoundary.tsx`, wraps the page area in the app shell. It catches an error thrown while a page is drawn and shows the message in "States", and React logs the error to the console itself. "Try again" draws the page again, and a change of address clears it. Failed loads and saves never reach it: pages, forms and messages show those themselves.
+- **Decision 22. A page that fails while it's drawn.** An error boundary, `components/PageErrorBoundary.tsx`, wraps the page area in the app shell. It catches an error thrown while a page is drawn and shows the message in "States", and React logs the error to the console itself. "Try again" draws the page again, and a change of address clears it. Failed loads and saves never reach it: pages, forms and messages show those themselves. Nor does a revenue or deals won chart that can't be loaded or drawn: its own place says so (Decision 45).
 
 ## Layout
 

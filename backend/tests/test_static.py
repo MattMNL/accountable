@@ -37,7 +37,17 @@ def test_an_asset_gets_the_asset(built: TestClient) -> None:
     assert reply.status_code == 200
     assert reply.text == "console.info('app')"
     assert "javascript" in reply.headers["content-type"]
-    assert built.get("/assets/missing.js").status_code == 404
+
+
+def test_the_browser_keeps_an_asset_for_a_year_but_never_a_missing_one(built: TestClient) -> None:
+    reply = built.get("/assets/index-abc123.js")
+    assert reply.headers["cache-control"] == "public, max-age=31536000, immutable"
+    unchanged = built.get("/assets/index-abc123.js", headers={"If-None-Match": reply.headers["etag"]})
+    assert unchanged.status_code == 304
+    assert unchanged.headers["cache-control"] == "public, max-age=31536000, immutable"
+    missing = built.get("/assets/missing.js")
+    assert missing.status_code == 404
+    assert "cache-control" not in missing.headers
 
 
 def test_nothing_hides_the_api(built: TestClient) -> None:
