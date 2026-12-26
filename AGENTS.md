@@ -11,7 +11,7 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards. Follow them in all the code you write
 - `docs/STATUS.md`: what's done so far
-- `.claude/agents/`: two subagents that report and change nothing. `reviewer` reviews a branch with `docs/REVIEW.md`, and `ui-check` checks the running app in the browser against the brand skill and the spec (Decision 28)
+- `.claude/agents/`: three subagents that report and change no code. `reviewer` reviews a branch with `docs/REVIEW.md`, `ui-check` checks the running app in Chrome against the brand skill and the spec, and `ios-check` does so in Safari on a simulated iPhone and iPad (Decisions 28 and 46)
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -20,6 +20,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run dev` uses Supabase: the team's real data and real sign-in, with the settings in `.env`. Don't run it, or `npm start`, unless the person asks.
 - To try the app, run `npm run dev:local`: the local SQLite file, signed in as the test user, `test@example.com` with the password `accountable` (AUTH-6). ui-check uses it too.
 - `npm run seed` only ever replaces the local SQLite file.
+- `npm run ios -- start` runs a copy of the app of its own, with sample data, in Safari on two simulators, and `npm run ios -- stop` stops it. It needs a Mac with Xcode and `idb`. `npm run ios` lists what else it does. In zsh, put a page with a `?` in quotes.
 
 ## Changes
 
@@ -28,7 +29,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - Before you write in the spec how the app is today, check it: read the code, and measure any size in the browser. Take care with words such as "every" and "always".
 - A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. That includes the spec's lists, such as the tokens in `visual-design.md` and the tests in `harness.md`. Once it's merged, the spec describes the product with the change in it.
-- Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. Go through its Proof line by line: each test it names is written, and each check has its result. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
+- Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. Go through its Proof line by line: each test it names is written, and each check has its result, in a list in the Proof's own order, so that a missing one shows. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Text and languages
@@ -40,7 +41,7 @@ Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every t
 `npm run check` runs every check in turn, each even when one before it fails, then prints a summary, and exits with 1 if anything failed:
 
 - formatting: Prettier for the frontend and ruff format for the backend
-- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. In `e2e/`, ESLint also refuses a key press straight after another: wait for what the first one did.
+- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. ESLint also refuses an empty `.catch(() => {})`, which loses the error, and in `e2e/` a key press straight after another: wait for what the first one did.
 - types: tsc for the frontend and the end-to-end tests, and ty for the backend
 - citations: code cites the spec's IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
@@ -59,7 +60,8 @@ How to use them:
 - A Mac's shell, zsh, doesn't run a command with an unquoted pattern that matches no file. "no matches found" means that a search never ran, not that it found nothing. Quote the pattern: `grep -rn useText frontend/src --include='*.tsx'`.
 - The top-level `typescript` package is TypeScript 6's API (`@typescript/typescript6`), because typescript-eslint can't read TypeScript 7 yet. The frontend's own `tsc` is TypeScript 7.
 - The tests use their own database in a temporary folder and their own ports, so they never touch your data and can run while `npm run dev` is open.
-- The end-to-end tests run only in Chrome, so they can't show a fault of Safari's. When a change touches a form field, a control's look or the phone's layout, ask the person to look at it on an iPhone before the review.
+- The end-to-end tests run only in Chrome, so they can't show a fault of Safari's. When a change touches a form field, a control's look, touch or the layout on a phone or a tablet, run `ios-check` before the review, and name the pages the change touches: a full check takes about 25 minutes. Check its findings yourself before you fix them. Don't run it beside the checks: two simulators slow the timed tests down.
+- Ask the person to try a real iPhone or iPad only for what a simulator can't show, and only when the change touches it: VoiceOver by ear, how touch and speed feel, and signing in with real Supabase. Without Xcode and `idb`, ask them for the rest of the Safari check too.
 - See each new or changed test fail once, by breaking on purpose what it checks. A test that compares nothing passes too.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
 - The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, the others still run. Rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.

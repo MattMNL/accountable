@@ -40,7 +40,7 @@ lefthook.yml            the git pre-commit hook (Decision 24)
                         CI: gitleaks, then npm run check:quick, on every push (Decision 25)
 .claude/settings.json, .claude/hooks/
                         Claude Code's hooks: the checks when it stops, and .env kept safe (Decision 24)
-.claude/agents/         the reviewer and ui-check subagents (Decision 28)
+.claude/agents/         the reviewer, ui-check and ios-check subagents (Decision 28)
 .claude/skills/brand/   the brand skill: Accountable's fonts, colours and tone, for any UI work
 .mcp.json               the Playwright MCP server, which ui-check drives (Decision 28)
 pyproject.toml, uv.lock, .python-version
@@ -52,6 +52,7 @@ scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs a
 scripts/current-run.mjs keeps two runs of the checks from overlapping (Decision 23)
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
+scripts/ios.mjs         npm run ios: the app in Safari on a simulated iPhone and iPad (Decision 46)
 scripts/check-citations.mjs
                         npm run check:citations: code cites the spec, not a change's plan (Decision 23)
 backend/accountable/

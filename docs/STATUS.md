@@ -14,6 +14,15 @@ Accountable needs two free tools: **Node** (version 24 or later), which runs the
 3. Close Terminal and open it again, so it finds uv.
 4. Check both: `node --version` should show v24 or later, and `uv --version` should show a version number.
 
+To let the agent check the app in Safari on a simulated iPhone and iPad (`ios-check`), which is optional:
+
+1. Install Xcode from the App Store, open it once and add the iOS platform. It's a large download.
+2. Choose it, which asks for your password: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`
+3. Install `idb`, in two parts, with Homebrew (https://brew.sh) and uv. `brew trust` lets Homebrew use this one recipe of Facebook's:
+   `brew tap facebook/fb && brew trust --formula facebook/fb/idb-companion && brew install idb-companion`
+   `uv tool install --python 3.12 fb-idb`
+4. Check it: `npm run ios -- start`, then `npm run ios -- stop`.
+
 ### Windows
 
 1. Install Node: go to https://nodejs.org, download the LTS version for Windows (the `.msi` file), and run it with the usual choices.
@@ -341,3 +350,50 @@ Run these in the project folder.
   - Every path and npm script that AGENTS.md, the review policy, the standards, the agents' files and the spec name exists, apart from the ones that are made when the app or the checks run.
   - CI passed on `main` after the last merge (`349a727`, Dec 24). It passed on this branch too, before the merge (`323a52e`, Dec 25).
 - **After the merge:** on the live site, check that `index-….js` has the one-year cache, and whether it's compressed. The backend doesn't compress it. If Render doesn't either, that's worth more than this whole change.
+
+## Checking on a simulated iPhone and iPad (branch `ios-check`)
+
+`ios-check`, a third subagent, checks the app in Safari on a simulated iPhone and iPad, through `npm run ios` (Decision 46). Built with Xcode 27.3, iOS 27.3 and `idb` (companion 1.7.8, client 1.7.7).
+
+- **Tried first, by hand** (Dec 25), on a copy of the app with sample data: signing in, turning the device, dark mode, the date picker, dragging a card, larger text, and reading a page's names and roles all work on both devices.
+- **Three runs of the agent** (Dec 25), each in a process of its own, with nothing said about what to find:
+  - *The whole app:* 24 minutes, 455 commands. It started and stopped everything itself. Afterwards the project's files were the same as before, and an app on the usual ports and another booted simulator were as they were.
+  - *The forms, with the date field's Safari rule taken out of `Field.module.css`:* 6 minutes. It found the wide date fields on both devices, and named the missing rule. The rule is back.
+  - *The forms, on the app as it is:* 6 minutes. It found the focus ring around the "Log activity" form.
+- **The focus ring took three runs.** The first two had it in their screenshots and didn't mention it. The agent now judges each picture before it looks in the spec, and reports what it doubts. So a report without a finding isn't proof that there's no fault.
+- **Improved from the agent's remarks:** text at 200% on the iPad, `scroll` and `close`, a clean Safari at each start, and taps that no longer land on the keyboard, on Safari's own buttons or under the clock. These last fixes were tried by hand on both devices, and not in another full run.
+- **A last short run on the final version** (Dec 25), after the review's fixes, as a subagent of a normal session: the Pipeline on the iPad, and the search and logging an activity on the iPhone. It found the focus ring by itself again, and the hook refused a `grep` it tried.
+- **The plan's Proof, line by line:**
+  - *Criterion 1, one full run from nothing:* passed. No simulator, port or folder of ours was left.
+  - *Criterion 2, the two known faults:* both found, as above.
+  - *Criterion 3, only sample data:* with a stand-in that answers `supabase`, `open` refuses, and `start` refuses a port that's taken. `open` refuses a full address.
+  - *Criterion 4, only `npm run ios`:* the hook allows and refuses the right commands (21 and 44 samples, and 5 broken inputs), and refuses when it can't start. In all three runs the agent ran nothing else, and `git status` was the same before and after the full run.
+  - *Criterion 5, what's yours is left alone:* another booted simulator and an app on the usual ports were as they were after the full run.
+  - *Criterion 6, the report's form:* the same three headings as ui-check's, with the page, the device, what's wrong, the spec's own words and a screenshot for each, and what it couldn't check at the end.
+  - *Criterion 7, without the tools:* `start` says what's missing, Xcode or `idb`, and how to install it. The result of the full `npm run check` is below.
+  - *Criterion 8, the documents:* AGENTS.md and the spec say when to run it and what's still checked by hand, and every path they name exists.
+  - *By you:* you read the report of the whole app (Dec 25). It lets you skip your own round, except for what `ios-check` can't check.
+- **The review** (Dec 25) found no way past the hook, and no way for the command to reach the team's data by itself. Fixed from its findings, each tried on the simulators:
+  - `drag` could start from where a card used to be. Now both places have to be on the screen.
+  - `start` went on with a copy that an earlier run had left, with its data and its code. Now it always starts a new one, and refuses when the old one is from another folder of the project.
+  - Words too many were dropped, so `type iphone Call Anna` typed only "Call". Now that's refused.
+  - `stop` knew the frontend only as "npm run dev", which is also what yours is called. Now it knows both servers by when they started.
+  - `type` types only into a field on the page, so no other address can be typed in Safari.
+  - A `start` that failed on one device could leave the other running, errors were thrown away in four places, and two results in the Proof weren't recorded.
+- **Harness improved** (`docs/IMPROVE.md`):
+  - ESLint refuses an empty `.catch(() => {})`. It was seen to fail in `scripts/`, `e2e/` and `frontend/src/`.
+  - `ui-check` also judges each picture before it looks in the spec: a fault that was in a screenshot and not mentioned happened on `i18n` too.
+  - `docs/REVIEW.md` asks whether a script says it worked when it didn't, and whether the setup steps name everything they use. AGENTS.md asks for the Proof's results as one list.
+- **The full `npm run check` passes in one run on the final code** (Dec 25): 629 Vitest, 231 pytest and 184 end-to-end tests. The branch isn't pushed yet, so CI hasn't run on it.
+
+**Found in the app, still open.** They were there before this change, and get a change of their own. Checked in the screenshots, in `.playwright-mcp/ios-check/`, which git ignores:
+
+- **Add deal, on both devices:** the keyboard covers Cancel and Add deal. The spec says that on a phone they're always in view. On the iPhone, the page behind also shows below the dialog when a lower field has the focus.
+- **A phone with its text at 200%:** a deal's details run down the page one character per line, the funnel's amounts print over the stage names, the top figures break in two, "Mark done" runs off the screen, and the dashboard scrolls sideways. The change for phones and tablets left "a few of the dashboard's chart values" past the edge at this size, because WCAG asks for 320 px and this is 195 px. This is more than that.
+- **After a tap on "Log activity"** near the top of a deal, on the iPhone, Safari draws the focus ring around the whole form. Chrome doesn't.
+- **After a dialog or the search closes,** on the iPhone, the page has moved down by 68 points.
+- **To try on a real iPad:** a card dropped close to the right edge, on Proposal, landed in Won, because the board scrolls by itself there. That closes the deal. The simulator's drag holds still before it lets go, so a finger may do better.
+
+Smaller, and not all checked yet: hover colours stay on after a tap; "Closes" with a past date for a won or lost deal on a contact's and an organization's page; the timeline's Done, Edit and Delete have the same name for each entry; Safari offers "AutoFill Contact" for a deal's name; six stage buttons in two rows on a turned iPhone.
+
+The next change, `iphone-fixes`, is for these, apart from the card near the edge and the stage buttons.

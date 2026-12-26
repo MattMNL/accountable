@@ -16,6 +16,13 @@ const KEY_PRESS =
 const LOOP = ':matches(ForStatement, ForOfStatement, WhileStatement, DoWhileStatement)'
 const WAIT_FOR_THE_KEY = 'Wait for what a key did, such as with expect(…).toBeFocused(), before pressing the next.'
 
+// ESLint's own no-empty sees an empty catch block, but not a promise's .catch(() => {}).
+const NO_EMPTY_CATCH = {
+  selector:
+    "CallExpression[callee.property.name='catch'] > :matches(ArrowFunctionExpression, FunctionExpression) > BlockStatement[body.length=0]",
+  message: 'Handle the error, or let it through: this one would be lost (docs/STANDARDS.md, section 8).',
+}
+
 // Every text is in the catalogues in frontend/src/locales/, so that none is left in English only (Decision 42).
 // A string reads as words when it starts with a capital and a small letter, or has a space between words. A
 // single word in small letters gets through, because it looks the same as an ID.
@@ -27,7 +34,6 @@ const NAMES =
 const FOR_DEVELOPERS = 'NewExpression[callee.name="Error"] *'
 const USE_THE_CATALOGUES = 'Put this text in the catalogues in frontend/src/locales/, and find it with useText or t (Decision 42).'
 const NO_TEXT_IN_CODE = [
-  'error',
   { selector: `JSXText[value=/[A-Za-z]/]:not([value=/^\\s*Accountable\\s*$/])`, message: USE_THE_CATALOGUES },
   {
     selector: `Literal[value=${WORDS}]:not([value=${NAMES}]):not(ImportDeclaration > *):not(TSLiteralType > *):not(${FOR_DEVELOPERS})`,
@@ -55,11 +61,14 @@ export default defineConfig(
     files: ['frontend/src/components/DataTable/DataTable.tsx'],
     rules: { 'react-hooks/incompatible-library': 'off' },
   },
+  { rules: { 'no-restricted-syntax': ['error', NO_EMPTY_CATCH] } },
+  // The next two take the place of the line above in their own files, so they repeat it.
   {
     files: ['e2e/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        NO_EMPTY_CATCH,
         { selector: `${KEY_PRESS} + ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
         { selector: `${LOOP} > ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
         { selector: `${LOOP} > BlockStatement > ${KEY_PRESS}:first-child:last-child`, message: WAIT_FOR_THE_KEY },
@@ -69,7 +78,7 @@ export default defineConfig(
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', 'frontend/src/test/**', 'frontend/src/locales/**'],
-    rules: { 'no-restricted-syntax': NO_TEXT_IN_CODE },
+    rules: { 'no-restricted-syntax': ['error', NO_EMPTY_CATCH, ...NO_TEXT_IN_CODE] },
   },
   // No function above a cyclomatic complexity of 15 (docs/STANDARDS.md).
   { rules: { complexity: ['error', 15] } },

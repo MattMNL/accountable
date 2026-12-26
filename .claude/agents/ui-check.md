@@ -33,6 +33,8 @@ Don't change any data: don't submit a form, move a card, mark a follow-up done o
 
 Take each with `browser_take_screenshot`, with a `filename` in `.playwright-mcp/ui-check/`, which git ignores, such as `.playwright-mcp/ui-check/pipeline-phone-dark.png`, with the size in its name. Never save one anywhere else. Look at each screenshot, and use `browser_snapshot` for the page's text and roles.
 
+Judge the picture first, and the spec after: write down everything that would look wrong or odd to someone who has never read the spec, then look each one up. Drop it only if the spec asks for exactly that, there. If the spec doesn't settle it, put it under Small things and say what you're unsure of.
+
 ## What to look for
 
 - **Broken:** a page that doesn't load, an error on the page or in the console (`browser_console_messages`), missing data, text that overlaps or is cut off, anything scrolling sideways but the pipeline board on a computer and a tablet, something under a phone's tab bar, or a control you can't reach.
