@@ -7,7 +7,6 @@ import type { OrganizationDetail } from '../../api/types'
 import { AddedBy } from '../../components/AddedBy'
 import { BackToList } from '../../components/BackToList'
 import { Button } from '../../components/Button'
-import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
 import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
@@ -25,6 +24,7 @@ import { useRecordId } from '../../lib/useRecordId'
 import { useEarlyTimeline } from '../activities/api'
 import { Timeline } from '../activities/Timeline'
 import { ContactForm } from '../contacts/ContactForm'
+import { ClosingDate } from '../deals/ClosingDate'
 import { DealForm } from '../deals/DealForm'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useOrganization } from './api'
@@ -152,9 +152,7 @@ function OrganizationRecord({ organization }: { organization: OrganizationDetail
                       <Link to={`/deals/${deal.id}`}>{deal.name}</Link>
                       <div className={layout.listSub}>
                         <StageLabel stage={deal.stage} />
-                        <span>
-                          <Trans i18nKey="records.closes" components={{ date: <DateText value={deal.close_date} isInSentence /> }} />
-                        </span>
+                        <ClosingDate deal={deal} />
                         {deal.is_late ? <LatePill /> : null}
                       </div>
                     </div>

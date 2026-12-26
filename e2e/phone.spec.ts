@@ -279,3 +279,46 @@ test('turning the phone keeps an open form and what is typed in it, and the page
   await expect(page.getByLabel('Stage')).toHaveValue('open')
   await expect.poll(list).toEqual(before)
 })
+
+test("a tapped button takes its own colour again, and a card's date is as large as its amount", async ({ page }) => {
+  await page.goto('/deals')
+  // What a finger does: it can't hover, so the browser says so, and the hover colours are left out.
+  expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
+  const button = page.getByRole('button', { name: 'Add deal' })
+  const colour = () => button.evaluate((element) => getComputedStyle(element).backgroundColor)
+  const before = await colour()
+  await button.tap()
+  await page.getByRole('dialog', { name: 'Add deal' }).getByRole('button', { name: 'Cancel' }).tap()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Chrome puts the pointer where the last tap was, which is over a card by now.
+  await button.hover()
+  expect(await colour()).toBe(before)
+
+  const card = page.getByRole('list', { name: 'Deals', exact: true }).getByRole('listitem').first()
+  const size = (label: string) =>
+    card
+      .locator('div', { has: page.getByText(label, { exact: true }) })
+      .locator('dd > *, dd')
+      .last()
+      .evaluate((element) => getComputedStyle(element).fontSize)
+  expect(await size('Close date')).toBe(await size('Value'))
+})
+
+test('the "Log activity" link gives the form the focus without a ring, and the next press on Tab shows one', async ({ page, request }) => {
+  const contact = (await getJson<Contact[]>(request, '/api/contacts'))[0]!
+  await page.goto(`/contacts/${contact.id}`)
+  const outline = (name: 'form' | 'radio') =>
+    name === 'form'
+      ? page.getByRole('form', { name: 'Log activity' }).evaluate((form) => getComputedStyle(form).outlineStyle)
+      : page.getByRole('radio', { name: 'Note' }).evaluate((radio) => getComputedStyle(radio.nextElementSibling!).outlineStyle)
+  // By keyboard, as Safari does by touch too, the form itself is :focus-visible.
+  await page.getByRole('link', { name: 'Log activity' }).focus()
+  await page.keyboard.press('Enter')
+  const form = page.getByRole('form', { name: 'Log activity' })
+  await expect(form).toBeFocused()
+  expect(await form.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
+  expect(await outline('form')).toBe('none')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('radio', { name: 'Note' })).toBeFocused()
+  expect(await outline('radio')).toBe('solid')
+})

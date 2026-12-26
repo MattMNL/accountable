@@ -80,6 +80,10 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - "Added by" in the tables, Details and the timeline
   - which layout each window size gets, a turned phone's included, and that every size in a media query is one of the layouts' (Decision 38)
   - the cards and "Sort by", the moves in a card's menu, a phone's one stage at a time, and the full dates by hover, tap and keyboard
+  - an open form keeping to the part of the window above the on-screen keyboard, also with text at 200%, and staying as it is while the page is pinched; the page behind it staying where it was; and the focus going back without scrolling the page when it closes
+  - a deal's name not taking a person's name from the browser
+  - every hover colour being only for a pointer that can hover
+  - "Closes" for an open linked deal and "Closed" for one that's won or lost, and Edit, Delete and Done described by their own entry
   - an error message staying until it's closed, when newer messages come too, and no timer left running once the messages are gone
   - what the build puts in the files every page loads: their size, no Recharts, no fonts inside the CSS, and which letters each font file is for (PERF-4)
   - a chart whose drawing can't be loaded, and a record's page asking for its timeline before the record has arrived
@@ -100,6 +104,10 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - every page in Dutch and in Spanish at a phone's, a tablet's and a computer's size: nothing cut off or scrolling sideways, and axe on each
   - the layouts, with touch on for the phones and tablets: phones at 320 × 568 and 390 × 844, one turned at 844 × 390, tablets at 768 × 1024, 820 × 1180 and 1180 × 820, and a computer at 1280 × 800. On every page nothing scrolls sideways except the board on a tablet and a computer, no text is cut off, and the tab bar covers nothing
   - every kind of action on a phone, by tapping only, including moving a card to another stage and within its own, and turning the phone halfway through a form
+  - text at 200% on a phone, a page of 195 × 357, in each language: on every page, in the forms, the menus, the search and the delete question, nothing scrolls sideways but the tab bar, no text lies over other text or runs out of its box, and no word or amount is broken over two lines
+  - the forms with an on-screen keyboard, which the tests imitate by changing what the browser says can be seen: both buttons and the field in use above it on a phone and a tablet, the field alone on a turned phone, an error message above the buttons, and the page behind staying where it was
+  - the dot between a contact's job title and organization being drawn, but not part of the link's name
+  - a tapped button taking its own colour again, and the "Log activity" form without a ring while the next press on Tab shows one
   - on a tablet, and on a large iPad's 1366 × 1024, dragging a card by holding it, and a swipe that scrolls without moving one
   - screenshots of the dashboard and the pipeline on a phone, a tablet and a computer, which go with the report, in light and dark mode for the phone and the tablet, and of both pages in Dutch and in Spanish on a computer
   - the user menu by mouse and by keyboard, where it sits at 1280 px, and signing out, after which Back brings no data back

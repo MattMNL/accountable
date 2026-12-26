@@ -249,3 +249,13 @@
     --tab-bar-height: calc(56px + var(--safe-bottom));
   }
 }
+
+/* A phone with its text at 200%, which gives the page about 195 px. Less room round things leaves more for words. */
+@media (width < 320px) {
+  :root {
+    --panel-padding: 12px;
+    --hero-padding: 12px;
+    --content-margin: 12px;
+    --text-title: 600 22px/28px var(--font-sans);
+  }
+}

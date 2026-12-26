@@ -23,8 +23,10 @@
   hyphens: auto;
   overflow-wrap: anywhere;
 }
-.stage:hover {
-  background: var(--page);
+@media (hover: hover) {
+  .stage:hover {
+    background: var(--page);
+  }
 }
 .stage[aria-checked='true'] {
   background: var(--inverse);
@@ -68,5 +70,11 @@
   /* Won's tick is 14 px and a dot is 10 px, so each has the same height and the names line up. */
   .stage > [aria-hidden='true'] {
     margin: auto 0;
+  }
+}
+/* With large text: three rows of two */
+@media (width < 320px) {
+  .group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

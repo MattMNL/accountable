@@ -37,8 +37,10 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.wordmark:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .wordmark:hover {
+    text-decoration: none;
+  }
 }
 
 .nav {
@@ -62,9 +64,11 @@
   color: var(--ink-muted);
   flex: none;
 }
-.navLink:hover {
-  background: var(--nav-hover);
-  text-decoration: none;
+@media (hover: hover) {
+  .navLink:hover {
+    background: var(--nav-hover);
+    text-decoration: none;
+  }
 }
 .navLink[aria-current='page'] {
   background: var(--panel);
@@ -103,8 +107,10 @@
   flex: 1;
   text-align: left;
 }
-.search:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .search:hover {
+    color: var(--ink);
+  }
 }
 
 /* The tablet's rail: the sidebar's links, each with its name under its icon, and no wordmark
@@ -205,9 +211,13 @@
   letter-spacing: 0.02em;
   cursor: pointer;
 }
-.userButton:hover,
 .userButton[data-state='open'] {
   box-shadow: 0 0 0 3px var(--nav-hover);
+}
+@media (hover: hover) {
+  .userButton:hover {
+    box-shadow: 0 0 0 3px var(--nav-hover);
+  }
 }
 .userCard {
   padding: var(--space-2) 10px;

@@ -73,13 +73,14 @@ type Props = {
 export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: Props) {
   const t = useText()
   const type = entry.type ?? 'note'
+  const textId = useId()
   return (
     <li className={styles.entry} data-entry={entry.key}>
       <span className={styles.icon} aria-hidden="true">
         <EntryIcon entry={entry} />
       </span>
       <div className={styles.body}>
-        <p className={cx(styles.text, !entry.editable && styles.automatic)}>
+        <p id={textId} className={cx(styles.text, !entry.editable && styles.automatic)}>
           <EntryText entry={entry} />
         </p>
         <p className={styles.meta}>
@@ -96,18 +97,20 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
             </span>
           ) : null}
         </p>
-        {entry.follow_up_on ? <FollowUp entry={entry} onDone={onDone} /> : null}
+        {entry.follow_up_on ? <FollowUp entry={entry} textId={textId} onDone={onDone} /> : null}
       </div>
       {entry.editable ? (
         <div className={styles.actions}>
           <IconButton
             label={t(`timeline.editThis.${type}`)}
+            aria-describedby={textId}
             tooltip={t('actions.edit')}
             icon={<Pencil size={16} aria-hidden="true" />}
             onClick={() => onEdit(entry)}
           />
           <IconButton
             label={t(`timeline.deleteThis.${type}`)}
+            aria-describedby={textId}
             tooltip={t('actions.delete')}
             tone="danger"
             icon={<Trash2 size={16} aria-hidden="true" />}
@@ -119,14 +122,20 @@ export function TimelineEntry({ entry, showRecord, onEdit, onDelete, onDone }: P
   )
 }
 
-function FollowUp({ entry, onDone }: { entry: Entry; onDone: Props['onDone'] }) {
+function FollowUp({ entry, textId, onDone }: { entry: Entry; textId: string; onDone: Props['onDone'] }) {
   const t = useText()
   const id = useId()
   const due = entry.follow_up_on ?? ''
   const today = !entry.done && due === todayISO()
   return (
     <div className={cx(styles.followUp, entry.done && styles.done)}>
-      <Checkbox.Root id={id} className={styles.box} checked={entry.done} onCheckedChange={(checked) => onDone(entry, checked === true)}>
+      <Checkbox.Root
+        id={id}
+        aria-describedby={textId}
+        className={styles.box}
+        checked={entry.done}
+        onCheckedChange={(checked) => onDone(entry, checked === true)}
+      >
         <Checkbox.Indicator className={styles.tick}>
           <Check size={14} strokeWidth={3} aria-hidden="true" />
         </Checkbox.Indicator>

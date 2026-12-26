@@ -362,6 +362,7 @@ export const nl: Catalogue = {
   records: {
     details: 'Details',
     closes: 'Sluit op <date/>',
+    closed: 'Gesloten op <date/>',
     noOrganization: 'Geen organisatie',
     noIndustry: 'Geen branche',
     websiteExample: 'bedrijf.nl',

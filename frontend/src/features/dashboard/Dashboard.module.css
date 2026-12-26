@@ -127,9 +127,11 @@
   margin: var(--space-4) 0 0 calc(-1 * var(--space-2));
   color: var(--ink-on-dark-muted);
 }
-.heroToggle:hover:not(:disabled) {
-  background: var(--hero-hover);
-  color: var(--ink-on-dark);
+@media (hover: hover) {
+  .heroToggle:hover:not(:disabled) {
+    background: var(--hero-hover);
+    color: var(--ink-on-dark);
+  }
 }
 .chartBox {
   min-width: 0;
@@ -650,5 +652,58 @@
   .activityWhen {
     flex-basis: 100%;
     padding-left: 50px;
+  }
+}
+
+/* With large text there's no room for two things side by side. */
+@media (width < 320px) {
+  /* An amount in the millions stays on one line. */
+  .figureValue,
+  .heroHeadline {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .figureValue {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  /* The date block and the icon above the text, and Mark done under it */
+  .followUps > li {
+    gap: var(--space-2) var(--space-4);
+  }
+  .followUpBody,
+  .activityBody {
+    flex-basis: 100%;
+  }
+  .followUpSide,
+  .activityWhen {
+    padding-left: 0;
+  }
+  .legend {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  /* A stage's name, its figures and its bar, one under another */
+  .bulletTop {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .bulletValue {
+    flex-basis: 100%;
+  }
+  .funnelRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .funnelValue {
+    text-align: left;
+  }
+  .funnelTrack {
+    grid-area: 3 / 1;
+  }
+  .late {
+    flex-wrap: wrap;
+  }
+  .panelFoot a {
+    white-space: normal;
   }
 }

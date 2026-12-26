@@ -86,11 +86,14 @@ export function cutOffText(page: Page) {
 
 /** The words on the page, or in an open dialog, that can't be read in full: they reach outside the
  * window or outside a box that hides what doesn't fit. A dropdown's words are measured, because the
- * browser cuts them off without saying so. Whatever's in the board can be scrolled to. */
-export function unreadableText(page: Page) {
-  return page.evaluate(() => {
-    const root: Element = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.body
-    const SKIPPED = '.sr-only, [hidden], [aria-hidden="true"], script, style, noscript, select, [data-stage]'
+ * browser cuts them off without saying so. The search's own label is one that cmdk
+ * keeps hidden. Whatever's in the board can be scrolled to, but a phone's one stage can't. `part` leaves
+ * out the rest of the page, such as the tab bar, which scrolls with large text. */
+export function unreadableText(page: Page, part: 'body' | 'main' = 'body') {
+  return page.evaluate((part) => {
+    const root: Element = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.querySelector(part)!
+    const isBoard = document.querySelectorAll('section[data-stage]').length > 1
+    const SKIPPED = `.sr-only, [cmdk-label], [hidden], [aria-hidden="true"], script, style, noscript, select${isBoard ? ', [data-stage]' : ''}`
 
     /** The boxes around some words, up to the root. */
     const boxesAround = (element: Element): Element[] =>
@@ -129,7 +132,7 @@ export function unreadableText(page: Page) {
     while (walker.nextNode()) nodes.push(walker.currentNode)
     const dropdowns = [...root.querySelectorAll('select')].filter(isDropdownCut)
     return [...nodes.flatMap(problemWith), ...dropdowns.map((select) => `"${select.selectedOptions[0]?.text}" is cut off in its dropdown`)]
-  })
+  }, part)
 }
 
 /** What the tab bar covers once the page is scrolled to its end. */
@@ -160,10 +163,10 @@ export function crampedStages(page: Page) {
   )
 }
 
-/** The buttons and links whose words reach outside them, such as a long stage name on a small phone's button. */
+/** The buttons, links and choices whose words reach outside them, such as a long stage name on a small phone's button. */
 export function spillingButtons(page: Page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('button, a, [role="radio"]')]
+    [...document.querySelectorAll<HTMLElement>('button, a, [role="radio"], fieldset label > span')]
       .filter((element) => getComputedStyle(element).display !== 'inline' && element.getBoundingClientRect().width > 1)
       .filter((element) => {
         const box = element.getBoundingClientRect()
@@ -182,4 +185,90 @@ export function spillingButtons(page: Page) {
       })
       .map((element) => element.innerText),
   )
+}
+
+/** The words in the page's main part, the charts' included, or in an open dialog, that lie over other words.
+ * A form scrolls behind its buttons, which stay in view, so those two aren't compared. */
+export function overlappingText(page: Page) {
+  return page.evaluate(() => {
+    type Line = { text: string; node: Node; stuck: Element | null; left: number; right: number; top: number; bottom: number }
+    const lines: Line[] = []
+    const stuckTo = (element: Element | null): Element | null =>
+      !element || getComputedStyle(element).position === 'sticky' ? element : stuckTo(element.parentElement)
+    const walker = document.createTreeWalker(
+      document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.querySelector('main')!,
+      NodeFilter.SHOW_TEXT,
+    )
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const text = node.textContent?.trim()
+      if (!text || node.parentElement?.closest('.sr-only, title, desc')) continue
+      const stuck = stuckTo(node.parentElement)
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const { left, right, top, bottom, width } of range.getClientRects()) {
+        if (width > 1) lines.push({ text, node, stuck, left, right, top, bottom })
+      }
+    }
+    // A line's box is a little taller than its letters, so two lines close together share a few pixels.
+    const isOver = (a: Line, b: Line) => {
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+      const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+      return across > 1 && down > 0.35 * Math.min(a.bottom - a.top, b.bottom - b.top)
+    }
+    return lines.flatMap((a, index) =>
+      lines
+        .slice(index + 1)
+        .filter((b) => a.node !== b.node && a.stuck === b.stuck && isOver(a, b))
+        .map((b) => `"${a.text}" and "${b.text}"`),
+    )
+  })
+}
+
+/** The amounts that are split over two lines, in any language: "$48,500", "$ 48.500" and "48.500 $". */
+export function splitAmounts(page: Page) {
+  return page.evaluate(() => {
+    const split: string[] = []
+    const walker = document.createTreeWalker(
+      document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.querySelector('main')!,
+      NodeFilter.SHOW_TEXT,
+    )
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      if (node.parentElement?.closest('.sr-only, title, desc')) continue
+      for (const amount of (node.textContent ?? '').matchAll(/\$\s?\d[\d.,]*|\d[\d.,]*\s\$/g)) {
+        const range = document.createRange()
+        range.setStart(node, amount.index)
+        range.setEnd(node, amount.index + amount[0].length)
+        const lines = new Set([...range.getClientRects()].filter(({ width }) => width > 0).map(({ bottom }) => Math.round(bottom)))
+        if (lines.size > 1) split.push(amount[0])
+      }
+    }
+    return split
+  })
+}
+
+/** The words of up to 14 letters that are broken over two lines without a hyphen, such as a name with room for one
+ * letter on a line. An email or a web address may break anywhere. */
+export function brokenWords(page: Page) {
+  return page.evaluate(() => {
+    const broken: string[] = []
+    const walker = document.createTreeWalker(
+      document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.querySelector('main')!,
+      NodeFilter.SHOW_TEXT,
+    )
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const parent = node.parentElement
+      if (!parent || parent.closest('.sr-only, title, desc') || getComputedStyle(parent).hyphens === 'auto') continue
+      for (const word of (node.textContent ?? '').matchAll(/(?<!\S)\p{L}{2,14}(?!\S)/gu)) {
+        const range = document.createRange()
+        range.setStart(node, word.index)
+        range.setEnd(node, word.index + word[0].length)
+        const lines = new Set([...range.getClientRects()].filter(({ width }) => width > 0).map(({ bottom }) => Math.round(bottom)))
+        if (lines.size > 1) broken.push(word[0])
+      }
+    }
+    return broken
+  })
 }

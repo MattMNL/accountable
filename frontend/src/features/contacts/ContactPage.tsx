@@ -1,13 +1,11 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Trans } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { ContactDetail } from '../../api/types'
 import { AddedBy } from '../../components/AddedBy'
 import { BackToList } from '../../components/BackToList'
 import { Button } from '../../components/Button'
-import { DateText } from '../../components/DateText'
 import { EmptyState } from '../../components/EmptyState'
 import layout from '../../components/Layout.module.css'
 import { LoadProblem } from '../../components/LoadProblem'
@@ -23,6 +21,7 @@ import { useRecordId } from '../../lib/useRecordId'
 import { LogActivityLink } from '../activities/LogActivityForm'
 import { useEarlyTimeline } from '../activities/api'
 import { Timeline } from '../activities/Timeline'
+import { ClosingDate } from '../deals/ClosingDate'
 import { DealForm } from '../deals/DealForm'
 import { useDeleteRecord } from '../shared/useDeleteRecord'
 import { useContact } from './api'
@@ -136,9 +135,7 @@ function ContactRecord({ contact }: { contact: ContactDetail }) {
                       <Link to={`/deals/${deal.id}`}>{deal.name}</Link>
                       <div className={layout.listSub}>
                         <StageLabel stage={deal.stage} />
-                        <span>
-                          <Trans i18nKey="records.closes" components={{ date: <DateText value={deal.close_date} isInSentence /> }} />
-                        </span>
+                        <ClosingDate deal={deal} />
                         {deal.is_late ? <LatePill /> : null}
                       </div>
                     </div>

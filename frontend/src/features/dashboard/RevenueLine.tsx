@@ -4,7 +4,7 @@ import { niceScale } from '../../lib/chartScale'
 import { formatAxisMoney, formatCount, formatMoney } from '../../lib/format'
 import { useText } from '../../lib/language'
 import { useIsUprightPhone } from '../../lib/screen'
-import { monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { tipRow, useMonthTicks, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 
 function RevenueTip({ active, payload }: TipProps) {
@@ -36,6 +36,7 @@ const UPRIGHT_MARGIN = { top: 28, right: 8, bottom: 0, left: 0 }
 export function RevenueLine({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   const t = useText()
   const isUpright = useIsUprightPhone()
+  const ticks = useMonthTicks(rows)
   const last = rows.length - 1
   const most = Math.max(0, ...rows.map((row) => row.value))
   // Round steps, four of them, as in Mockup C. With nothing won yet the axis still runs to $1K.
@@ -55,7 +56,7 @@ export function RevenueLine({ rows, summary }: { rows: MonthRow[]; summary: stri
             tickMargin={6}
             height={28}
             interval={0}
-            ticks={monthTicks(rows, isUpright)}
+            ticks={ticks}
           />
           <YAxis
             axisLine={false}

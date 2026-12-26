@@ -5,15 +5,24 @@
   background: var(--backdrop);
 }
 
+/* The part of the window that can be seen, which visibleArea.ts keeps up to date while the on-screen
+   keyboard is open. */
 .content {
+  --visible-top: 0px;
+  --visible-height: 100dvh;
   position: fixed;
   z-index: 41;
-  top: 50%;
+  top: calc(var(--visible-top) + var(--visible-height) / 2);
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 48px));
-  max-height: calc(100dvh - 48px);
+  max-height: calc(var(--visible-height) - 48px);
+  /* It takes its new height at once, so that the field in use is brought into view in the right place. With reduced
+     motion, global.css gives every change a very short transition. */
+  transition-property: none;
   overflow-y: auto;
+  /* A field that takes the focus scrolls clear of the buttons (A11Y-2). */
+  scroll-padding-bottom: calc(60px + var(--panel-padding));
   padding: var(--panel-padding);
   border-radius: var(--r-dialog);
   background: var(--panel);
@@ -61,7 +70,14 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
-  margin-top: var(--space-6);
+  /* In view at the bottom when the dialog has to scroll, as on a turned tablet with its keyboard open */
+  position: sticky;
+  bottom: calc(-1 * var(--panel-padding));
+  z-index: 1;
+  /* Wide enough to cover the ring of a field that scrolls behind it */
+  margin: var(--space-3) calc(-1 * var(--space-2)) calc(-1 * var(--panel-padding));
+  padding: var(--space-3) var(--space-2) var(--panel-padding);
+  background: var(--panel);
 }
 .problem {
   color: var(--danger-text);
@@ -98,13 +114,17 @@
 /* On a phone a form fills the screen, clear of the notch, and its buttons stay in view at the
    bottom. A question, which is narrow, stays in the middle, 16 px from either side. */
 @media (width < 768px), (width < 1280px) and (height < 500px) {
+  /* Safari's keyboard and the bar above it let what's behind them through, so that's plain too. */
+  .overlay:has(+ .content:not(.narrow)) {
+    background: var(--panel);
+  }
   .content:not(.narrow) {
-    inset: 0;
+    inset: var(--visible-top) 0 auto;
     display: flex;
     flex-direction: column;
     width: auto;
+    height: var(--visible-height);
     max-height: none;
-    /* A field that takes the focus scrolls clear of the buttons (A11Y-2). */
     scroll-padding-bottom: calc(84px + var(--safe-bottom));
     padding: calc(var(--space-4) + var(--safe-top)) var(--margin-right) 0 var(--margin-left);
     border-radius: 0;
@@ -114,12 +134,16 @@
     flex: 1;
   }
   .content:not(.narrow) .footer {
-    position: sticky;
     bottom: 0;
-    z-index: 1;
-    margin-top: auto;
-    padding: var(--space-4) 0 max(var(--space-4), var(--safe-bottom));
-    background: var(--panel);
+    margin: auto calc(-1 * var(--space-2)) 0;
+    padding: var(--space-4) var(--space-2) max(var(--space-4), var(--safe-bottom));
+  }
+  /* With hardly any room, as on a turned phone with its keyboard open, the buttons come after the last field. */
+  .content:not(.narrow)[data-low] {
+    scroll-padding: var(--space-2) 0 0;
+  }
+  .content:not(.narrow)[data-low] .footer {
+    position: static;
   }
   .content:not(.narrow) .close {
     top: calc(var(--space-3) + var(--safe-top));
@@ -131,5 +155,18 @@
   /* With reduced motion the animation has no length, so naming it does nothing. */
   .content:not(.narrow)[data-state='open'] {
     animation-name: fade;
+  }
+}
+
+/* With large text, buttons that don't fit beside each other go one under the other. */
+@media (width < 320px) {
+  .footer {
+    flex-wrap: wrap;
+  }
+  .content:not(.narrow) {
+    scroll-padding-bottom: calc(132px + var(--safe-bottom));
+  }
+  .content:not(.narrow)[data-low] {
+    scroll-padding-bottom: 0;
   }
 }

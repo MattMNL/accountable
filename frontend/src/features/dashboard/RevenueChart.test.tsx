@@ -65,7 +65,7 @@ describe('RevenueChart', () => {
     expect(screen.queryByText('$80,000', { selector: 'text' })).toBeNull()
   })
 
-  it('names every month, or every third on an upright phone, with the latest value above the end of its line', async () => {
+  it('names every month, every third on an upright phone, or every sixth with large text, with the latest value above the end of its line', async () => {
     const months = () => screen.getAllByText(/^[A-Z][a-z]{2}$/, { selector: 'tspan' }).map((label) => label.textContent)
     const latest = () => screen.getByText('$91,000', { selector: 'text' })
     const resize = setWindowSize(844, 390)
@@ -76,6 +76,8 @@ describe('RevenueChart', () => {
     resize(...PHONE_SIZE)
     expect(months()).toEqual(['Mar', 'Jun', 'Sep', 'Dec'])
     expect(latest()).toHaveAttribute('text-anchor', 'end')
+    resize(195, 357)
+    expect(months()).toEqual(['Jun', 'Dec'])
   })
 
   it("shows the first month's revenue and deals when the chart has the focus, and the next with the right arrow key", async () => {

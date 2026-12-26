@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { setWindowSize } from '../test/screen'
-import { useIsUprightPhone, useScreen } from './screen'
+import { useIsLargeText, useIsUprightPhone, useScreen } from './screen'
 
 function layoutAt(width: number, height: number) {
   setWindowSize(width, height)
@@ -76,5 +76,16 @@ describe('useIsUprightPhone', () => {
     expect(isUprightAt(568, 320)).toBe(false)
     expect(isUprightAt(844, 390)).toBe(false)
     expect(isUprightAt(820, 1180)).toBe(false)
+  })
+})
+
+describe('useIsLargeText', () => {
+  it.each([
+    ['a phone with its text at 200%', 195, 357, true],
+    ['the smallest phone', 320, 568, false],
+    ['a phone', 390, 844, false],
+  ])('for %s', (_name, width, height, expected) => {
+    setWindowSize(width, height)
+    expect(renderHook(() => useIsLargeText()).result.current).toBe(expected)
   })
 })

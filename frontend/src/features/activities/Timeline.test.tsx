@@ -82,6 +82,24 @@ function showTimeline(kind: RecordKind = 'contact', id = 5) {
 const BUSY = { status: 500, body: { detail: 'The database is busy.' } }
 
 describe('a timeline', () => {
+  it("describes each entry's Edit, Delete and Done by its own text, since their names are the same", async () => {
+    serveTimeline([
+      entry({ id: 1, description: 'Called Grace about the renewal', follow_up_on: '2026-12-20' }),
+      entry({ id: 2, description: 'Called Grace about the invoice', follow_up_on: '2026-12-21' }),
+    ])
+    showTimeline()
+    await screen.findByRole('list', { name: 'Timeline entries' })
+    for (const [role, name] of [
+      ['button', 'Edit this call'],
+      ['button', 'Delete this call'],
+      ['checkbox', 'Done'],
+    ] as const) {
+      const [first, second] = screen.getAllByRole(role, { name })
+      expect(first).toHaveAccessibleDescription('Called Grace about the renewal')
+      expect(second).toHaveAccessibleDescription('Called Grace about the invoice')
+    }
+  })
+
   it('shows each entry with what it says, and the record it is on when that is another record', async () => {
     serveTimeline([
       entry({ id: 1, description: 'Called Grace about the renewal' }),

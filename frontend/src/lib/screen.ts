@@ -14,6 +14,8 @@ export const SCREEN_QUERIES = {
   phone: '(width < 768px), (width < 1280px) and (height < 500px)',
   /** A phone held upright, too narrow for two figures or twelve months side by side. */
   uprightPhone: '(width < 500px)',
+  /** Narrower than any phone, as a phone with its text at 200% makes the page. */
+  largeText: '(width < 320px)',
   tablet: '(768px <= width < 1280px) and (height >= 500px)',
   phoneAndTablet: '(width < 1280px)',
 } as const
@@ -47,4 +49,9 @@ export function useScreen(): Layout {
 /** Whether this is a phone held upright, where the charts name fewer months (DASH-2, DASH-3). */
 export function useIsUprightPhone(): boolean {
   return useSyncExternalStore(subscribe, () => fits('uprightPhone'))
+}
+
+/** Whether this is a phone with its text enlarged, where the charts name fewer months still. */
+export function useIsLargeText(): boolean {
+  return useSyncExternalStore(subscribe, () => fits('largeText'))
 }

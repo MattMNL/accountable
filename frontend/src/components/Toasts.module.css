@@ -56,8 +56,10 @@
   background: transparent;
   color: inherit;
 }
-.close:hover {
-  background: var(--inverse-hover);
+@media (hover: hover) {
+  .close:hover {
+    background: var(--inverse-hover);
+  }
 }
 .toast :focus-visible {
   outline-color: var(--focus-ring-on-inverse);

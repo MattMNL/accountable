@@ -104,7 +104,7 @@ function DealFields({
 
   return (
     <form className={form.form} onSubmit={submit} noValidate>
-      <Field label={t('fields.name')} required error={error('name')}>
+      <Field label={t('fields.name')} required error={error('name')} autoFill="off">
         {(control) => <Input {...control} {...register('name')} />}
       </Field>
       <OrganizationFields values={values} deal={deal} initial={initial} error={error} />

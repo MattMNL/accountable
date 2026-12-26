@@ -23,3 +23,11 @@
   font: var(--text-number);
   color: var(--ink-muted);
 }
+
+/* With large text, the panel's button goes under its title. */
+@media (width < 320px) {
+  .head {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+}

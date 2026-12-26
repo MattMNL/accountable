@@ -64,4 +64,4 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 ## Decisions
 
 - **Decision 5. The main contact check (BR-4)** runs only when a save changes the main contact or the organization. So a deal keeps a main contact who has since moved to another organization (detail 5). A save that changes the organization without sending a main contact clears the main contact if they aren't at the new organization.
-- **Decision 9. The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group. Where six don't fit side by side, as on an upright phone or tablet, they're in two rows of three, with each marker above its name.
+- **Decision 9. The stage control on a deal's page** is a row of six stage buttons with their markers, as one radio group. Where six don't fit side by side, as on an upright phone or tablet, they're in two rows of three, or with text at 200% three rows of two, with each marker above its name.

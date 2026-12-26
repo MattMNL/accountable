@@ -115,8 +115,10 @@
   font-weight: 600;
   color: var(--ink);
 }
-.listMain a:hover {
-  color: var(--link);
+@media (hover: hover) {
+  .listMain a:hover {
+    color: var(--link);
+  }
 }
 .listSub {
   display: flex;
@@ -146,8 +148,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The empty text after the slash keeps the dot from a screen reader. The first line is for a browser
+   that can't read it. */
 .dot::before {
   content: '·';
+  content: '·' / '';
   margin-right: 12px;
   color: var(--ink-muted);
 }
@@ -155,5 +160,24 @@
 @media (width < 500px) {
   .dot::before {
     content: none;
+  }
+}
+
+/* With large text there's no room for two things side by side: a detail's name goes above its value, and a linked
+   record's value or status under its name. */
+@media (width < 320px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .details dt:not(:first-child) {
+    margin-top: var(--space-3);
+  }
+  .list > li {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+  .listMain {
+    flex-basis: 100%;
   }
 }

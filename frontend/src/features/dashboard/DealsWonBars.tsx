@@ -3,8 +3,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, 
 import { niceScale } from '../../lib/chartScale'
 import { formatCount, formatMoney, formatNumber } from '../../lib/format'
 import { useText } from '../../lib/language'
-import { useIsUprightPhone } from '../../lib/screen'
-import { monthTicks, tipRow, type MonthRow, type TipProps } from './chartRows'
+import { tipRow, useMonthTicks, type MonthRow, type TipProps } from './chartRows'
 import styles from './Dashboard.module.css'
 import { busiestMonths } from './summaries'
 
@@ -30,7 +29,7 @@ const MUTED = 'var(--ink-muted)'
 /** The bars of deals won per month (DASH-3), as Recharts draws them. Loaded through `lazyCharts.ts`. */
 export function DealsWonBars({ rows, summary }: { rows: MonthRow[]; summary: string }) {
   const t = useText()
-  const isUpright = useIsUprightPhone()
+  const ticks = useMonthTicks(rows)
   const busiest = busiestMonths(rows)
   // Three steps in whole numbers, as in Mockup C.
   const scale = niceScale(Math.max(1, ...rows.map((row) => row.count)), 3, { integer: true })
@@ -53,7 +52,7 @@ export function DealsWonBars({ rows, summary }: { rows: MonthRow[]; summary: str
             tickMargin={6}
             height={28}
             interval={0}
-            ticks={monthTicks(rows, isUpright)}
+            ticks={ticks}
           />
           <YAxis axisLine={false} tickLine={false} tick={{ fill: MUTED }} width={24} domain={[0, scale.top]} ticks={scale.ticks} />
           <Tooltip content={WonTip} cursor={{ fill: 'var(--page)' }} isAnimationActive={false} />

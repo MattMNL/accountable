@@ -102,3 +102,18 @@ select.control:disabled {
     background-image: none;
   }
 }
+
+/* With large text, "Required" goes under a long label. */
+@media (width < 320px) {
+  .label {
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+  textarea.control {
+    min-height: 120px;
+  }
+  /* A dropdown has one line. Its list shows a long choice in full. */
+  select.control {
+    text-overflow: ellipsis;
+  }
+}

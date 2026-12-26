@@ -11,8 +11,10 @@
   white-space: nowrap;
   text-decoration: none;
 }
-.button:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .button:hover {
+    text-decoration: none;
+  }
 }
 .button:disabled {
   opacity: 0.55;
@@ -25,8 +27,10 @@
   background: var(--primary);
   color: var(--on-primary);
 }
-.primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
 }
 
 /* On the page background: a white button */
@@ -35,8 +39,10 @@
   color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
-.secondary:hover:not(:disabled) {
-  background: var(--divider);
+@media (hover: hover) {
+  .secondary:hover:not(:disabled) {
+    background: var(--divider);
+  }
 }
 
 /* On a white panel or dialog: a page-coloured button */
@@ -44,8 +50,10 @@
   background: var(--page);
   color: var(--ink);
 }
-.subtle:hover:not(:disabled) {
-  background: var(--divider);
+@media (hover: hover) {
+  .subtle:hover:not(:disabled) {
+    background: var(--divider);
+  }
 }
 
 .danger {
@@ -60,12 +68,14 @@
   box-shadow: var(--shadow-panel);
 }
 /* Red on the tint falls short of AA's 4.5:1, so the text takes the ink, as on every tint (A11Y-3). */
-.secondaryDanger:hover:not(:disabled) {
-  background: var(--tint-raspberry);
-  color: var(--ink);
-}
-.danger:hover:not(:disabled) {
-  background: var(--danger-hover);
+@media (hover: hover) {
+  .secondaryDanger:hover:not(:disabled) {
+    background: var(--tint-raspberry);
+    color: var(--ink);
+  }
+  .danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+  }
 }
 
 .quiet {
@@ -76,9 +86,11 @@
   font-size: 12px;
   font-weight: 500;
 }
-.quiet:hover:not(:disabled) {
-  background: var(--page);
-  color: var(--ink);
+@media (hover: hover) {
+  .quiet:hover:not(:disabled) {
+    background: var(--page);
+    color: var(--ink);
+  }
 }
 
 .small {
@@ -100,13 +112,15 @@
   background: transparent;
   color: var(--ink-muted);
 }
-.icon:hover:not(:disabled) {
-  background: var(--page);
-  color: var(--ink);
-}
-.icon.dangerIcon:hover:not(:disabled) {
-  background: var(--tint-raspberry);
-  color: var(--danger-text);
+@media (hover: hover) {
+  .icon:hover:not(:disabled) {
+    background: var(--page);
+    color: var(--ink);
+  }
+  .icon.dangerIcon:hover:not(:disabled) {
+    background: var(--tint-raspberry);
+    color: var(--danger-text);
+  }
 }
 
 .tooltip {
@@ -120,4 +134,23 @@
 }
 .arrow {
   fill: var(--inverse);
+}
+
+/* With large text, a button's words may take two lines. */
+@media (width < 320px) {
+  .button {
+    height: auto;
+    min-height: 36px;
+    max-width: 100%;
+    padding-block: var(--space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* Two lines keep beside their icon. */
+  .button:has(> svg) {
+    text-align: left;
+  }
+  .quiet {
+    min-height: 28px;
+  }
 }

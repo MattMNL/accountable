@@ -6,6 +6,7 @@ import { useText } from '../lib/language'
 import { IconButton } from './Button'
 import styles from './Dialog.module.css'
 import { useReturnFocus } from './useReturnFocus'
+import { followVisibleArea } from './visibleArea'
 
 type Props = {
   open: boolean
@@ -17,7 +18,7 @@ type Props = {
 }
 
 /** A dialog on Radix: it keeps the focus inside, closes with Escape and gives the focus back
- * to where it was (A11Y-5). */
+ * to where it was (A11Y-5). With the on-screen keyboard open, it keeps to the part of the screen above it. */
 export function Dialog({ open, onOpenChange, title, description, children, size = 'normal' }: Props) {
   const t = useText()
   const focus = useReturnFocus()
@@ -26,6 +27,7 @@ export function Dialog({ open, onOpenChange, title, description, children, size 
       <Radix.Portal>
         <Radix.Overlay className={styles.overlay} />
         <Radix.Content
+          ref={followVisibleArea}
           className={cx(styles.content, size === 'narrow' && styles.narrow)}
           {...focus}
           {...(description ? {} : { 'aria-describedby': undefined })}

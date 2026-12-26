@@ -25,7 +25,10 @@ const HALCYON: OrganizationDetail = {
     makeContact({ id: 1, first_name: 'Grace', last_name: 'Liu', job_title: 'Head of Data', status: 'customer' }),
     makeContact({ id: 3, first_name: 'Ben', last_name: 'Carter', job_title: null }),
   ],
-  deals: [makeDeal({ id: 5, name: 'Annual platform subscription', stage: 'proposal', close_date: '2026-12-01', is_late: true })],
+  deals: [
+    makeDeal({ id: 5, name: 'Annual platform subscription', stage: 'proposal', close_date: '2025-12-01', is_late: true }),
+    makeDeal({ id: 6, name: 'Onboarding and training', stage: 'won', close_date: '2025-11-03' }),
+  ],
 }
 
 const EMPTY: OrganizationDetail = {
@@ -88,6 +91,10 @@ describe('OrganizationPage', () => {
     const deals = panel('Deals')
     expect(within(deals).getByRole('link', { name: 'Annual platform subscription' })).toHaveAttribute('href', '/deals/5')
     expect(within(deals).getByText('Late')).toBeInTheDocument()
+    // An open deal still has to close, and one that's won or lost has.
+    const [open, won] = within(deals).getAllByRole('listitem')
+    expect(open).toHaveTextContent('Closes Dec 1, 2025')
+    expect(won).toHaveTextContent('Closed Nov 3, 2025')
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
   })
 

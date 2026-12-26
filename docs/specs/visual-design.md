@@ -100,9 +100,12 @@ The sizes are the same in every layout, with one exception: text in fields is 16
   | Panel padding | 20 px | 24 px | 28 px |
   | The dashboard's hero padding | 20 px | 28 px | 32 px |
 
+  On a phone with its text at 200% (`docs/specs/screen-sizes.md`), the margins and both paddings are 12 px, a page's title is 22 px, and the dashboard's figures and its charts' totals are 20 px.
+
 - **Corners:** 12 px on panels, 10 px on cards and 16 px on dialogs. Pills and buttons have 8 px corners, or full corners for pills.
 - **Panels:** no outline. Panels stand out from the page by colour alone, with at most a very soft shadow. Dialogs have a clear shadow over a Midnight backdrop at 40% opacity. Dark mode's are described under "Colour".
 - **Click and touch targets:** at least 24 × 24 px (WCAG 2.2). Table rows are 44 px tall. On a phone and a tablet, the navigation's links, the pipeline's stage buttons, menu items and a card's buttons are at least 44 px tall, which suits a thumb.
+- **Links:** in a sentence and beside a record's name they're in `--link`. In the tables, on the cards and in the lists of linked records, a record's name is in `--ink`, semibold, and takes `--link` only under a mouse, because there every row is a link. On the pipeline's cards it stays in `--ink`.
 
 ## Words and formats
 

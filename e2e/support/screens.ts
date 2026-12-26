@@ -4,6 +4,8 @@
 import type { Locator, Page } from '@playwright/test'
 
 export const SCREENS = {
+  /** An iPhone with Safari's text at 200%, which only the tests in large-text.spec.ts use. */
+  'a phone with large text': { width: 195, height: 357 },
   'a small phone': { width: 320, height: 568 },
   'a phone': { width: 390, height: 844 },
   'a turned phone': { width: 844, height: 390 },

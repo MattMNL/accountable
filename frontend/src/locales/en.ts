@@ -364,6 +364,7 @@ export const en = {
   records: {
     details: 'Details',
     closes: 'Closes <date/>',
+    closed: 'Closed <date/>',
     noOrganization: 'No organization',
     noIndustry: 'No industry',
     websiteExample: 'company.com',

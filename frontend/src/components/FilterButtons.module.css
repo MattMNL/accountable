@@ -20,8 +20,10 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.option:hover {
-  background: var(--page);
+@media (hover: hover) {
+  .option:hover {
+    background: var(--page);
+  }
 }
 .option[aria-pressed='true'] {
   background: var(--inverse);

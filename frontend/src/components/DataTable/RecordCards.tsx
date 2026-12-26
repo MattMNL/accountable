@@ -134,7 +134,7 @@ const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardPro
           .map((field) => (
             <div key={field.id}>
               <dt>{t(`fields.${field.header}`)}</dt>
-              <dd className={cx(field.kind === 'number' && styles.number)}>{cellContent(field, record)}</dd>
+              <dd className={cx(field.kind !== 'text' && styles.figure)}>{cellContent(field, record)}</dd>
             </div>
           ))}
       </dl>

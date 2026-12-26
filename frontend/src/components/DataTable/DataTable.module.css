@@ -62,9 +62,11 @@
   hyphens: auto;
   overflow-wrap: anywhere;
 }
-.sort:hover {
-  background: var(--page);
-  color: var(--ink);
+@media (hover: hover) {
+  .sort:hover {
+    background: var(--page);
+    color: var(--ink);
+  }
 }
 .sort svg {
   flex: none;
@@ -90,15 +92,19 @@ th[aria-sort] .sort {
 .table tbody tr:first-child td {
   box-shadow: none;
 }
-.table tbody tr:hover td {
-  background: var(--row-hover);
+@media (hover: hover) {
+  .table tbody tr:hover td {
+    background: var(--row-hover);
+  }
 }
 .table td a {
   font-weight: 600;
   color: var(--ink);
 }
-.table td a:hover {
-  color: var(--link);
+@media (hover: hover) {
+  .table td a:hover {
+    color: var(--link);
+  }
 }
 
 /* Text that wraps, up to the two lines that fit in a row. */
@@ -154,8 +160,10 @@ th[aria-sort] .sort {
   padding: 0;
   box-shadow: none;
 }
-.table tbody tr.spacer:hover td {
-  background: none;
+@media (hover: hover) {
+  .table tbody tr.spacer:hover td {
+    background: none;
+  }
 }
 
 .count {

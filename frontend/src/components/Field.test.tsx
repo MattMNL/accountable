@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Field, Input, Select, Textarea } from './Field'
 
 describe('Field', () => {
@@ -14,6 +14,41 @@ describe('Field', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAttribute('aria-required', 'true')
     expect(input).toHaveAccessibleDescription('Enter a name. As it appears on invoices.')
+  })
+
+  it('keeps a browser from offering a person\'s name where asked to, which Safari only does for an id with "search" in it', () => {
+    render(
+      <>
+        <Field label="Name" autoFill="off">
+          {(control) => <Input {...control} />}
+        </Field>
+        <Field label="Notes">{(control) => <Textarea {...control} />}</Field>
+      </>,
+    )
+    const name = screen.getByRole('textbox', { name: 'Name' })
+    expect(name).toHaveAttribute('autocomplete', 'off')
+    expect(name.id).toMatch(/search/)
+    expect(screen.getByRole('textbox', { name: 'Notes' }).id).not.toMatch(/search/)
+  })
+
+  it('brings its error into view when it appears on the field that has the focus, and on no other', () => {
+    const seen = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const show = (error?: string) => (
+      <>
+        <Field label="Name" error={error}>
+          {(control) => <Input {...control} />}
+        </Field>
+        <Field label="Website" error={error}>
+          {(control) => <Input {...control} />}
+        </Field>
+      </>
+    )
+    const { rerender } = render(show())
+    screen.getByRole('textbox', { name: 'Name' }).focus()
+    rerender(show('Fill this in.'))
+    expect(seen).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
+    expect(seen.mock.contexts[0]).toBe(screen.getAllByText('Fill this in.')[0]!.closest('p'))
+    seen.mockRestore()
   })
 
   it('leaves out what it is not given', () => {

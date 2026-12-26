@@ -47,3 +47,10 @@
     background-image: none;
   }
 }
+
+/* With large text a long choice ends in "…", as in a form's dropdown. Its list shows it in full. */
+@media (width < 320px) {
+  .select {
+    text-overflow: ellipsis;
+  }
+}

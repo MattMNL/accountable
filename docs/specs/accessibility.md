@@ -7,7 +7,7 @@ The pipeline's, the tables' and the charts' accessibility design are in [pipelin
 ## Requirements
 
 - **A11Y-1** Everything can be done with the keyboard, including moving pipeline cards. A "Skip to content" link comes first.
-- **A11Y-2** Keyboard focus is always visible, and never hidden behind the tab bar or anything else that stays in place.
+- **A11Y-2** Keyboard focus is always visible, and never hidden behind the tab bar or anything else that stays in place. The one exception is the "Log activity" form itself (see Focus, below).
 - **A11Y-3** Text meets WCAG AA contrast: 4.5:1, or 3:1 for large text. Field outlines, icons and chart marks that you need to see meet 3:1, or the same information is also given in text. Both hold in light and dark mode.
 - **A11Y-4** Colour is never the only way something is shown. Late, overdue, stage and status always have a word or an icon too.
 - **A11Y-5** Dialogs keep the focus inside them, close with Escape and return the focus to where it was.
@@ -21,7 +21,10 @@ The pipeline's, the tables' and the charts' accessibility design are in [pipelin
 
 ## Accessibility design
 
-- **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green. In dark mode it's a lighter Cerulean, `#5BBDE0` (7.63:1 on the page, 9.80:1 on black), stays Sea Green on the hero, and is the page's colour on Sea Mist surfaces such as a toast (11.24:1).
+- **Focus:** a 2 px ring in `--cerulean-strong` with a 2 px gap, which has at least 3:1 against white and the page. On a Midnight surface it's Sea Green. In dark mode it's a lighter Cerulean, `#5BBDE0` (7.63:1 on the page, 9.80:1 on black), stays Sea Green on the hero, and is the page's colour on Sea Mist surfaces such as a toast (11.24:1). The "Log activity" form shows no ring when its link gives it the focus, because the form itself can't be pressed: the next press on Tab goes to its first field, which shows one.
+- **After a dialog or the search closes,** the focus goes back to what opened it. Safari gives a tapped button no focus, so there it goes to the page's main part, without scrolling the page.
+- **A timeline's Edit, Delete and Done** have the same names on each entry, so each is described by its entry's text. On the dashboard, "Mark done" is described by its follow-up's.
+- **The dot between the facts under a record's name** is only for the eye. A screen reader leaves it out of the link beside it.
 - **Language:** the page says which language it's in, and changes that with the choice ([language.md](language.md)).
 - **Motion:** with "reduce motion" turned on, there are no animations except the drag itself.
 - **Full dates:** a time such as "2 hours ago" or "Dec 15, 3:30 PM" is a button that shows its full date, "Tuesday, December 15, 2026 at 3:30 PM", on hover, a tap or keyboard focus. Escape or a tap elsewhere closes it. The full date is always the button's description, so a screen reader reads it without opening anything.

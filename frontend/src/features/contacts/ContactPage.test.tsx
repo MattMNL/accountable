@@ -13,7 +13,17 @@ afterEach(() => vi.unstubAllGlobals())
 function detail(overrides: Partial<ContactDetail> = {}): ContactDetail {
   return {
     ...makeContact({ id: 5, phone: null }),
-    deals: [makeDeal({ id: 40, name: 'Annual platform subscription', stage: 'negotiation', value: 48_500, is_late: true })],
+    deals: [
+      makeDeal({
+        id: 40,
+        name: 'Annual platform subscription',
+        stage: 'negotiation',
+        value: 48_500,
+        close_date: '2025-11-20',
+        is_late: true,
+      }),
+      makeDeal({ id: 41, name: 'Training days', stage: 'lost', value: 9_000, close_date: '2025-10-02' }),
+    ],
     ...overrides,
   }
 }
@@ -65,6 +75,10 @@ describe("a contact's page", () => {
     expect(deals.getByText('Negotiation')).toBeInTheDocument()
     expect(deals.getByText('Late')).toBeInTheDocument()
     expect(deals.getByText('$48,500')).toBeInTheDocument()
+    // An open deal still has to close, and one that's won or lost has.
+    const [open, lost] = deals.getAllByRole('listitem')
+    expect(open).toHaveTextContent('Closes Nov 20, 2025')
+    expect(lost).toHaveTextContent('Closed Oct 2, 2025')
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
     expect(screen.getByRole('form', { name: 'Log activity' })).toBeInTheDocument()
   })

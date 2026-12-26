@@ -36,8 +36,10 @@
   font-weight: 500;
   cursor: pointer;
 }
-.type span:hover {
-  background: var(--divider);
+@media (hover: hover) {
+  .type span:hover {
+    background: var(--divider);
+  }
 }
 .type input:checked + span {
   background: var(--inverse);
@@ -69,6 +71,11 @@
   padding-bottom: var(--space-6);
   margin-bottom: var(--space-2);
   box-shadow: inset 0 -1px 0 var(--divider);
+}
+/* Its link gives it the focus so that Tab goes on from here. The form itself can't be pressed, so the
+   ring waits for its first field (A11Y-2). */
+.log:focus-visible {
+  outline: none;
 }
 .logEnd {
   display: flex;
@@ -233,4 +240,20 @@
   display: flex;
   justify-content: center;
   margin-top: var(--space-4);
+}
+
+/* With large text, the types are one under another, and an entry's text goes under its icon and its buttons, so it has
+   the full width. */
+@media (width < 320px) {
+  .typeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .icon {
+    grid-row: 1;
+  }
+  .text,
+  .meta,
+  .followUp {
+    grid-column: 1 / -1;
+  }
 }

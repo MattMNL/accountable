@@ -384,7 +384,7 @@ Run these in the project folder.
   - ESLint refuses an empty `.catch(() => {})`. It was seen to fail in `scripts/`, `e2e/` and `frontend/src/`.
   - `ui-check` also judges each picture before it looks in the spec: a fault that was in a screenshot and not mentioned happened on `i18n` too.
   - `docs/REVIEW.md` asks whether a script says it worked when it didn't, and whether the setup steps name everything they use. AGENTS.md asks for the Proof's results as one list.
-- **The full `npm run check` passes in one run on the final code** (Dec 25): 629 Vitest, 231 pytest and 184 end-to-end tests. The branch isn't pushed yet, so CI hasn't run on it.
+- **The full `npm run check` passes in one run on the final code** (Dec 25): 629 Vitest, 231 pytest and 184 end-to-end tests. CI passed on the branch as well (Dec 26).
 
 **Found in the app, still open.** They were there before this change, and get a change of their own. Checked in the screenshots, in `.playwright-mcp/ios-check/`, which git ignores:
 
@@ -396,4 +396,32 @@ Run these in the project folder.
 
 Smaller, and not all checked yet: hover colours stay on after a tap; "Closes" with a past date for a won or lost deal on a contact's and an organization's page; the timeline's Done, Edit and Delete have the same name for each entry; Safari offers "AutoFill Contact" for a deal's name; six stage buttons in two rows on a turned iPhone.
 
-The next change, `iphone-fixes`, is for these, apart from the card near the edge and the stage buttons.
+The next change, `iphone-fixes`, fixed these, apart from the card near the edge and the stage buttons.
+
+## Fixes for the iPhone and iPad (branch `iphone-fixes`)
+
+The 12 faults that `ios-check` found in the app, and what turned up while fixing them. All 12 are fixed, with two limits: on a turned iPhone the buttons are only in view once the keyboard closes, because Safari leaves room for one field, and at 200% a long choice in a dropdown ends in "…".
+
+- **The plan's Proof, line by line:**
+  - *Unit, the visible part:* `followVisibleArea` follows it, leaves a pinched page alone, and stops when the dialog closes. Also with text at 200%, and it puts the page back when Safari scrolls it.
+  - *Unit, the rest:* the focus goes back without scrolling, "Closed" and "Closes" on both pages, and Edit, Delete and Done described by their own entry. Added: every hover colour is only for a pointer that can hover, and a deal's name doesn't take a person's name.
+  - *End to end, 195 px in three languages:* every page, the forms, the menus, the search and the delete question.
+  - *End to end, on a touch screen:* a tapped button's colour, and the ring after "Log activity". Added: the forms with an imitated on-screen keyboard.
+  - Each test was seen to fail, by taking out what it checks.
+  - *Criteria 1 and 2, `ios-check` on the forms* (Dec 26): the first full run failed both at 200% text, and the page moved after a low field. Fixed. A second, short run passed both on both devices, except for an error message half under the buttons at 200%, fixed since and seen on the iPhone. That run left out Add contact and the Edit forms on a turned iPhone, and a few forms on the iPad, which the first run had done.
+  - *Criteria 3 and 4, `ios-check` in full* (Dec 26, 58 minutes): a card's menu ran off the screen at 200%. Fixed, and seen on both devices. The second run found the search field squeezed at 200%, fixed since and seen on the iPhone. The rest passed.
+  - *Criterion 5, compared with `main`:* 224 pictures at 1280, 820, 390 and 320 px, light and dark, in three languages, with the forms in English. Only "Closed" and the cards' dates differ. A few scattered pixels, and now and then a whole tablet page, also differ when `main` is compared with itself.
+  - *`ui-check`* (Dec 26), before the last fixes: the menu at 200%, as above. At normal text size nothing was broken.
+  - *`npm run check`:* passes in one run on the final code (Dec 26): 649 Vitest, 231 pytest and 206 end-to-end tests. CI hasn't run on the branch yet.
+  - *By you, may wait until after the merge:* VoiceOver reading the timeline's Edit, Delete and Done by ear.
+- **The review** (Dec 26) found that a form kept its old size when the phone was turned while zoomed in, that three fixes had no test where the app uses them, and that some sentences in the spec said too much. All fixed. What was changed after it, from `ios-check`'s findings, hasn't been reviewed: the page put back in `visibleArea.ts`, the error message in `Field.tsx`, and the menu and the search at 200%.
+- **Found by the new tests:** with reduced motion on, the field in use could end up behind the buttons, because `global.css` gives every change of size a very short transition. A dialog now changes size at once.
+- **Harness improved** (`docs/IMPROVE.md`): AGENTS.md now says to take a fix out where the app uses it, too. A fix or a promised part without its test happened on `faster-loading` as well. Three mistakes are new under "Seen once".
+
+**Still open,** and on `main` too:
+
+- **The iPad's dashboard** stays drawn a little too small after it's turned sideways and back.
+- **On the iPhone, now and then,** a page opened from the tab bar starts partway down.
+- **At 200% on the iPhone:** the open page's tab can be half off the screen, and the page behind a form can be seen faintly through the keyboard.
+- **"AutoFill Contact"** is offered for an organization's name.
+- **`npm run ios -- start`** doesn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next.

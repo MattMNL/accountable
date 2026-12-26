@@ -114,8 +114,10 @@
   font-weight: 600;
   cursor: pointer;
 }
-.add:hover {
-  background: var(--column-add-hover);
+@media (hover: hover) {
+  .add:hover {
+    background: var(--column-add-hover);
+  }
 }
 .totals {
   margin-top: var(--space-1);
@@ -361,5 +363,26 @@
 @media (prefers-reduced-motion: reduce) {
   .slot {
     transition: none !important;
+  }
+}
+
+/* With large text, the stage buttons are three rows of two, a column's Add deal goes under its name, and a card's date
+   under its contact. */
+@media (width < 320px) {
+  .stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .title {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .add {
+    margin-left: calc(-1 * var(--space-2));
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+  .who {
+    flex-basis: 100%;
   }
 }

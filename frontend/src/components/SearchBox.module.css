@@ -34,3 +34,9 @@
     height: var(--touch-height);
   }
 }
+/* With large text, a long placeholder ends in dots rather than halfway through a letter. */
+@media (width < 320px) {
+  .input {
+    text-overflow: ellipsis;
+  }
+}

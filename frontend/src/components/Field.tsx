@@ -1,5 +1,14 @@
 import { CircleAlert } from 'lucide-react'
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
 import { cx } from '../lib/cx'
 import { useText } from '../lib/language'
 import styles from './Field.module.css'
@@ -9,6 +18,7 @@ export type ControlProps = {
   'aria-invalid': boolean | undefined
   'aria-describedby': string | undefined
   'aria-required': boolean | undefined
+  autoComplete?: 'off'
 }
 
 type FieldProps = {
@@ -16,32 +26,48 @@ type FieldProps = {
   required?: boolean
   hint?: ReactNode
   error?: ReactNode
+  /** For a name that isn't a person's. Safari offers to fill in a contact in any field called "Name", even one that says
+   * `autoComplete="off"`, unless its id has the word "search" in it. */
+  autoFill?: 'off'
   /** Renders the control, given its id and the attributes that tie it to the label and error. */
   children: (control: ControlProps) => ReactNode
   className?: string
 }
 
 /** A label that's always visible, "Required" where it applies, and the error under the field. */
-export function Field({ label, required, hint, error, children, className }: FieldProps) {
+export function Field({ label, required, hint, error, autoFill, children, className }: FieldProps) {
   const t = useText()
-  const id = useId()
+  const ownId = useId()
+  const id = autoFill === 'off' ? `${ownId}-search` : ownId
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
   const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  const errorRef = useRef<HTMLParagraphElement>(null)
+  const hasError = Boolean(error)
+  // The error appears after the focus has gone to its field, so a dialog's buttons could still be over it.
+  useEffect(() => {
+    if (hasError && document.activeElement?.id === id) errorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [hasError, id])
   return (
     <div className={cx(styles.field, className)}>
       <label htmlFor={id} className={styles.label}>
         {label}
         {required ? <span className={styles.required}>{t('form.required')}</span> : null}
       </label>
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy, 'aria-required': required || undefined })}
+      {children({
+        id,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': describedBy,
+        'aria-required': required || undefined,
+        ...(autoFill ? { autoComplete: autoFill } : {}),
+      })}
       {hint ? (
         <p id={hintId} className={styles.hint}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className={styles.error}>
+        <p ref={errorRef} id={errorId} className={styles.error}>
           <CircleAlert size={14} aria-hidden="true" />
           <span>{error}</span>
         </p>

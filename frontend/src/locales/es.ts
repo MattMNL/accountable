@@ -377,6 +377,7 @@ export const es: Catalogue<'many'> = {
   records: {
     details: 'Detalles',
     closes: 'Cierra el <date/>',
+    closed: 'Cerrado el <date/>',
     noOrganization: 'Sin organización',
     noIndustry: 'Sin sector',
     websiteExample: 'empresa.com',

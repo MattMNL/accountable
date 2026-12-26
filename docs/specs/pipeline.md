@@ -62,10 +62,10 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - Each column's header has its marker, name, count, total value and expected revenue, and an "Add deal" text button. Won and Lost say "Closed in the last 30 days".
   - Each card is white. Its value comes first, then the deal's name and organization, a Late pill or a "35% probability" chip where they apply, and a footer with the main contact's initials and name and the close date.
   - While a card is dragged it lifts with a shadow, a gap shows where it will land, and the column under it is highlighted.
-  - Each card has a menu (⋯) with Open, Edit, a group named after its stage, such as "In Proposal", with the moves within it, a "Move to" group listing the other stages with their markers, and "Delete deal" in `--raspberry-strong`. The menu isn't modal, so the board isn't restyled when it closes. It's never taller than the window, and scrolls when it doesn't fit. On a phone it opens beside its button, where it can use the window's whole height.
+  - Each card has a menu (⋯) with Open, Edit, a group named after its stage, such as "In Proposal", with the moves within it, a "Move to" group listing the other stages with their markers, and "Delete deal" in `--raspberry-strong`. The menu isn't modal, so the board isn't restyled when it closes. It's never taller than the window, and scrolls when it doesn't fit. On a phone it opens beside its button, where it can use the window's whole height, or with text at 200% under or above it, because there's no room beside it.
   - On a phone:
     - The header has the same lines and figures, and the figures wrap when they don't fit side by side. Its "Add deal" button is left out, because the stage's own does the same.
-    - The stage buttons are in two rows of three, or one row when the phone is turned. Each has its marker and count above its name, and the chosen one is in `--inverse`, like a table's filter.
+    - The stage buttons are in two rows of three, or one row when the phone is turned, and with text at 200% three rows of two. Each has its marker and count above its name, and the chosen one is in `--inverse`, like a table's filter.
     - The stage below is a panel across the full width, tinted with its colour, with the column's header and cards. The page scrolls, not the panel.
 
 ## Accessibility design

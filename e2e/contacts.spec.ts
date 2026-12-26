@@ -200,3 +200,11 @@ test("a contact's page shows their organization, their deals and their timeline"
   await deals.getByRole('link', { name: deal.name, exact: true }).first().click()
   await expect(page).toHaveURL(new RegExp(`/deals/${deal.id}$`))
 })
+
+test("the dot between a contact's job title and organization is drawn, and isn't part of the link's name", async ({ page, request }) => {
+  const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id && c.job_title)!
+  await page.goto(`/contacts/${contact.id}`)
+  const link = page.locator('main header').getByRole('link', { name: contact.organization_name! })
+  expect(await link.evaluate((element) => getComputedStyle(element, '::before').content)).toContain('·')
+  await expect(link).toHaveAccessibleName(contact.organization_name!)
+})

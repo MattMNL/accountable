@@ -50,6 +50,13 @@ const field = {
 }
 
 describe('DealForm', () => {
+  it("doesn't let the browser offer a person's name for the deal's", () => {
+    serveDeals()
+    renderWithProviders(<DealForm open onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    expect(field.name()).toHaveAttribute('autocomplete', 'off')
+    expect(field.name().id).toMatch(/search/)
+  })
+
   it('adds a deal at the organization and main contact chosen, closing in 30 days at the stage’s usual probability', async () => {
     const fetch = serveDeals()
     const onOpenChange = vi.fn()

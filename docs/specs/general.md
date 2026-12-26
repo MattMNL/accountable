@@ -60,11 +60,12 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Record pages.**
   - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons. A dot separates the facts, except before a status badge or a stage, which have a shape or a marker of their own. On an upright phone, where the facts wrap, only space separates them.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
+  - A linked deal shows its stage, its value and its close date: "Closes Jan 28", or "Closed Dec 15" once it's won or lost.
   - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, which opens the full date (WHO-2, "Full dates" in [accessibility.md](accessibility.md)).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).
   - The form has the type (Note, Call, Email or Meeting), the description, when it happened and the follow-up date. Ctrl+Enter saves it, or ⌘+Enter on a Mac, and a hint says so on a computer.
   - On a tablet, Details and the linked records sit side by side, with the timeline under them across the full width.
-  - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form without adding to the browser's history, a deal's stage control, Details, the linked records and the timeline.
+  - On a phone everything is in one column: the name and its key facts, Edit and Delete, a "Log activity" link that goes to the form without adding to the browser's history, a deal's stage control, Details, the linked records and the timeline. With text at 200%, each detail's name is above its value.
 
 ## States
 

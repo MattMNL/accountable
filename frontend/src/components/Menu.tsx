@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { createContext, useContext, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { cx } from '../lib/cx'
+import { useIsLargeText } from '../lib/screen'
 import styles from './Menu.module.css'
 
 type OpenState = { isOpen: boolean; setOpen: (open: boolean) => void }
@@ -71,19 +72,21 @@ export function MenuTrigger({ onPointerDown, onClick, ...props }: ComponentProps
 type ContentProps = {
   children: ReactNode
   label?: string
-  /** Beside its button, a long menu can use the window's whole height. Under it, it can't. */
+  /** Beside its button, a long menu can use the window's whole height. Under it, it can't. With large text there's no
+   * room beside it, so there it's always under it. */
   side?: 'bottom' | 'left'
   /** Runs before the focus goes back to the menu's button. Prevent it to put the focus elsewhere. */
   onCloseAutoFocus?: (event: Event) => void
 }
 
 export function MenuContent({ children, label, side = 'bottom', onCloseAutoFocus }: ContentProps) {
+  const isBeside = !useIsLargeText() && side === 'left'
   return (
     <DropdownMenu.Portal>
       <DropdownMenu.Content
         className={styles.content}
-        side={side}
-        align={side === 'left' ? 'start' : 'end'}
+        side={isBeside ? 'left' : 'bottom'}
+        align={isBeside ? 'start' : 'end'}
         sideOffset={4}
         collisionPadding={8}
         aria-label={label}

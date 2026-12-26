@@ -67,9 +67,9 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
   **On a phone** it's the same, apart from this:
   - Held upright, the four figures are one under another, because a figure in the millions is wider than half the screen. Turned, they're two by two.
-  - Held upright, the charts name every third month, counted back from this one, and the revenue line's last value sits above its point rather than beside it. The tooltip and the table still give every month.
-  - In the funnel and in Open pipeline by stage, each stage's name and figures sit above its bar, so the bar has the full width.
-  - "Mark done" is under its follow-up's text.
+  - Held upright, the charts name every third month, counted back from this one, and the revenue line's last value sits above its point rather than beside it. The tooltip and the table still give every month. With text at 200% they name every sixth.
+  - In the funnel and in Open pipeline by stage, each stage's name and figures sit above its bar, so the bar has the full width. With text at 200%, the figures are under the name.
+  - "Mark done" is under its follow-up's text, in line with it, or with text at 200% in line with the date block.
   - Recent activity is one column of ten. Held upright, when each entry was recorded is under its text.
   - Held upright, each chart's "Show as table" is under its summary, as in the hero, so its title has the full width.
 

@@ -34,8 +34,10 @@
   font-weight: 600;
   color: var(--ink);
 }
-.card a:hover {
-  color: var(--link);
+@media (hover: hover) {
+  .card a:hover {
+    color: var(--link);
+  }
 }
 
 /* Two columns of fields where each gets at least 130 px */
@@ -51,7 +53,8 @@
 .fields dd {
   margin-top: 2px;
 }
-.number {
+/* An amount, a percentage or a date */
+.figure {
   font: var(--text-number);
   font-variant-numeric: tabular-nums;
 }
@@ -69,13 +72,27 @@
 .actions .delete {
   color: var(--danger-text);
 }
-.actions .delete:hover {
-  background: var(--tint-raspberry);
-  color: var(--ink);
+@media (hover: hover) {
+  .actions .delete:hover {
+    background: var(--tint-raspberry);
+    color: var(--ink);
+  }
 }
 
 @media (768px <= width < 1280px) and (height >= 500px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* With large text, Delete goes under Edit where they don't fit side by side. */
+@media (width < 320px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+  .actions button {
+    flex-basis: auto;
+    height: auto;
+    min-height: var(--touch-height);
   }
 }

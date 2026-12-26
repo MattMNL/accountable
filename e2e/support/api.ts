@@ -30,6 +30,7 @@ export type Contact = {
   email: string | null
   organization_id: number | null
   organization_name: string | null
+  job_title: string | null
   status: 'lead' | 'qualified' | 'customer'
 }
 export type Deal = {

@@ -3,6 +3,7 @@ import type { TooltipContentProps, TooltipValueType } from 'recharts'
 import type { Month } from '../../api/types'
 import { formatMonth, formatMonthAndYear } from '../../lib/dates'
 import { useLanguage } from '../../lib/language'
+import { useIsLargeText, useIsUprightPhone } from '../../lib/screen'
 
 export type MonthRow = Month & {
   /** "Jan", on the axis */
@@ -29,8 +30,11 @@ export function tipRow<Row>(active: boolean | undefined, payload: ReadonlyArray<
 /** What Recharts passes a tooltip of ours. */
 export type TipProps = TooltipContentProps<TooltipValueType, string | number>
 
-/** The months a chart names along the bottom: all of them, or on an upright phone every third,
- * counted back from the newest. */
-export function monthTicks(rows: readonly MonthRow[], everyThird: boolean): string[] {
-  return rows.filter((_row, index) => !everyThird || (rows.length - 1 - index) % 3 === 0).map((row) => row.label)
+/** The months a chart names along the bottom, counted back from the newest: all of them, every third on an upright
+ * phone, or every sixth with large text. */
+export function useMonthTicks(rows: readonly MonthRow[]): string[] {
+  const isUpright = useIsUprightPhone()
+  const isLargeText = useIsLargeText()
+  const step = isLargeText ? 6 : isUpright ? 3 : 1
+  return rows.filter((_row, index) => (rows.length - 1 - index) % step === 0).map((row) => row.label)
 }

@@ -64,3 +64,11 @@
 .onDark td {
   box-shadow: inset 0 1px 0 var(--hero-rule);
 }
+
+/* With large text, an amount stays on one line. */
+@media (width < 320px) {
+  .headline {
+    font-size: 20px;
+    line-height: 26px;
+  }
+}
