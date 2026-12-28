@@ -111,13 +111,17 @@ async function boot(device) {
   return udid
 }
 
-/** Closes Safari and takes away the tabs and the text size of the run before, or it would open and use
- * them again. */
+/** Closes Safari and takes away the tabs, the text size and what the app kept in the browser of the run
+ * before, such as its language, or it would open and use them again. */
 async function resetSafari(udid) {
   await run('xcrun', ['simctl', 'terminate', udid, SAFARI], { nothingToDo: 3 })
   const { dataPath } = (await simulators()).find((device) => device.udid === udid)
   const container = (await simctl('get_app_container', udid, SAFARI, 'data')).trim()
-  fs.rmSync(path.join(dataPath, 'Library', 'Safari'), { recursive: true, force: true })
+  for (const folder of [
+    path.join(dataPath, 'Library', 'Safari'),
+    path.join(container, 'Library', 'WebKit', SAFARI, 'WebsiteData', 'Default'),
+  ])
+    fs.rmSync(folder, { recursive: true, force: true })
   for (const end of ['', '-shm', '-wal'])
     fs.rmSync(path.join(container, 'Library', 'Safari', `PerSitePreferences.db${end}`), { force: true })
 }

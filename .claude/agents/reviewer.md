@@ -40,4 +40,4 @@ Findings by severity, the most severe first:
 2. **Other findings:** real problems that don't block the merge.
 3. **Nits:** at most five.
 
-For each finding give the `file:line`, the pass that found it, what's wrong, and a concrete case where it goes wrong: the input or state, and what happens then. Write "None" under a heading with no findings. End with a short list of what you checked and found sound, and anything you couldn't check.
+For each finding give the `file:line`, with the line's number in the file itself (`grep -n` or Read shows it, and a diff or several files printed together don't), the pass that found it, what's wrong, and a concrete case where it goes wrong: the input or state, and what happens then. Write "None" under a heading with no findings. End with a short list of what you checked and found sound, and anything you couldn't check.

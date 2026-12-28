@@ -56,7 +56,8 @@ scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
 scripts/ios.mjs         npm run ios: the app in Safari on a simulated iPhone and iPad (Decision 46)
 scripts/check-citations.mjs
-                        npm run check:citations: code cites the spec, not a change's plan (Decision 23)
+                        npm run check:citations: code cites the spec, not a change's plan, and each ID is
+                        defined once (Decision 23)
 backend/accountable/
   main.py               FastAPI app, error handlers, the names it answers to, and routers
   settings.py           the mode and Supabase's settings (AUTH-6)

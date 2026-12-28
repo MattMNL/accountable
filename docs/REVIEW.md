@@ -6,7 +6,7 @@ Every change is reviewed against this policy before it merges. The reviewer repo
 
 Make a separate pass over every change for each of these:
 
-- **Bugs:** the code does what it's meant to, including when something goes wrong. A script says that it worked only when it did what was asked: look at what it does with a word too many, and with something it can't find or reach.
+- **Bugs:** the code does what it's meant to, including when something goes wrong. A script says that it worked only when it did what was asked: look at what it does with a word too many, and with something it can't find or reach. Code that uses a value as soon as something else is done, such as a save, a change of the address or a change of size, may still get the old value.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches the spec and plan.md:** the change does what the plan and the spec say, with nothing missing and nothing extra. The spec is `docs/spec.md` and the area files in `docs/specs/` for every area the change touches. Flag each check in the plan, the ones by hand included, that has no result in `docs/STATUS.md`, unless the plan leaves it until after the merge.
 - **Follows STANDARDS.md:** flag code in the change that breaks a rule in `docs/STANDARDS.md`.

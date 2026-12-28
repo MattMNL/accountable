@@ -305,6 +305,7 @@ test.describe('with the keyboard alone', () => {
     // An organization's activities are logged on its contacts and deals, so add a contact.
     await tabTo(page, page.getByRole('button', { name: 'Add contact' }))
     await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Add contact' }).getByLabel(/^First name/)).toBeFocused()
     await page.keyboard.type('Robin')
     await page.keyboard.press('Enter')
     await expect(toast(page, 'Contact added')).toBeVisible()

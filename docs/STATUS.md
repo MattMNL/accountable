@@ -424,7 +424,7 @@ The 12 faults that `ios-check` found in the app, and what turned up while fixing
 - **On the iPhone, now and then,** a page opened from the tab bar starts partway down.
 - **At 200% on the iPhone:** the open page's tab can be half off the screen, and the page behind a form can be seen faintly through the keyboard.
 - **"AutoFill Contact"** is offered for an organization's name.
-- **`npm run ios -- start`** doesn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next.
+- **`npm run ios -- start`** didn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next. Fixed on `company-settings`.
 
 ## Preparing for the ERP (branch `prepare-erp`)
 
@@ -465,7 +465,7 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 - **Design: spec done.** The new area file `docs/specs/settings.md` has the requirements (SET-1 to SET-5), the page, the data model, details 30 and 31, and Decisions 49 to 51. `docs/spec.md` and ten other area files are brought up to date with it. The spec describes the app as it will be once this is merged.
 - **Run this branch only with `npm run dev:local` until it's merged.** On the team's database its new migration would stop the live app from starting. Tried on a temporary SQLite file: today's code, on a database marked as at `0003`, stops with "Can't locate revision identified by '0003'".
 - **Unit test times before this change:** all under the intent's one second. The slowest of the 657 Vitest tests took 0.49 s and the slowest of the 234 pytest tests 0.14 s, run without coverage, one set after the other, at a load average of about 3.
-- **Build: done** (Dec 28), all six steps of the plan. Still to come: `docs/IMPROVE.md`.
+- **Build: done** (Dec 28), all six steps of the plan.
 - **The plan's Proof, line by line.** Everything in it passes:
   - *pytest, `test_company_settings.py`:* the first settings; each value at its limits; each value past them, with its words and its code; one refused value saving none of the others; `null`, and blank kept apart from 0; rates across the range; the address's line breaks; two people changing different settings; who and when, and a save that changes nothing; and the table refusing a second row, and a rate or terms out of range.
   - *pytest, existing files:* `test_migrations.py`, `test_seed.py`, `test_startup.py` and `test_layout.py` as planned. `test_auth.py` as it was: it fails when the settings' routes are left open.
@@ -499,6 +499,16 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 - **`npm run check` passes with the review's fixes,** at the first run (Dec 28), all 221 end-to-end tests included.
 - **Open from the review:**
   - The `products` branch also has a migration `0003` that follows `0002`. Whichever branch merges second has to make its own `0004`, following `0003`, and update `test_migrations.py`.
-  - Not tried yet: on a phone, a second "Save" refused for the same error, after scrolling away. `Field.tsx` brings the whole field into view only when its error first appears.
+  - `products` also defines a Decision 49 and a detail 30, about other things. The review said that these didn't clash, and they do. The branch that merges second gives its own the next free numbers, in the spec, the index and the code that cites them. `check:citations` fails until it has.
+- **A second "Save" refused for the same error, after scrolling away: tried** on the simulated iPhone (Dec 28), with a wrong email. Safari brings the whole field into view, from its label to its message.
 - **Safari's own limit:** on a turned iPhone with several tabs, while its bars are pulled open, the keyboard leaves no room for a field at all. It was the same before.
 - **To know:** on a phone, "Settings saved" lies over "Save" for its 5 seconds after a tap, because the page ends there. That's the rule for every message ("States" in `docs/specs/general.md`). By keyboard it moves to the top.
+- **Harness improved** (`docs/IMPROVE.md`, Dec 28), also from the `prepare-erp` sessions, which had no round of their own:
+  - *`check:citations` fails when the spec defines an ID twice.* `products` and this branch both took Decision 49, detail 30 and migration `0003`. The migration tests already fail on two of the same number, tried in a copy with both. With `products.md` put beside `settings.md`, the check named both IDs.
+  - *ESLint refuses typing straight after a key press in `e2e/`,* as it did a second key press. It finds the three places in the search tests as they were, and found one more, in `accessibility.spec.ts`, now fixed.
+  - *`npm run ios -- start` clears what the app kept in Safari.* The iPad started in Spanish on two changes. With the old script it did again, and with the new one it starts in English.
+  - *AGENTS.md:* name a spec with its folder, because `settings` matched all 221 tests here, and two runs had to be stopped; one worktree at a time uses the simulators; try a fix in a shared part in each kind of place that uses it; a library's or browser's name for something isn't proof of what it does; break each thing a test checks; a `cd` can last into the next command; and numbers taken by two branches at once.
+  - *`docs/REVIEW.md`* asks about code that uses a value before it has caught up, and the `reviewer` gives line numbers from the file itself: most of its numbers here were wrong (4 of 6).
+  - *"Seen once":* four entries are out, because their mistakes came back and are rules now, and two are new.
+  - *`npm run check`* passes on the final code (Dec 28): 705 Vitest, 293 pytest and 221 end-to-end tests. The run before it failed on two tests. One was the test in `accessibility.spec.ts`, which waited for a field called "Name" where the form has "First name". The other was a chart's on the dashboard, which ran out of time while the other worktree started the simulators, and passed when its file was run again. AGENTS.md now says not to start them beside another worktree's checks either.
+- **To do before the merge:** push this branch, so that CI runs on it. It has never been pushed, and neither have the last two commits on `main`.
