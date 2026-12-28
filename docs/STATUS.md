@@ -458,3 +458,7 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 - **Not covered:** a single step run by hand, such as `npm run test:unit`, doesn't wait for another worktree's speed tests. `npm run dev` and `npm run ios` still have fixed ports.
 - **Not tried:** Windows and Linux, and more than two worktrees.
 - **ESLint skips `.claude/worktrees/`,** where Claude Code puts its own worktrees, so unfinished work there no longer fails the check in the project folder. Tried with a file with a mistake in it: skipped there, and still caught in `.claude/hooks/`.
+
+## Products (branch `products`)
+
+- **Intent: written and questioned.** `docs/changes/products/intent.md` holds the change's text and the answers to three questions: `npm run empty` is new in this change and works only on the local database, Products is a sixth tab on a phone, where the bar scrolls sideways if all six don't fit, and a database that already has data starts with no products.
