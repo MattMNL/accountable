@@ -85,6 +85,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - archiving and restoring from a row, a card and the product's page: where the focus goes, and a double click or a second press counting once
   - the open page's tab staying in view in a phone's tab bar, also when the window gets narrower
   - form errors
+  - a form open on a record's page closing when the address changes to another record, whose own values its form then has, for each kind of record
   - the components with behaviour of their own, such as the pipeline card and the follow-ups
   - the theme, Light, Dark or System following the device, and the user menu with its initials, including a browser that blocks site data
   - the session in both modes, the sign-in screen and its messages, every route signed out, and the client sending the token and signing out on a 401
@@ -106,7 +107,8 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - signing in: every page signed out, the API refusing, a wrong password, and landing on the page asked for
   - who did it: a new contact, an edit, a moved card and the sample records
   - the delete dialogs
-  - a product added, edited, found with the top bar's search, archived, gone from the table and the search, and restored; a name in use refused, with a link to the product that has it, also when it's archived; and two products archived in a row with the keyboard alone, and no other
+  - the browser's Back button with a form open on a record's page, for each kind of record: the form closes
+  - a product added, edited, found with the top bar's search, archived, gone from the table and the search, and restored; a name in use refused, with a link to the product that has it, also when it's archived; that link followed from another product's own form, which closes and changes neither; and two products archived in a row with the keyboard alone, and no other
   - the questions `npm run seed` and `npm run empty` ask, and what each does on "no" and on "yes"
   - what loads when: `/api/config` while the JavaScript is still on its way, the charts' file beside the figures, nothing on the dashboard moving when the charts appear, and the dashboard without the charts' file (PERF-4, Decision 45)
   - the speed targets with the large data set, whose size the setup checks first

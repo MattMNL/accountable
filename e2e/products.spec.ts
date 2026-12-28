@@ -165,6 +165,38 @@ test.describe(() => {
     await expect(page.getByRole('button', { name: 'Restore', exact: true })).toBeVisible()
     expect(await products(request)).toHaveLength(all.length)
   })
+
+  test("from a product's own form, that link opens the other product with the form closed, and changes neither", async ({
+    page,
+    request,
+  }) => {
+    const all = await products(request)
+    const [edited, other] = all.filter(isActive) as [Product, Product]
+    const heading = page.getByRole('heading', { level: 1 })
+    // Opened a moment ago, so its page is drawn at once, without loading in between.
+    await page.goto('/products')
+    await rows(table(page, 'Products')).getByRole('link', { name: other.name, exact: true }).click()
+    await expect(heading).toHaveText(other.name)
+    await page.getByRole('link', { name: 'Back to Products' }).click()
+    await rows(table(page, 'Products')).getByRole('link', { name: edited.name, exact: true }).click()
+    await expect(heading).toHaveText(edited.name)
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Name').fill(other.name)
+    await dialog.getByLabel('Description').fill('Meant for the first product.')
+    await dialog.getByLabel('Unit price').fill('1.23')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.getByRole('link', { name: other.name }).click()
+    await expect(page).toHaveURL(new RegExp(`/products/${other.id}$`))
+    await expect(heading).toHaveText(other.name)
+    await expect(dialog).toBeHidden()
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(dialog.getByLabel('Description')).toHaveValue(other.description ?? '')
+    await expect(dialog.getByLabel('Unit price')).toHaveValue((other.unit_price_cents / 100).toFixed(2))
+    expect(await products(request)).toEqual(all)
+  })
 })
 
 test('archiving two products in a row with the keyboard alone archives those two and no other', async ({ page, request }) => {

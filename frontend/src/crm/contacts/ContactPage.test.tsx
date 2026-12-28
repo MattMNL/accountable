@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
-import { makeContact, makeDeal } from '../../test/records'
+import { makeContact, makeDeal, makeOrganization } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
+import { keys } from '../api/keys'
 import type { ContactDetail } from '../api/types'
 import { ContactPage } from './ContactPage'
 
@@ -42,14 +43,15 @@ function serveContact(contact: Reply) {
   })
 }
 
+const PAGES = (
+  <Routes>
+    <Route path="/contacts/:id" element={<ContactPage />} />
+    <Route path="/contacts" element={<p>The list of contacts</p>} />
+  </Routes>
+)
+
 function showPage(route = '/contacts/5') {
-  renderWithProviders(
-    <Routes>
-      <Route path="/contacts/:id" element={<ContactPage />} />
-      <Route path="/contacts" element={<p>The list of contacts</p>} />
-    </Routes>,
-    { route },
-  )
+  renderWithProviders(PAGES, { route })
   return userEvent.setup()
 }
 
@@ -107,6 +109,33 @@ describe("a contact's page", () => {
     const user = showPage()
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(within(screen.getByRole('dialog', { name: 'Edit Grace Liu' })).getByLabelText(/^First name/)).toHaveValue('Grace')
+  })
+
+  it('closes the form when its link opens another contact, who then has their own values in the form', async () => {
+    const other = detail({ id: 6, first_name: 'Ben', last_name: 'Carter', name: 'Ben Carter', email: 'ben.carter@halcyonbank.example' })
+    const message = 'Another contact already uses this email: Ben Carter.'
+    const duplicate = { kind: 'contact', id: 6, name: 'Ben Carter', field: 'email', message }
+    serveApi((url, init) => {
+      if (init?.method === 'PATCH') return { status: 409, body: { errors: { email: message }, duplicate } }
+      if (url.includes('/timeline')) return { body: { entries: [], next_before: null } }
+      if (url === '/api/organizations') return { body: [makeOrganization()] }
+      return { body: url === '/api/contacts/6' ? other : detail() }
+    })
+    const user = userEvent.setup()
+    const { client } = renderWithProviders(PAGES, { route: '/contacts/5' })
+    // Seen a moment ago, so their page is drawn at once, without loading in between.
+    client.setQueryData(keys.contact(6), other)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const email = screen.getByRole('textbox', { name: 'Email' })
+    await user.clear(email)
+    await user.type(email, 'ben.carter@halcyonbank.example')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'Ben Carter' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ben Carter' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText(/^First name/)).toHaveValue('Ben')
   })
 
   it('deletes the contact after asking, and goes back to the list', async () => {

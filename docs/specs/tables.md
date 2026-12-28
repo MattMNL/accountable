@@ -15,7 +15,7 @@ These apply to the Organizations, Contacts, Deals and Products tables. On a phon
 - **TBL-3** An Add button opens a form for a new record. When it's saved, the new record appears in the table.
 - **TBL-4** Each row or card has Edit, which opens the same form filled in, and Delete (DEL-1). Products have Archive or Restore in place of Delete (PROD-5). Clicking a record's name opens its page.
 - **TBL-5** The table says how many rows it shows out of how many, such as "Showing 12 of 3,000 contacts".
-- **TBL-6** Forms check what you enter before saving and say in words what to fix, next to the field, in the words of Decision 4. The server checks again and has the final say.
+- **TBL-6** Forms check what you enter before saving and say in words what to fix, next to the field, in the words of Decision 4. The server checks again and has the final say. A form on a record's page belongs to that record: when the address changes to another record, such as with the browser's Back button or a duplicate's link (detail 18), the form closes without saving.
 - **TBL-7** On a phone and a tablet, each row is a card. It has the record's name, every other column's value under its own label, and the row's buttons (TBL-4). A "Sort by" list of the columns, with a button for the direction, takes the place of the headings. The search, the filter, the count and the address work as they do for the table.
 
 ## Decisions

@@ -134,6 +134,39 @@ test("refresh and Back keep a table's search and sort", async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Value' })).toHaveAttribute('aria-sort', 'descending')
 })
 
+for (const [kind, path, group] of [
+  ['organization', 'organizations', 'Organizations'],
+  ['contact', 'contacts', 'Contacts'],
+  ['deal', 'deals', 'Deals'],
+  ['product', 'products', 'Products'],
+] as const) {
+  test(`going Back to another ${kind} with a form open closes the form, so it can't be saved there`, async ({ page, request }) => {
+    const all = (await getJson<{ id: number; name: string; is_active?: boolean }[]>(request, `/api/${path}`)).filter(
+      (record) => record.is_active !== false,
+    )
+    // Two that the search finds by name without a doubt.
+    const [first, second] = all.filter(({ name }) => all.filter((record) => record.name.includes(name)).length === 1)
+    const heading = page.getByRole('heading', { level: 1 })
+    await page.goto(`/${path}/${first!.id}`)
+    await expect(heading).toHaveText(first!.name)
+
+    // The search goes from one record straight to the next, with no list in between.
+    await page.keyboard.press('Control+k')
+    const search = page.getByRole('dialog', { name: 'Search' })
+    await search.getByRole('combobox').fill(second!.name)
+    await search.getByRole('group', { name: group }).getByRole('option').filter({ hasText: second!.name }).click()
+    await expect(heading).toHaveText(second!.name)
+
+    // The page's own Edit comes before the timeline's.
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+    await expect(page.getByRole('dialog', { name: `Edit ${second!.name}` })).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`/${path}/${first!.id}$`))
+    await expect(heading).toHaveText(first!.name)
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+}
+
 test("a table's search box keeps every key, however fast it's typed", async ({ page }) => {
   await page.goto('/contacts')
   const box = page.getByRole('searchbox', { name: 'Search contacts' })

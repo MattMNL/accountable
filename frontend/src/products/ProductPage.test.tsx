@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../test/fetch'
 import { makeProduct } from '../test/records'
 import { renderWithProviders } from '../test/render'
+import { keys } from './api'
 import { ProductPage } from './ProductPage'
 import type { Product } from './types'
 
@@ -28,13 +29,14 @@ function serveProduct(product: Product | null = LICENCE) {
   })
 }
 
+const PAGE = (
+  <Routes>
+    <Route path="/products/:id" element={<ProductPage />} />
+  </Routes>
+)
+
 function renderPage(path = '/products/7') {
-  renderWithProviders(
-    <Routes>
-      <Route path="/products/:id" element={<ProductPage />} />
-    </Routes>,
-    { route: path },
-  )
+  renderWithProviders(PAGE, { route: path })
   return userEvent.setup()
 }
 
@@ -102,6 +104,32 @@ describe('ProductPage', () => {
     expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('dialog', { name: 'Edit Team licence' })).toBeInTheDocument()
+  })
+
+  it('closes the form when its link opens another product, which then has its own values in the form', async () => {
+    const other = makeProduct({ id: 8, name: 'Training day', description: 'One day for up to 12 people.', unit_price_cents: 145_000 })
+    const message = 'Another product already has this name: Training day.'
+    const duplicate = { kind: 'product', id: 8, name: 'Training day', field: 'name', message }
+    serveApi((url, init) => {
+      if (init?.method === 'PATCH') return { status: 409, body: { errors: { name: message }, duplicate } }
+      return { body: url === '/api/products/8' ? other : LICENCE }
+    })
+    const user = userEvent.setup()
+    const { client } = renderWithProviders(PAGE, { route: '/products/7' })
+    // Seen a moment ago, so its page is drawn at once, without loading in between.
+    client.setQueryData(keys.product(8), other)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const name = screen.getByLabelText(/^Name/)
+    await user.clear(name)
+    await user.type(name, 'Training day')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'Training day' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Training day' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText(/^Description/)).toHaveValue('One day for up to 12 people.')
+    expect(screen.getByLabelText(/^Unit price/)).toHaveValue('1450.00')
   })
 
   it('says the product doesn’t exist when the server has no such product', async () => {

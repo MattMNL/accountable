@@ -35,7 +35,8 @@ export function ProductPage() {
       </>
     )
   }
-  return <ProductRecord product={product.data} />
+  // The key gives each record its own page, so a form left open can't be saved on the next one (TBL-6).
+  return <ProductRecord key={product.data.id} product={product.data} />
 }
 
 function ProductRecord({ product }: { product: Product }) {
