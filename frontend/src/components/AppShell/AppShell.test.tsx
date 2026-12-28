@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -55,23 +55,40 @@ describe('AppShell', () => {
 
   it('brings the tab of the page that opens into view, on a phone too narrow for all six (NAV-1)', async () => {
     setWindowSize(320, 640)
-    // jsdom lays nothing out: each tab is 60 px wide in a bar of 320 px, so the last one is 40 px out of view.
+    // jsdom lays nothing out: each tab is 60 px wide, after 4 px of room, in a bar of 320 px. So the last one is 44 px
+    // out of view, and 48 with the ring of the focus around it.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const tabs = [...document.querySelectorAll('nav[aria-label="Main"] a')]
       const bar = document.querySelector('aside')!
       const place = tabs.indexOf(this)
-      return place < 0 ? new DOMRect(0, 0, 320, 56) : new DOMRect(place * 60 - bar.scrollLeft, 0, 60, 48)
+      return place < 0 ? new DOMRect(0, 0, 320, 56) : new DOMRect(4 + place * 60 - bar.scrollLeft, 0, 60, 48)
     })
     const user = userEvent.setup()
     renderShell('/')
     const bar = screen.getByRole('navigation', { name: 'Main' }).closest('aside')!
     expect(bar.scrollLeft).toBe(0)
     await user.click(screen.getByRole('link', { name: 'Products' }))
-    expect(bar.scrollLeft).toBe(40)
+    expect(bar.scrollLeft).toBe(48)
     // A tab that's already whole leaves the bar where it is, and one before it brings it back.
     await user.click(screen.getByRole('link', { name: 'Pipeline' }))
-    expect(bar.scrollLeft).toBe(40)
+    expect(bar.scrollLeft).toBe(48)
     await user.click(screen.getByRole('link', { name: 'Dashboard' }))
+    expect(bar.scrollLeft).toBe(0)
+  })
+
+  it('brings the tab that takes the focus whole into view, whichever page is open (A11Y-2)', () => {
+    setWindowSize(320, 640)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const place = [...document.querySelectorAll('nav[aria-label="Main"] a')].indexOf(this)
+      const scrolled = document.querySelector('aside')!.scrollLeft
+      return place < 0 ? new DOMRect(0, 0, 320, 56) : new DOMRect(4 + place * 60 - scrolled, 0, 60, 48)
+    })
+    renderShell('/pipeline')
+    const bar = screen.getByRole('navigation', { name: 'Main' }).closest('aside')!
+    expect(bar.scrollLeft).toBe(0)
+    act(() => screen.getByRole('link', { name: 'Products' }).focus())
+    expect(bar.scrollLeft).toBe(48)
+    act(() => screen.getByRole('link', { name: 'Dashboard' }).focus())
     expect(bar.scrollLeft).toBe(0)
   })
 
@@ -81,7 +98,10 @@ describe('AppShell', () => {
       return this.matches('aside') ? new DOMRect(0, 0, 88, 800) : new DOMRect(60, 0, 60, 56)
     })
     renderShell('/products')
-    expect(screen.getByRole('navigation', { name: 'Main' }).closest('aside')!.scrollLeft).toBe(0)
+    const rail = screen.getByRole('navigation', { name: 'Main' }).closest('aside')!
+    expect(rail.scrollLeft).toBe(0)
+    act(() => screen.getByRole('link', { name: 'Deals' }).focus())
+    expect(rail.scrollLeft).toBe(0)
   })
 
   it('brings the open tab into view again when the bar gets narrower, as when the phone is turned', () => {
@@ -101,7 +121,7 @@ describe('AppShell', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const place = [...document.querySelectorAll('nav[aria-label="Main"] a')].indexOf(this)
       const scrolled = document.querySelector('aside')!.scrollLeft
-      return place < 0 ? new DOMRect(0, 0, width, 56) : new DOMRect(place * 60 - scrolled, 0, 60, 48)
+      return place < 0 ? new DOMRect(0, 0, width, 56) : new DOMRect(4 + place * 60 - scrolled, 0, 60, 48)
     })
     setWindowSize(568, 320)
     const { unmount } = renderShell('/products')
@@ -109,7 +129,7 @@ describe('AppShell', () => {
     expect(bar.scrollLeft).toBe(0)
     width = 320
     resized()
-    expect(bar.scrollLeft).toBe(40)
+    expect(bar.scrollLeft).toBe(48)
     unmount()
     expect(disconnect).toHaveBeenCalled()
   })

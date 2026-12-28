@@ -39,7 +39,7 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 
 ## 6. State and effects
 
-- Server data lives only in TanStack Query. It's never copied into `useState` or a store: read it from the query, and change it through mutations.
+- Server data lives only in TanStack Query. It's never copied into `useState` or a store: read it from the query, and change it through mutations. A delete, or archiving and restoring, may call the API directly, as long as it then refreshes the queries it affects and says when it fails.
 - State worth keeping or sharing lives in the URL: search, sort, filters and the open tab. A refresh, the Back button and a shared link all keep it.
 - `useEffect` is a last resort, only to sync with something outside React. Values that come from props or state are worked out during render, and events are handled in their handlers.
 - No global state library, such as Redux or Zustand. Context is only for what's truly app-wide, such as toasts.

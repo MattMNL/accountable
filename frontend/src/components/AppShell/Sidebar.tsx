@@ -1,5 +1,5 @@
 import { Building2, CircleDollarSign, LayoutDashboard, Package, SquareKanban, Users } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type FocusEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useText } from '../../lib/language'
 import { useScreen } from '../../lib/screen'
@@ -31,8 +31,13 @@ export function Sidebar() {
     return () => observer.disconnect()
   }, [pathname, layout])
 
+  /** The browser leaves a tab that's partly in view where it is, so the bar brings it in itself (A11Y-2). */
+  function handleFocus({ currentTarget, target }: FocusEvent<HTMLElement>) {
+    if (layout === 'phone') showTab(currentTarget, target)
+  }
+
   return (
-    <aside ref={barRef} className={styles.sidebar}>
+    <aside ref={barRef} className={styles.sidebar} onFocus={handleFocus}>
       <Link to="/" className={styles.wordmark}>
         Accountable
       </Link>
@@ -48,12 +53,19 @@ export function Sidebar() {
   )
 }
 
-/** Scrolls the tab bar sideways, on a phone too narrow for all six names, until the open page's tab is whole (NAV-1).
- * It moves the bar itself, because `scrollIntoView` could move the page too. */
+/** How far the ring of the focus reaches outside a tab, in px: `:focus-visible` in `global.css`. */
+const FOCUS_RING = 4
+
 function showOpenTab(bar: HTMLElement) {
-  const tab = bar.querySelector('[aria-current="page"]')?.getBoundingClientRect()
-  if (!tab) return
+  const tab = bar.querySelector('[aria-current="page"]')
+  if (tab) showTab(bar, tab)
+}
+
+/** Scrolls the tab bar sideways, on a phone too narrow for all six names, until a tab is whole, with room for its
+ * ring (NAV-1). It moves the bar itself, because `scrollIntoView` could move the page too. */
+function showTab(bar: HTMLElement, tab: Element) {
+  const { left, right } = tab.getBoundingClientRect()
   const view = bar.getBoundingClientRect()
-  if (tab.left < view.left) bar.scrollLeft += tab.left - view.left
-  else if (tab.right > view.right) bar.scrollLeft += tab.right - view.right
+  if (left - FOCUS_RING < view.left) bar.scrollLeft += left - FOCUS_RING - view.left
+  else if (right + FOCUS_RING > view.right) bar.scrollLeft += right + FOCUS_RING - view.right
 }

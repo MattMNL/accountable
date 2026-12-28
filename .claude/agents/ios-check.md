@@ -29,7 +29,7 @@ Your Bash runs one `npm run ios` command at a time and nothing else: no pipes, l
 
 - `read` lists what's on the screen, with each name, role, state and place. These are the names and roles a screen reader gets. Add `all` for the whole page.
 - `look` saves a screenshot, and says where and how to turn a place in it into a position to tap. Open it with Read, and look at it closely: most faults show only there.
-- `tap` and `drag` take a name from `read` and scroll to it. If a name fits several things, give a position, such as `200,340`. For a `drag`, both places have to be on the screen.
+- `tap` and `drag` take a name from `read` and scroll to it, sideways too, such as to a tab at 200% text. If a name fits several things, give a position, such as `200,340`. For a `drag`, both places have to be on the screen.
 - `close` closes the keyboard, or a date picker or a menu of Safari's. Something that lies under the keyboard can only be tapped once it's closed. If a person couldn't reach it either, that's a finding.
 - `scroll` brings something into view without tapping it, such as the next heading on a long page. It saves many swipes.
 - `open` opens a new tab each time. Go through the app by tapping, as a person would, and use `open` only for a page you can't get to.
@@ -55,7 +55,7 @@ On both devices, unless you were asked for less:
 3. **Turned:** the Dashboard, the Pipeline and a deal, with `turn`. Then turn it back.
 4. **Dark:** the same pages as in 2, with `mode`. Then back to light.
 5. **Logging an activity** on a deal: on the iPhone, tap "Log activity" near the top to get to the form. Look at the form, then type a description and choose a "Follow up on" date. Look at the form with the keyboard open and with the date picker open. Save it, and check that it's on the timeline.
-6. **Adding a deal:** open the dialog, look at each field, type in one, and close it again. Then **a product:** open the dialog, tap Unit price, check that the keyboard has what a price such as `49.50` needs, type one and save it. Archive it from its card, and check that it's gone from the list.
+6. **Adding a deal:** open the dialog, look at each field and type in one. Then tap the others one after another with the keyboard still open, also one that's partly behind the buttons: each must come into view whole. Close the dialog again. Then **a product:** open the dialog, tap Unit price, check that the keyboard has what a price such as `49.50` needs, type one and save it. Archive it from its card, and check that it's gone from the list.
 7. **Moving a card:** on the iPad, `drag` one to another stage, and check that `swipe` on a card scrolls and moves nothing. On the iPhone, move one with its menu.
 8. **Large text:** the Dashboard and a deal with `text` at 200, down to the end of each. Check in a screenshot that the text has grown. Then back to 100. On the iPad this makes the page as narrow as a phone's, so it gets the phone's layout.
 9. **For a screen reader:** in what `read all` lists on each page, look for a control without a name, a name that says nothing, a wrong role, or a state that's missing.

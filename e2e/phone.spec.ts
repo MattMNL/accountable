@@ -145,6 +145,42 @@ test('add, archive and restore a product', async ({ page, request }) => {
   await expect(card).toBeVisible()
 })
 
+for (const [width, what] of [
+  [SCREENS['a small phone'].width, 'on a small phone'],
+  [195, 'with text at 200%'],
+] as const) {
+  test(`Tab and Shift+Tab bring each tab of the bar whole into view, with its ring, ${what} (A11Y-2)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: SCREENS['a small phone'].height })
+    await page.goto('/pipeline')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pipeline')
+    const tabs = page.locator('nav').getByRole('link')
+    await expect(tabs).toHaveCount(6)
+    // Not all six fit here, or the test would show nothing.
+    expect(await tabsOutOfView(page)).not.toEqual([])
+
+    /** How far the tab with the focus reaches past the screen's edges, with the ring around it. */
+    const cutOff = () =>
+      page.evaluate(() => {
+        const tab = document.activeElement!
+        const { left, right } = tab.getBoundingClientRect()
+        const { outlineWidth, outlineOffset } = getComputedStyle(tab)
+        const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset)
+        return Math.max(0, Math.round(ring - left), Math.round(right + ring - window.innerWidth))
+      })
+    await tabs.first().focus()
+    for (const [key, order] of [
+      ['Tab', [1, 2, 3, 4, 5]],
+      ['Shift+Tab', [4, 3, 2, 1, 0]],
+    ] as const) {
+      for (const place of order) {
+        await page.keyboard.press(key)
+        await expect(tabs.nth(place)).toBeFocused()
+        expect(await cutOff(), `px cut off of ${await tabs.nth(place).innerText()}, after ${key}`).toBe(0)
+      }
+    }
+  })
+}
+
 for (const language of ['en', 'nl', 'es'] as const) {
   test(`all six tabs are in view at 390 px, and the open page's tab at 320 px, in "${language}" (NAV-1)`, async ({ page }) => {
     await openInLanguage(page, language)

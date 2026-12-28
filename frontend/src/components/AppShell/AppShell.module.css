@@ -171,6 +171,8 @@
     align-items: center;
     justify-content: safe center;
     gap: 0;
+    /* As wide as its tabs, so that the bar's padding comes after the last one too, with room for the ring of the focus */
+    min-width: max-content;
     height: 100%;
   }
   /* As wide as its name needs, with the room that's left shared out. When six don't fit, the bar scrolls (NAV-1) */
