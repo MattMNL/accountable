@@ -7,6 +7,7 @@ check the Postgres migrations without Postgres.
 from alembic import context
 
 # Importing an area's tables is what adds them to the metadata, so every area with tables is here.
+import accountable.company.tables
 import accountable.crm.tables
 import accountable.db
 import accountable.products.tables

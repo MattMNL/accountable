@@ -22,6 +22,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 | Pipeline ([pipeline.md](pipeline.md)) | one stage at a time | the board | the board |
 | Dashboard ([dashboard.md](dashboard.md)) | panels in one column | panels in one column | panels side by side |
 | Record pages ([general.md](general.md)) | one column | Details and the linked records side by side, above the timeline | two columns, with the timeline on the right |
+| Settings ([settings.md](settings.md)) | panels in one column, with one field to a row | panels in one column | panels in one column |
 | Forms ([tables.md](tables.md)) | fill the screen | a dialog | a dialog |
 
 The window decides, whatever the device:
@@ -38,6 +39,7 @@ The window decides, whatever the device:
 - **Edges:** nothing sits under a phone's notch, its rounded corners or its home bar.
 - **Zoom:** pinching to zoom is never blocked. Text in fields is 16 px on a phone and a tablet, because Safari on an iPhone zooms the page in when a field's text is smaller.
 - **The on-screen keyboard:** Safari lays it over the page without making the page shorter, so an open form follows the part of the window that can be seen (`window.visualViewport`, in `components/visibleArea.ts`). Zooming in by pinching also changes that part, and then the form stays as it is, until the window itself changes size, as when a phone is turned. Zooming is told by the width that can be seen, because with text at 200% Safari gives the page a `scale` of 2 without any pinching. Safari also scrolls the page behind a form to bring a low field above the keyboard, and the form puts it straight back. The form brings the field in use into view when that part changes size, and when another field takes the focus, because the keyboard then stays as it is.
+  - For a form on the page itself, such as the Settings page or "Log activity", a phone's tab bar goes away while the keyboard is open and comes back when it closes. Safari can otherwise let the bar float above the keyboard, over the fields. The keyboard counts as open when what can be seen is less than three quarters of the window's height, for its width, so neither Safari's own bars nor pinching hides the tab bar.
 - **Date fields** are as wide as the other fields. On an iPhone and an iPad they give up Safari's own look for that, because it makes them wider than the form.
 - **Touch** (A11Y-7):
   - A swipe only scrolls. Nothing needs a swipe, a hold or a second finger.

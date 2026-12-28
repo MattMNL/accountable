@@ -9,7 +9,7 @@
 
 import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Pipeline } from './support/api'
-import { cardLink, expect, pickUpAndMove, test } from './support/fixtures'
+import { cardLink, expect, openSearch, pickUpAndMove, test } from './support/fixtures'
 import { countRecords, seed } from './support/servers'
 import { touchScreen } from './support/screens'
 import { timeIt, type Done } from './support/timing'
@@ -138,11 +138,7 @@ test("the top bar's results appear within 300 ms of the last key", async ({ page
   await page.goto('/contacts')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
   const dialog = page.getByRole('dialog', { name: 'Search' })
-  const open = async () => {
-    await page.keyboard.press('Control+k')
-    await expect(dialog.getByRole('combobox')).toBeFocused()
-  }
-  await open()
+  await openSearch(page)
 
   const shown = await middleOfThree(
     page,
@@ -151,7 +147,7 @@ test("the top bar's results appear within 300 ms of the last key", async ({ page
     async () => {
       await page.keyboard.press('Escape')
       await expect(dialog).toBeHidden()
-      await open()
+      await openSearch(page)
     },
   )
   note('top bar search', shown)

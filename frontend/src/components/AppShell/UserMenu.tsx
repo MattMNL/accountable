@@ -1,10 +1,10 @@
-import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Languages, LogOut, Monitor, Moon, Settings, Sun } from 'lucide-react'
 import { useId } from 'react'
 import { useSignedIn } from '../../auth/session'
 import { initials } from '../../lib/initials'
 import { languageChoices, setLanguage, useLanguage, useText } from '../../lib/language'
 import { setTheme, useTheme } from '../../lib/theme'
-import { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '../Menu'
+import { Menu, MenuContent, MenuItem, MenuLink, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '../Menu'
 import styles from './AppShell.module.css'
 
 const THEMES = [
@@ -13,9 +13,9 @@ const THEMES = [
   { value: 'system', icon: Monitor },
 ] as const
 
-/** The menu under your initials, at the right of the top bar (NAV-4): your name and email, the
- * theme, the language, and signing out. If the browser blocks site data, both still change for this visit,
- * and the menu says the choice can't be kept (Decisions 26 and 41). */
+/** The menu under your initials, at the right of the top bar (NAV-4): your name and email, the theme, the language,
+ * the company's settings, and signing out. If the browser blocks site data, the theme and the language still change
+ * for this visit, and the menu says the choice can't be kept (Decisions 26 and 41). */
 export function UserMenu() {
   const { user, signOut } = useSignedIn()
   const t = useText()
@@ -77,6 +77,9 @@ export function UserMenu() {
           </p>
         )}
         <MenuSeparator />
+        <MenuLink icon={<Settings size={16} aria-hidden="true" />} to="/settings">
+          {t('pages.settings')}
+        </MenuLink>
         <MenuItem icon={<LogOut size={16} aria-hidden="true" />} onSelect={() => void signOut()}>
           {t('userMenu.signOut')}
         </MenuItem>

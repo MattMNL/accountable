@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { formatPrice } from '../frontend/src/lib/format'
 import { getJson, type Contact, type Deal, type Organization, type Product } from './support/api'
-import { expect, test } from './support/fixtures'
+import { expect, openSearch, test } from './support/fixtures'
 
 type Hit = { kind: string; id: number; name: string; detail: string | null }
 type ProductHit = { kind: 'product'; id: number; name: string; unit_price_cents: number }
@@ -61,7 +61,7 @@ test('results are grouped, up to 5 of each kind', async ({ page, request }) => {
   for (const [key] of GROUPS) expect(results[key]).toHaveLength(5)
 
   await open(page, '/')
-  await page.keyboard.press('Control+k')
+  await openSearch(page)
   await page.keyboard.type('ar')
   const dialog = searchDialog(page)
   for (const [key, heading] of GROUPS) {
@@ -81,7 +81,7 @@ test('results are grouped, up to 5 of each kind', async ({ page, request }) => {
 test('a contact is found by email, and the arrow keys and Enter open a result', async ({ page, request }) => {
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.email)!
   await open(page, '/deals')
-  await page.keyboard.press('Control+k')
+  await openSearch(page)
   await page.keyboard.type(contact.email!)
   const contacts = searchDialog(page).getByRole('group', { name: 'Contacts' })
   await expect(contacts.getByRole('option').first()).toContainText(contact.name)
@@ -93,7 +93,7 @@ test('a contact is found by email, and the arrow keys and Enter open a result', 
 
   // The second deal for "an", reached with the arrow keys.
   const results = await getJson<Results>(request, '/api/search?q=an')
-  await page.keyboard.press('Control+k')
+  await openSearch(page)
   await page.keyboard.type('an')
   const dialog = searchDialog(page)
   await expect(dialog.getByRole('group', { name: 'Deals' }).getByRole('option')).toHaveCount(5)

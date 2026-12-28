@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { RequireSignIn } from './auth/RequireSignIn'
+import { SettingsPage } from './company/SettingsPage'
 import { AppShell } from './components/AppShell/AppShell'
 import { NotFound } from './components/NotFound'
 import { ContactPage } from './crm/contacts/ContactPage'
@@ -30,6 +31,7 @@ export function App() {
           <Route path="organizations/:id" element={<OrganizationPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/:id" element={<ProductPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

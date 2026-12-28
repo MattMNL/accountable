@@ -1,6 +1,6 @@
 // The user menu (NAV-4, AUTH-4): your initials at the right of the top bar open your name and
-// email, the theme, the language, and Sign out. It works by mouse and by keyboard, and signing out leaves no
-// data behind for Back to bring back.
+// email, the theme, the language, Settings, and Sign out. It works by mouse and by keyboard, and signing out
+// leaves no data behind for Back to bring back.
 
 import type { Page } from '@playwright/test'
 import { arrowDownTo, expect, test } from './support/fixtures'
@@ -74,6 +74,32 @@ test('the menu works by keyboard alone', async ({ page }) => {
   await expect(menu(page)).toBeHidden()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(menuButton(page)).toBeFocused()
+})
+
+test('"Settings" opens the company\'s settings, by mouse and by keyboard, and closes the menu', async ({ page }) => {
+  const opened = async () => {
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings')
+    await expect(page.locator('main form')).toBeVisible()
+    await expect(menu(page)).toBeHidden()
+  }
+  await open(page, '/deals', 'Deals')
+  await menuButton(page).click()
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Settings', 'Sign out'])
+  await menu(page).getByRole('menuitem', { name: 'Settings' }).click()
+  await opened()
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deals')
+  await menuButton(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitemradio', { name: 'Light' })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await opened()
 })
 
 test("signing out shows the sign-in screen, and Back doesn't bring the data back", async ({ page }) => {

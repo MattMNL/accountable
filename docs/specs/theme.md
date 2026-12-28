@@ -7,7 +7,7 @@ The menu's languages are in [language.md](language.md). The theme's colours are 
 ## Requirements
 
 - **GEN-6** There's a dark theme as well as the light one, across every section, including the charts, dialogs, menus, tooltips and messages. The theme is Light, Dark or System. System, the default, follows the device's own setting, and changes with it while the page is open. The choice is remembered in the browser, not the database, so each browser keeps its own and `npm run seed` doesn't change it. It's applied before the page is drawn, so a dark page never shows light first (Decision 26).
-- **NAV-4** A menu under your initials, at the right of the top bar on every page, shows your name and email, the theme (GEN-6) and the language (LANG-2), each with the current one ticked, and "Sign out" (AUTH-4). If the browser blocks site data, both still change until the page is reloaded, and a line in the menu says the choice can't be kept.
+- **NAV-4** A menu under your initials, at the right of the top bar on every page, shows your name and email, the theme (GEN-6) and the language (LANG-2), each with the current one ticked, "Settings", which opens the company's settings (SET-1), and "Sign out" (AUTH-4). If the browser blocks site data, the theme and the language still change until the page is reloaded, and a line in the menu says the choice can't be kept.
 
 ## Decisions
 
@@ -22,7 +22,7 @@ The menu's languages are in [language.md](language.md). The theme's colours are 
 
 - **The user menu** (NAV-4).
   - Its button, at the right of the top bar and lined up with the page's right edge, is a 40 px circle in `--inverse` with your initials in `--on-inverse`, 14 px semibold. The initials are the first letters of the first and last words of your name (detail 26), split at spaces, dots, dashes and underscores, so a name taken from an email such as `dana.ortiz` gives "DO". A ring in `--nav-hover` shows on hover and while the menu is open.
-  - The menu, like the card menu, opens below the button, lined up with its right edge: your name in semibold and your email in muted ink, a line, the "Theme" group with Light, Dark and System, each with its icon (a sun, a moon, a screen) and a tick in `--primary-text` beside the current one, the "Language" group ([language.md](language.md)), then a line and "Sign out" with its icon. Choosing a theme or a language closes the menu. It's the same on a phone and a tablet. It always fits inside the window, and scrolls when it's taller, as on a turned phone.
+  - The menu, like the card menu, opens below the button, lined up with its right edge: your name in semibold and your email in muted ink, a line, the "Theme" group with Light, Dark and System, each with its icon (a sun, a moon, a screen) and a tick in `--primary-text` beside the current one, the "Language" group ([language.md](language.md)), then a line, "Settings" with a gear and "Sign out" with its icon. "Settings" is a link, so it can be opened in a new tab. Choosing anything closes the menu. It's the same on a phone and a tablet. It always fits inside the window, and scrolls when it's taller, as on a turned phone.
   - When the browser blocks site data, a muted line under the two groups says "Your browser blocks site data, so this lasts until you reload. Allow site data for Accountable to keep it."
 
 ## Accessibility design

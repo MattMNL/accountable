@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLanguage } from '../test/language'
-import { formatMoney, formatPrice, priceToEdit } from './format'
+import { formatDecimal, formatMoney, formatPrice, priceToEdit } from './format'
 import {
   centsNumber,
   email,
@@ -10,6 +10,7 @@ import {
   optionalId,
   optionalText,
   readCents,
+  readDecimal,
   readWhole,
   requiredChoice,
   requiredText,
@@ -162,6 +163,33 @@ describe('the shared form checks', () => {
     expect(price.parse('1,000,000.00')).toBe(100_000_000)
     for (const wrong of ['1,000,000.01', '', '49,50', '99999999999999999999']) {
       expect(message(price.safeParse(wrong))).toBe('Enter a price from $0.00 to $1,000,000.00, such as $49.50.')
+    }
+  })
+
+  it('reads up to three decimals with the sign its language uses, and refuses the other one (detail 32)', () => {
+    const typed = ['8.875', '8,875', '8.5', '8,5', ' 8 ']
+    const read = () => typed.map(readDecimal)
+    expect(read()).toEqual([8.875, null, 8.5, null, 8])
+    for (const language of ['nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(read()).toEqual([null, 8.875, null, 8.5, 8])
+    }
+  })
+
+  it("doesn't read a fourth decimal, a loose sign or anything else as a decimal number", () => {
+    for (const language of ['en', 'nl'] as const) {
+      chooseLanguage(language)
+      const sign = language === 'en' ? '.' : ','
+      const wrong = [`8${sign}8755`, `8${sign}`, `${sign}5`, `1${sign}2${sign}3`, sign, '', '-1', '1e1', '0x1', 'Infinity', '8 5']
+      expect(wrong.filter((text) => readDecimal(text) !== null)).toEqual([])
+    }
+  })
+
+  it('reads every decimal number as the app itself writes it', () => {
+    const numbers = [0, 0.001, 1.001, 8.875, 16.1, 99.999, 100, 12_345.678]
+    for (const language of ['en', 'nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(numbers.map(formatDecimal).map(readDecimal)).toEqual(numbers)
     }
   })
 

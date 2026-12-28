@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type FocusEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useText } from '../../lib/language'
 import { useScreen } from '../../lib/screen'
+import { useIsKeyboardOpen } from '../visibleArea'
 import styles from './AppShell.module.css'
 
 const LINKS = [
@@ -15,12 +16,14 @@ const LINKS = [
 ] as const
 
 /** The wordmark and the main links (NAV-1): a sidebar on a computer, a rail on a tablet and a tab bar
- * at the bottom on a phone. It's one set of links, first on the page, and the CSS moves it. */
+ * at the bottom on a phone. It's one set of links, first on the page, and the CSS moves it. The tab bar goes away while
+ * the on-screen keyboard is open. */
 export function Sidebar() {
   const t = useText()
   const barRef = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
   const layout = useScreen()
+  const isKeyboardOpen = useIsKeyboardOpen()
   useLayoutEffect(() => {
     const bar = barRef.current
     if (layout !== 'phone' || !bar) return
@@ -37,7 +40,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside ref={barRef} className={styles.sidebar} onFocus={handleFocus}>
+    <aside ref={barRef} className={styles.sidebar} data-keyboard={isKeyboardOpen || undefined} onFocus={handleFocus}>
       <Link to="/" className={styles.wordmark}>
         Accountable
       </Link>

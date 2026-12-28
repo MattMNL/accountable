@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import { IS_WINDOWS, ROOT } from '../scripts/servers.mjs'
+import type { Settings } from '../frontend/src/company/api'
 import { getJson, type Contact, type Deal, type Organization, type Product } from './support/api'
 import { expect, reseed, test } from './support/fixtures'
 import { DB_PATH, testEnv } from './support/servers'
@@ -28,6 +29,8 @@ test('"no" changes nothing and "yes" brings back the sample data, while the app 
   const sample = await getJson<Organization[]>(request, '/api/organizations')
   const added = await request.post('/api/organizations', { data: { name: 'Reset Check Ltd' } })
   expect(added.status()).toBe(201)
+  const { name: company } = await getJson<Settings>(request, '/api/settings')
+  expect((await request.patch('/api/settings', { data: { name: 'Our Own Ltd', tax_rate: 21 } })).status()).toBe(200)
   await page.goto('/organizations')
   const search = page.getByRole('searchbox', { name: 'Search organizations' })
   await search.fill('Reset Check')
@@ -40,6 +43,7 @@ test('"no" changes nothing and "yes" brings back the sample data, while the app 
   expect(no.output).toContain('This replaces all your data with the sample data. Type yes to continue:')
   expect(no.output).toContain('Cancelled. Nothing was changed.')
   expect((await getJson<Organization[]>(request, '/api/organizations')).length).toBe(sample.length + 1)
+  expect(await getJson<Settings>(request, '/api/settings')).toMatchObject({ name: 'Our Own Ltd', updated_by_name: 'Test User' })
 
   const yes = await run('seed', 'yes')
   expect(yes.code).toBe(0)
@@ -50,6 +54,10 @@ test('"no" changes nothing and "yes" brings back the sample data, while the app 
   await page.reload()
   await page.getByRole('searchbox', { name: 'Search organizations' }).fill('Reset Check')
   await expect(page.getByText('No organizations match "Reset Check".')).toBeVisible()
+  await page.goto('/settings')
+  await expect(page.getByLabel(/^Company name/)).toHaveValue(company)
+  await expect(page.getByLabel('Tax rate (%)')).toHaveValue('8.875')
+  await expect(page.getByText(/^Last changed by Sample data/)).toBeVisible()
 })
 
 test('npm run empty changes nothing on "no" and empties every list on "yes", and npm run seed brings the products back', async ({
@@ -67,6 +75,7 @@ test('npm run empty changes nothing on "no" and empties every list on "yes", and
       ),
     )
   const sample = await names()
+  const settings = await getJson<Settings>(request, '/api/settings')
   for (const [kind, list] of Object.entries(sample)) expect(list.length, kind).toBeGreaterThan(5)
 
   const no = await run('empty', 'no')
@@ -80,6 +89,8 @@ test('npm run empty changes nothing on "no" and empties every list on "yes", and
   expect(yes.code).toBe(0)
   expect(yes.output).toContain('Every record deleted. Refresh your browser to see it.')
   expect(await names()).toEqual({ organizations: [], contacts: [], deals: [], products: [] })
+  // They aren't a record, and are never missing (SET-5).
+  expect(await getJson<Settings>(request, '/api/settings')).toEqual(settings)
   // The test user stays signed in, and sees every page without a record.
   for (const [path, message] of [
     ['/organizations', 'No organizations yet.'],

@@ -31,6 +31,12 @@
   color: var(--ink-muted);
   cursor: default;
 }
+/* An item that's a link looks like the others. */
+@media (hover: hover) {
+  .item:hover {
+    text-decoration: none;
+  }
+}
 .item svg {
   flex: none;
 }

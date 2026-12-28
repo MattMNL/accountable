@@ -28,7 +28,7 @@ import {
   unreadableText,
   wideSpaces,
 } from './support/layout'
-import { everyPage, openPage, TEXTS } from './support/pages'
+import { everyPage, openPage, refuseSettings, TEXTS } from './support/pages'
 import { touchScreen } from './support/screens'
 import { SIGNED_IN, TEST_USER, WEB_URL } from './support/servers'
 import { LANGUAGE_KEY } from '../frontend/src/lib/language'
@@ -347,6 +347,8 @@ for (const [language, name] of [
       await expect(form.locator('[aria-invalid="true"]').first()).toBeVisible()
       await look(`the form "${open}"`)
     }
+    await refuseSettings(page, language)
+    await look('Settings with its messages')
     await page.goto('/no-such-page')
     await expect(page.getByRole('heading', { name: texts.notFound.page })).toBeVisible()
     await look('a page that is not there')
@@ -416,6 +418,8 @@ for (const language of ['nl', 'es'] as const) {
           await expect(form.locator('[aria-invalid="true"]').first()).toBeVisible()
           await expectItFits(page, `the form "${open}"`)
         }
+        await refuseSettings(page, language)
+        await expectItFits(page, 'Settings with its messages')
         const deal = (await getJson<Deal[]>(request, '/api/deals'))[0]!
         await page.goto(`/deals/${deal.id}`)
         await page.getByRole('button', { name: texts.actions.delete, exact: true }).click()

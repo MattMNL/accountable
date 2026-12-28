@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLanguage } from '../test/language'
-import { formatAxisMoney, formatCount, formatMoney, formatNumber, formatPercent, formatPrice, initials, priceToEdit } from './format'
+import {
+  formatAxisMoney,
+  formatCount,
+  formatDecimal,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatPrice,
+  initials,
+  priceToEdit,
+} from './format'
 
 describe('money', () => {
   it('shows whole dollars with the sign and no cents', () => {
@@ -64,6 +74,21 @@ describe('money, numbers and percentages in each language (LANG-3)', () => {
       percent: '25~%',
       number: ['1.234.567', '3000'],
     })
+  })
+})
+
+describe('decimals (detail 32)', () => {
+  const written = () => [0, 8, 8.5, 8.875, 0.001, 100].map(formatDecimal)
+
+  it('has up to three of them, with no zeros at the end', () => {
+    expect(written()).toEqual(['0', '8', '8.5', '8.875', '0.001', '100'])
+  })
+
+  it('has a comma before them in Dutch and Spanish', () => {
+    for (const language of ['nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(written()).toEqual(['0', '8', '8,5', '8,875', '0,001', '100'])
+    }
   })
 })
 

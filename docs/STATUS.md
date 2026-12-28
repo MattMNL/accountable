@@ -66,7 +66,7 @@ Run these in the project folder.
 - **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
 - **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
 - **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm run empty`** deletes every record in that same file, so you can start with your own, and keeps the people who have signed in. It never touches Supabase. It asks first, as `npm run seed` does, and you can't undo it.
+- **`npm run empty`** deletes every record in that same file, so you can start with your own, and keeps the people who have signed in and the company's settings. It never touches Supabase. It asks first, as `npm run seed` does, and you can't undo it.
 - **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode, on ports of its own and with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. Two worktrees can run them at the same time, with nothing to set. A full run takes six to eight minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
@@ -425,7 +425,7 @@ The 12 faults that `ios-check` found in the app, and what turned up while fixing
 - **On the iPhone, now and then,** a page opened from the tab bar starts partway down.
 - **At 200% on the iPhone:** the page behind a form can be seen faintly through the keyboard. The open page's tab, which could be half off the screen, is fixed on `products`.
 - **"AutoFill Contact"** is offered for an organization's name.
-- **`npm run ios -- start`** doesn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next.
+- **`npm run ios -- start`** didn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next. Fixed on `company-settings`.
 
 ## Preparing for the ERP (branch `prepare-erp`)
 
@@ -524,7 +524,7 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
     - Seen in Chrome in light and dark, and on the simulated iPhone at 100% and 200%. A keyboard on an iPhone or iPad wasn't tried.
   - *Archive and Restore call the API without a mutation:* allowed, as you decided. Section 6 of `docs/STANDARDS.md` now says so, for deleting too.
   - *`Sidebar.tsx` uses `useScreen` only to turn an effect on,* where section 7 of the standards keeps it for layouts that draw something different. Left as it is: nothing shows.
-- **Before the second of `products` and `company-settings` is merged:** both have a migration `0003` that follows `0002`, a Decision 49 and a detail 30. git reports no conflict on the migrations, because the files have different names. The one merged second takes the next numbers, in the spec, its index, the code and the tests.
+- **The numbers that `company-settings` had taken too** (migration `0003`, Decision 49 and detail 30) are this change's, because it was merged first. `company-settings` took the next ones when it merged `main`.
 - **CI hasn't run** on this branch, nor on the two `prepare-erp` commits that it starts from, because none of them has been pushed. Push before the merge.
 - **Harness improved** (`docs/IMPROVE.md`, Dec 28):
   - *ESLint refuses a record's page that would keep a form open for the next record:* a component without a `key`, or state in the page itself, where the page reads its id from the address (`useRecordId`). Each mistake was made on purpose in all four pages, and caught.
@@ -534,3 +534,62 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
   - *Two mistakes are new under "Seen once",* and one came off the list.
   - *`npm run check`* passes in one run with these changes (Dec 28): 736 Vitest, 284 pytest and 233 end-to-end tests. No code of the app changed in this round.
 - **`npm run check` with the tab bar's fix:** passes in one run (Dec 28): 737 Vitest, 284 pytest and 235 end-to-end tests. The fix came after the review, so it hasn't been reviewed.
+
+## Company settings (branch `company-settings`)
+
+- **Intent: written and questioned.** `docs/changes/company-settings/intent.md` holds the change's text and the answers to three questions: a database that already exists, such as the team's on Supabase, starts with the made-up company's settings too; a blank tax rate or blank payment terms means not set, and is kept apart from 0; and the address is one box of several lines.
+- **Design: spec done.** The new area file `docs/specs/settings.md` has the requirements (SET-1 to SET-5), the page, the data model, details 31 and 32, and Decisions 50 to 52. `docs/spec.md` and ten other area files are brought up to date with it. The spec describes the app as it will be once this is merged.
+- **Run this branch only with `npm run dev:local` until it's merged.** On the team's database its new migration would stop the live app from starting. Tried on a temporary SQLite file: today's code, on a database marked as at `0003`, the migration's number at the time, stops with "Can't locate revision identified by '0003'".
+- **Unit test times before this change:** all under the intent's one second. The slowest of the 657 Vitest tests took 0.49 s and the slowest of the 234 pytest tests 0.14 s, run without coverage, one set after the other, at a load average of about 3.
+- **Build: done** (Dec 28), all six steps of the plan.
+- **The plan's Proof, line by line.** Everything in it passes:
+  - *pytest, `test_company_settings.py`:* the first settings; each value at its limits; each value past them, with its words and its code; one refused value saving none of the others; `null`, and blank kept apart from 0; rates across the range; the address's line breaks; two people changing different settings; who and when, and a save that changes nothing; and the table refusing a second row, and a rate or terms out of range.
+  - *pytest, existing files:* `test_migrations.py`, `test_seed.py`, `test_startup.py` and `test_layout.py` as planned. `test_auth.py` as it was: it fails when the settings' routes are left open.
+  - *The compiled Postgres SQL, read through:* the table with its checks and index, the row with the address's real line break and the time, and row-level security, in one transaction. It hasn't run on a real Postgres yet: that's at deploy.
+  - *Vitest, `lib/forms.test.ts` and `lib/format.test.ts`:* decimals in the three languages, the other sign refused, and no zeros at the end.
+  - *Vitest, `company/schema.test.ts`:* every limit and message, `%`, blank and 0, and only what changed being sent.
+  - *Vitest, `company/SettingsPage.test.tsx`:* the nine lines of the Proof. Added: someone else's change that arrives during a save, an answer from before the save that comes after it, and the grey shapes.
+  - *Vitest, `UserMenu.test.tsx` and `App.test.tsx`:* the link by mouse and by keyboard, no page marked, and signed out. `catalogues.test.ts`, `layout.test.ts` and `build.test.ts` pass as they were. Every page now loads 326.3 kB of JavaScript, of at most 350, and 13.5 kB of CSS, of at most 15.
+  - *Playwright, `settings.spec.ts`:* the five lines of the Proof. Added: on a phone, a problem above "Save" doesn't push the button behind the tab bar.
+  - *Playwright, existing specs:* Settings is in `support/pages.ts`, for `layout`, `large-text` (nine pages) and `language`, and in `accessibility`, `navigation`, `auth`, `menu`, `phone` and `reset`. The three that look at forms with their messages also look at Settings with seven errors showing.
+  - *`npm run check`* passes in one run on the final code: 698 Vitest, 293 pytest and 216 end-to-end tests.
+  - *Each new or changed test seen to fail:* the code was broken in 154 ways, one at a time, in copies outside the project: 64 for pytest, 61 for Vitest and 29 for Playwright. Each break failed the test meant for it, and no new or changed test was left that never failed.
+  - *Unit test times:* all under a second. The slowest of the 698 Vitest tests took 0.48 s and the slowest of the 293 pytest tests 0.15 s, run as before the change, at a load average of about 8. The slowest on Settings took 0.34 s. In an earlier run, straight after the browser tests, a chart's test on the dashboard took 0.84 s.
+- **Looked at in Chrome** with `npm run dev:local`, light and dark, in the three languages, at 1440 × 1000, 820 × 1180 and 390 × 844: nothing cut off, nothing scrolling sideways and no errors in the console. The panels are 720 px wide with 24 px between them on a computer, 692 px on a tablet (685 px in Spanish), and 358 px with 16 px between them on a phone, always lined up with the title.
+- **Found while building, and fixed:**
+  - Text typed back to its old value during a save was replaced by what was saved. A test found it.
+  - On a phone, the message above "Save" pushed the button partly behind the tab bar. A screenshot showed it.
+  - A new test of the page passed or failed by chance, because it waited a fixed time. It now waits for what it expects.
+- **Test: `npm run check` passes** on the committed build (Dec 28), at the first run: 698 Vitest, 293 pytest and 216 end-to-end tests.
+- **Test: `ui-check` done** on Settings and the user menu, at the three sizes, in light and dark mode, and in Dutch and Spanish. Nothing broken or off-brand, and no errors in the console. Its four small things are in parts that this change shares and doesn't alter: the full date lies over the end of the page's title, the highlight on a menu item is faint, "Save" is 36 px tall on a phone and a tablet, and an error comes under the hint.
+- **Test: `ios-check` done** on the same two, on both simulated devices. Saving, the keyboards, dark mode, turning and text at 200% work. It found two faults on the iPhone, and that Safari offered "AutoFill Contact" for the company's details. **All three are fixed:**
+  - The first "Save" that was refused left "Company name" under the clock, with only its message in view. `Field.tsx` scrolled to the message alone. Now the whole field comes into view, in every form.
+  - With the keyboard open, the tab bar could float over the fields. On a turned phone it even lay over the edge of the field in use. A phone's tab bar now goes away while the keyboard is open, on every page.
+  - The company's name, address, email, phone and prefixes no longer take a person's own details from the browser.
+- **The fixes, seen in Safari** on a simulated iPhone, after repeating both faults there on the old code: the keyboard on seven fields on Settings and on the description under "Log activity", a first refused save on Settings and in the Add organization dialog, a turned phone, and text at 200%. On a simulated iPad: two fields without "AutoFill Contact", a first refused save, and the rail staying. The code was broken in 19 ways, one at a time, and the new tests caught each.
+- **A test that failed now and then, fixed.** The search's speed test lost the first letter it typed, so its results never came. It was there before this change: reopening the search about 195 times lost 45 letters on the build as committed, and 8 with the fixes. In development React mounts the dialog twice, and Radix then selects what's in the field, in a timer. The built app mounts it once. The tests that type into the search now wait for that timer (`openSearch` in `e2e/support/fixtures.ts`), and reopening it 185 times then lost none.
+- **`npm run check` passes with the fixes,** in one run (Dec 28): 705 Vitest, 293 pytest and 221 end-to-end tests. In the run before it, only the search's speed test failed, as above.
+- **Review: done** with the `reviewer` subagent (Dec 28), style left out. Nothing important. Two smaller findings are fixed:
+  - The seed test couldn't tell if `npm run seed` stopped putting "Sample data" back as the one who last changed the settings, because its row was already the sample user's. Another person changes it now. With that broken on purpose, the old test passed and the new one fails.
+  - The spec said that Settings asks for the settings again when you come back to the window. It does so only when the page comes back into view, such as on switching back to its tab, and `settings.md` now says so. The app is unchanged.
+- **`npm run check` passes with the review's fixes,** at the first run (Dec 28), all 221 end-to-end tests included.
+- **Open from the review, and settled when `main` was merged in** (below): `products` also had a migration `0003` that follows `0002`, a Decision 49 and a detail 30, about other things. The review said that these didn't clash, and they did.
+- **A second "Save" refused for the same error, after scrolling away: tried** on the simulated iPhone (Dec 28), with a wrong email. Safari brings the whole field into view, from its label to its message.
+- **Safari's own limit:** on a turned iPhone with several tabs, while its bars are pulled open, the keyboard leaves no room for a field at all. It was the same before.
+- **To know:** on a phone, "Settings saved" lies over "Save" for its 5 seconds after a tap, because the page ends there. That's the rule for every message ("States" in `docs/specs/general.md`). By keyboard it moves to the top.
+- **Harness improved** (`docs/IMPROVE.md`, Dec 28), also from the `prepare-erp` sessions, which had no round of their own:
+  - *`check:citations` fails when the spec defines an ID twice.* `products` and this branch both took Decision 49, detail 30 and migration `0003`. The migration tests already fail on two of the same number, tried in a copy with both. With `products.md` put beside `settings.md`, the check named both IDs.
+  - *ESLint refuses typing straight after a key press in `e2e/`,* as it did a second key press. It finds the three places in the search tests as they were, and found one more, in `accessibility.spec.ts`, now fixed.
+  - *`npm run ios -- start` clears what the app kept in Safari.* The iPad started in Spanish on two changes. With the old script it did again, and with the new one it starts in English.
+  - *AGENTS.md:* name a spec with its folder, because `settings` matched all 221 tests here, and two runs had to be stopped; one worktree at a time uses the simulators; try a fix in a shared part in each kind of place that uses it; a library's or browser's name for something isn't proof of what it does; break each thing a test checks; a `cd` can last into the next command; and numbers taken by two branches at once.
+  - *`docs/REVIEW.md`* asks about code that uses a value before it has caught up, and the `reviewer` gives line numbers from the file itself: most of its numbers here were wrong (4 of 6).
+  - *"Seen once":* four entries are out, because their mistakes came back and are rules now, and two are new.
+  - *`npm run check`* passes on the final code (Dec 28): 705 Vitest, 293 pytest and 221 end-to-end tests. The run before it failed on two tests. One was the test in `accessibility.spec.ts`, which waited for a field called "Name" where the form has "First name". The other was a chart's on the dashboard, which ran out of time while the other worktree started the simulators, and passed when its file was run again. AGENTS.md now says not to start them beside another worktree's checks either.
+- **`main` merged in, with `products`** (Dec 28), so this is the change that's merged second:
+  - *New numbers:* the migration is `0004_company_settings`, which follows `0003_products`. The details are 31 and 32, and the decisions 50 to 52. The change's own plan, which is history, still has the old ones.
+  - *The sample data:* the company's settings are in `seed/data.py` with the other areas', so `npm run seed` still puts the made-up company's back. `npm run empty`, which is new from `products`, leaves the settings as they are, because the app can't do without them (SET-5).
+  - *A phone's tab bar* goes away for the keyboard, as here, and keeps the open page's tab in view, as on `products`. A new test turns the phone while the keyboard is open, and finds the tab whole when it closes.
+  - *Tests seen failing once:* `test_empty.py` and `reset.spec.ts` with the settings deleted, `test_seed.py` without putting them back, `test_migrations.py` with a migration that loses the products, and the tab bar's without the code that watches its size.
+  - *`npm run check`* passes in one run on the merged code (Dec 28): 785 Vitest, 344 pytest and 248 end-to-end tests, and none needed a rerun.
+  - *Not done on the merged app:* `ui-check`, `ios-check` and a review.
+- **To do before the merge:** push this branch, so that CI runs on it. It has never been pushed, and neither have the last two commits on `main`.

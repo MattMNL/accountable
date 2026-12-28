@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from accountable import auth, db, local_auth, migrations, settings, static
+from accountable.company.routes import settings as settings_routes
 from accountable.crm.routes import activities as activity_routes
 from accountable.crm.routes import contacts as contact_routes
 from accountable.crm.routes import dashboard as dashboard_routes
@@ -162,6 +163,7 @@ def api_routers() -> list[APIRouter]:
         dashboard_routes.router,
         search_routes.router,
         product_routes.router,
+        settings_routes.router,
     ]
 
 

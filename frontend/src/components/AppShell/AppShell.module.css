@@ -166,6 +166,10 @@
     background: var(--panel);
     box-shadow: var(--shadow-tab-bar);
   }
+  /* Safari would let it float above the on-screen keyboard, over the fields of a form on the page. */
+  .sidebar[data-keyboard] {
+    display: none;
+  }
   .nav {
     flex-direction: row;
     align-items: center;

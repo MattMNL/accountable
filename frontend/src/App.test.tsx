@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { renderWithProviders } from './test/render'
@@ -12,6 +12,14 @@ describe('the app shell', () => {
     expect(nav).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Deals' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('heading', { level: 1, name: 'Deals' })).toBeInTheDocument()
+  })
+
+  it('marks none of the six pages on Settings, which the user menu opens (NAV-1)', () => {
+    renderWithProviders(<App />, { route: '/settings' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations', 'Products'])
+    for (const link of links) expect(link).not.toHaveAttribute('aria-current')
   })
 })
 
@@ -36,14 +44,22 @@ describe('the Products pages', () => {
 describe('signed out (AUTH-2)', () => {
   const signedOut = { status: 'signed-out', mode: 'supabase', signIn: vi.fn(() => Promise.resolve(null)) } as const
 
-  it.each(['/', '/pipeline', '/deals', '/deals/12', '/contacts/3', '/organizations', '/products', '/products/7', '/no-such-page'])(
-    '%s shows the sign-in screen and nothing else',
-    (route) => {
-      renderWithProviders(<App />, { route, session: signedOut })
-      expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
-      expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
-    },
-  )
+  it.each([
+    '/',
+    '/pipeline',
+    '/deals',
+    '/deals/12',
+    '/contacts/3',
+    '/organizations',
+    '/products',
+    '/products/7',
+    '/settings',
+    '/no-such-page',
+  ])('%s shows the sign-in screen and nothing else', (route) => {
+    renderWithProviders(<App />, { route, session: signedOut })
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
 
   it('shows no page while the session loads', () => {
     renderWithProviders(<App />, { route: '/deals', session: { status: 'loading' } })

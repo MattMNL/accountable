@@ -53,7 +53,7 @@ const separator = perLanguage(
   (locale) => new Intl.NumberFormat(locale).formatToParts(1_000_000).find((part) => part.type === 'group')?.value,
 )
 
-/** What the chosen language puts before the cents: "." or ",". */
+/** What the chosen language puts before the cents or the decimals: "." or ",". */
 const decimalSign = perLanguage((locale) => new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value)
 
 /** The digits of "$48,500", "48,500" and "48500", without the sign and the separators, or null if it's anything else. */
@@ -82,6 +82,14 @@ export function readCents(text: string): number | null {
   const [dollars = '', cents = '00', ...rest] = withoutSign(text).split(decimalSign() ?? '.')
   const digits = readDigits(dollars)
   return digits !== null && /^\d{2}$/.test(cents) && rest.length === 0 ? Number(digits + cents) : null
+}
+
+/** "8.875" in English and "8,875" in Dutch and Spanish are both 8.875. It reads up to three decimals, as formatDecimal
+ * writes them. The other language's sign is refused rather than guessed at (detail 32). */
+export function readDecimal(text: string): number | null {
+  const [whole = '', decimals, ...rest] = text.trim().split(decimalSign() ?? '.')
+  const isNumber = /^\d+$/.test(whole) && (decimals === undefined || /^\d{1,3}$/.test(decimals)) && rest.length === 0
+  return isNumber ? Number(`${whole}.${decimals ?? 0}`) : null
 }
 
 function numberFrom(read: (text: string) => number | null, low: number, high: number, wrong: ProblemCode) {

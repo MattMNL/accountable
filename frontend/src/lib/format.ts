@@ -11,6 +11,7 @@ const price = perLanguage((locale) => new Intl.NumberFormat(locale, DOLLARS))
 const typedPrice = perLanguage((locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, useGrouping: false }))
 const axisMoney = perLanguage((locale) => new Intl.NumberFormat(locale, { ...DOLLARS, notation: 'compact', maximumFractionDigits: 1 }))
 const number = perLanguage((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }))
+const decimal = perLanguage((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false }))
 const percent = perLanguage((locale) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'percent', maximumFractionDigits: 0 }))
 
 /** "$48,500", "$ 48.500" or "48.500 $": whole dollars, always with the sign (GEN-5). */
@@ -36,6 +37,11 @@ export function formatAxisMoney(value: number): string {
 /** "3,000" or "3.000" */
 export function formatNumber(value: number): string {
   return number().format(value)
+}
+
+/** "8.875" or "8,875", with up to three decimals and no zeros at the end, as readDecimal reads it (detail 32). */
+export function formatDecimal(value: number): string {
+  return decimal().format(value)
 }
 
 /** What can be counted. */

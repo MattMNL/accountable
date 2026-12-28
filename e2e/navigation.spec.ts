@@ -68,6 +68,7 @@ test('every page and record has its own address, and the console stays clean on 
     [`/contacts/${contact.id}`, contact.name],
     [`/deals/${deal.id}`, deal.name],
     [`/products/${product.id}`, product.name],
+    ['/settings', 'Settings'],
   ]
   for (const [path, heading] of pages) {
     await page.goto(path)

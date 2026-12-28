@@ -3,17 +3,20 @@
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from accountable import db, users
+from accountable.company.tables import company_settings
 from accountable.main import prepare_database
 from accountable.seed import data
 from accountable.seed import empty as command
 from tests.conftest import OUTSIDE_SETTINGS
 
 PERSON = users.User(id="33333333-4444-4555-8666-777777777777", email="dana@example.com", name="Dana Ortiz")
-# Every table that holds records, so a table a new area adds counts too.
-RECORDS = [table for table in db.metadata.sorted_tables if table is not db.users]
+# Every table that holds records, so a table a new area adds counts too. The company's settings aren't
+# a record: they're never missing (SET-5).
+RECORDS = [table for table in db.metadata.sorted_tables if table not in (db.users, company_settings)]
 
 
 def counts() -> dict[str, int]:
@@ -55,6 +58,17 @@ def test_it_deletes_every_record_and_keeps_the_people(
     assert "Every record deleted. Refresh your browser to see it." in out
     assert counts() == NOTHING
     assert people() == {users.SAMPLE_USER_NAME, PERSON.name}
+
+
+def test_it_keeps_the_companys_settings(filled: dict[str, int], client: TestClient) -> None:
+    assert client.patch("/api/settings", json={"name": "Northwind Traders", "tax_rate": None}).status_code == 200
+    before = client.get("/api/settings").json()
+    assert command.main(["--yes"]) == 0
+    assert counts() == NOTHING
+    after = client.get("/api/settings")
+    assert after.status_code == 200
+    assert after.json() == before
+    assert (before["name"], before["tax_rate"]) == ("Northwind Traders", None)
 
 
 @pytest.mark.parametrize("answer", ["no", "", "y", "yes please"])

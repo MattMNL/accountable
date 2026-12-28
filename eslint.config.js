@@ -10,11 +10,12 @@ import tseslint from 'typescript-eslint'
 
 // A key pressed before the app has done what the last one asked can get lost: Radix moves a menu's
 // focus, and dnd-kit starts listening for the arrow keys, in a timer. On a slow computer such a test
-// passes, and on a fast one it fails.
-const KEY_PRESS =
-  "ExpressionStatement[expression.argument.callee.object.property.name='keyboard'][expression.argument.callee.property.name='press']"
+// passes, and on a fast one it fails. Text typed straight after a key is lost the same way.
+const keyboard = (method) =>
+  `ExpressionStatement[expression.argument.callee.object.property.name='keyboard'][expression.argument.callee.property.name='${method}']`
+const KEY_PRESS = keyboard('press')
 const LOOP = ':matches(ForStatement, ForOfStatement, WhileStatement, DoWhileStatement)'
-const WAIT_FOR_THE_KEY = 'Wait for what a key did, such as with expect(…).toBeFocused(), before pressing the next.'
+const WAIT_FOR_THE_KEY = 'Wait for what a key did, such as with expect(…).toBeFocused(), before pressing the next or typing.'
 
 // ESLint's own no-empty sees an empty catch block, but not a promise's .catch(() => {}).
 const NO_EMPTY_CATCH = {
@@ -95,6 +96,7 @@ export default defineConfig(
         'error',
         NO_EMPTY_CATCH,
         { selector: `${KEY_PRESS} + ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
+        { selector: `${KEY_PRESS} + ${keyboard('type')}`, message: WAIT_FOR_THE_KEY },
         { selector: `${LOOP} > ${KEY_PRESS}`, message: WAIT_FOR_THE_KEY },
         { selector: `${LOOP} > BlockStatement > ${KEY_PRESS}:first-child:last-child`, message: WAIT_FOR_THE_KEY },
       ],

@@ -3,8 +3,8 @@
 npm run empty           asks, then deletes every record
 npm run empty -- --yes  skips the question, for scripts
 
-The people who have signed in stay. It works on the local SQLite file only, whatever the settings
-say, so it can never empty the team's data on Supabase.
+The people who have signed in stay, and so do the company's settings (SET-5). It works on the local
+SQLite file only, whatever the mode, so it can never empty the team's data on Supabase.
 """
 
 import argparse

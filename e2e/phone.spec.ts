@@ -25,7 +25,7 @@ function cardNames(page: Page, list: string) {
 test.describe('signed out', () => {
   test.use({ storageState: SIGNED_OUT })
 
-  test('sign in, visit every page, search, change the theme and sign out', async ({ page, request }) => {
+  test('sign in, visit every page, search, change the theme, open the settings and sign out', async ({ page, request }) => {
     const contact = (await getJson<Contact[]>(request, '/api/contacts'))[0]!
     await page.goto('/')
     await page.getByLabel(/^Email/).tap()
@@ -59,6 +59,13 @@ test.describe('signed out', () => {
     await page.getByRole('menuitemradio', { name: 'Dark' }).tap()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(page.getByRole('menu')).toBeHidden()
+    await user.tap()
+    await page.getByRole('menuitem', { name: 'Settings' }).tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings')
+    await expect(page.getByLabel(/^Company name/)).toBeVisible()
+    await expect(page.getByRole('menu')).toBeHidden()
+    // It's none of the six pages in the tab bar.
+    await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current]')).toHaveCount(0)
     await user.tap()
     await page.getByRole('menuitem', { name: 'Sign out' }).tap()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 /** Lower than this, as on a phone that's turned, the dialog's buttons would cover the field above them. */
 const ROOM_FOR_BUTTONS = 150
 /** Enough for a field with its ring. On a turned iPhone with its keyboard open, Safari can report less than can be seen,
@@ -86,4 +88,27 @@ export function followVisibleArea(dialog: HTMLElement | null) {
     window.removeEventListener('scroll', pageScroll)
     keepPage()
   }
+}
+
+/** With its keyboard open, a phone shows less than this part of the window's height: about half of it upright. Safari's
+ * own bars take away much less. */
+const LEAST_WITHOUT_KEYBOARD = 0.75
+
+/** Zooming in by pinching makes the part that can be seen narrower and lower alike, and the keyboard only lower. */
+function isKeyboardOpen() {
+  const area = window.visualViewport
+  if (!area) return false
+  const { clientWidth, clientHeight } = document.documentElement
+  return area.height * clientWidth < LEAST_WITHOUT_KEYBOARD * area.width * clientHeight
+}
+
+function subscribeToArea(listener: () => void) {
+  const area = window.visualViewport
+  area?.addEventListener('resize', listener)
+  return () => area?.removeEventListener('resize', listener)
+}
+
+/** Whether the on-screen keyboard lies over the page, kept up to date as it opens and closes. */
+export function useIsKeyboardOpen(): boolean {
+  return useSyncExternalStore(subscribeToArea, isKeyboardOpen)
 }
