@@ -7,6 +7,7 @@ import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
 import { arrowDownTo, expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
+import { expectLoaded, refuseSettings } from './support/pages'
 import { touchScreen } from './support/screens'
 
 test.beforeAll(() => reseed())
@@ -30,6 +31,7 @@ async function everyPage(request: Parameters<typeof getJson>[0]): Promise<[path:
     [`/organizations/${organization.id}`, organization.name],
     [`/contacts/${contact.id}`, contact.name],
     [`/deals/${deal.id}`, deal.name],
+    ['/settings', 'Document numbers'],
   ]
 }
 
@@ -101,12 +103,12 @@ for (const mode of ['light', 'dark'] as const) {
       for (const [path, heading] of await everyPage(request)) {
         await page.goto(path)
         await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
-        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        await expectLoaded(page, path)
         await expectNoAxeProblems(page, path)
       }
     })
 
-    test('axe finds no problems in the dialogs, the search, the user menu, the tables of the charts, or the board with a card menu open', async ({
+    test('axe finds no problems in the dialogs, the search, the user menu, the errors on Settings, the tables of the charts, or the board with a card menu open', async ({
       page,
       request,
     }) => {
@@ -142,6 +144,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expectNoAxeProblems(page, 'the search with results')
       await page.keyboard.press('Escape')
 
+      await refuseSettings(page)
+      await expectNoAxeProblems(page, 'Settings with its errors')
+
       await page.goto('/')
       // The four charts come with the dashboard's data, so wait for them: count() doesn't wait. Each
       // button becomes "Show as chart" once clicked.
@@ -155,10 +160,10 @@ for (const mode of ['light', 'dark'] as const) {
     test('the focus is visible on every control', async ({ page, request }) => {
       const { contact, deal } = await records(request)
       const missing: string[] = []
-      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`, '/settings']) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        await expectLoaded(page, path)
         for (let i = 0; i < 45; i++) {
           await page.keyboard.press('Tab')
           const problem = await focusRingShows(page)
@@ -182,12 +187,12 @@ for (const screen of ['a phone', 'a tablet'] as const) {
         for (const [path, heading] of await everyPage(request)) {
           await page.goto(path)
           await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
-          await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+          await expectLoaded(page, path)
           await expectNoAxeProblems(page, `${path} on ${screen}`)
         }
       })
 
-      test('axe finds no problems in the menus, the forms, the delete question, the search, a full date or the tables of the charts', async ({
+      test('axe finds no problems in the menus, the forms, the errors on Settings, the delete question, the search, a full date or the tables of the charts', async ({
         page,
         request,
       }) => {
@@ -215,6 +220,8 @@ for (const screen of ['a phone', 'a tablet'] as const) {
           await expect(form.locator('[aria-invalid="true"]').first()).toBeVisible()
           await expectNoAxeProblems(page, `the ${open} form on ${screen}`)
         }
+        await refuseSettings(page)
+        await expectNoAxeProblems(page, `Settings with its errors on ${screen}`)
 
         await page.goto(`/deals/${deal.id}`)
         await page.getByRole('button', { name: 'Delete', exact: true }).tap()
@@ -261,10 +268,10 @@ for (const screen of ['a phone', 'a tablet'] as const) {
           if (hidden) problems.push(`hidden: ${hidden} in ${where}`)
         }
       }
-      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`]) {
+      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`, '/settings']) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-        await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+        await expectLoaded(page, path)
         await tabThrough(path, 48)
       }
       await page.goto('/deals')

@@ -168,7 +168,7 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
   - date-fns to work out dates, the browser's `Intl` to write them (Decision 44), and lucide-react for icons.
   - Fontsource for the fonts.
   - auth-js, the part of supabase-js that signs people in, to sign in, keep and refresh the session, and sign out, in both modes (AUTH-4). The app uses nothing else of Supabase's in the browser.
-- **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed. The CRM's are in one list, in `crm/api/keys.ts`. Saving the company's settings refreshes only the settings.
+- **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed. The CRM's are in one list, in `crm/api/keys.ts`. Saving the company's settings changes only those, from the save's own answer.
 
 ## Decisions
 

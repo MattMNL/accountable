@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { createContext, useContext, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { cx } from '../lib/cx'
 import { useIsLargeText } from '../lib/screen'
 import styles from './Menu.module.css'
@@ -105,6 +106,18 @@ export function MenuItem({ children, icon, danger = false, disabled, onSelect }:
     <DropdownMenu.Item className={cx(styles.item, danger && styles.danger)} disabled={disabled} onSelect={onSelect}>
       {icon}
       {children}
+    </DropdownMenu.Item>
+  )
+}
+
+/** An item that goes to a page: a link, so it can also be opened in a new tab. */
+export function MenuLink({ children, icon, to }: { children: ReactNode; icon?: ReactNode; to: string }) {
+  return (
+    <DropdownMenu.Item asChild className={styles.item}>
+      <Link to={to}>
+        {icon}
+        {children}
+      </Link>
     </DropdownMenu.Item>
   )
 }

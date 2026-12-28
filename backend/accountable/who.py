@@ -39,12 +39,20 @@ _added_by = db.users.alias("added_by")
 _changed_by = db.users.alias("changed_by")
 
 
+def with_changer_name(query: Select[*tuple[Any, ...]], table: Table) -> Select[*tuple[Any, ...]]:
+    """The query, with the name of who last changed each row of `table` as `updated_by_name`, for a table
+    whose rows nobody adds, such as the company's settings (SET-4).
+    """
+    return query.add_columns(_changed_by.c.name.label("updated_by_name")).join(
+        _changed_by, _changed_by.c.id == table.c.updated_by
+    )
+
+
 def with_names(query: Select[*tuple[Any, ...]], table: Table) -> Select[*tuple[Any, ...]]:
     """The query, with the names of who added and who last changed each row of `table` as
     `created_by_name` and `updated_by_name` (WHO-2).
     """
-    return (
-        query.add_columns(_added_by.c.name.label("created_by_name"), _changed_by.c.name.label("updated_by_name"))
-        .join(_added_by, _added_by.c.id == table.c.created_by)
-        .join(_changed_by, _changed_by.c.id == table.c.updated_by)
+    with_adder_name = query.add_columns(_added_by.c.name.label("created_by_name")).join(
+        _added_by, _added_by.c.id == table.c.created_by
     )
+    return with_changer_name(with_adder_name, table)

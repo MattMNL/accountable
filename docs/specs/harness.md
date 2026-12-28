@@ -70,7 +70,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the names the backend answers to
   - the seed: relative dates, at least one of every case DATA-4 asks for, consistent history, "Sample data" as the author, and keeping to the SQLite file
   - sign-in: every route but `/api/config` refusing a missing, expired, badly signed or misdirected token, the person coming from the token, local mode's sign-in and where it refuses to run, and Supabase's keys fetched once
-  - the migrations: the same tables as the code's on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
+  - the migrations: the same tables as the code's on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and each compiling for Postgres with row-level security on every table
   - who did it: added and changed by, on each kind of record, a stage change and the status change it causes, and the names in lists, pages and timelines
   - the layout: which files may import an area, and no other area importing the CRM (Decision 47)
   - the company's settings: each value at its limits and past them, blank kept apart from 0, the address's line breaks, a refused value saving nothing, who changed them last, two people seeing the same ones, and the made-up company's in a new database, in one that already has data, and after `npm run seed`
@@ -82,7 +82,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the pipeline totals, with the same rounding cases as pytest
   - sorting, searching and filtering a table
   - form errors
-  - the Settings page: reading and writing a tax rate in each language, also when the language changes, sending only what changed, its messages, and the focus after a save
+  - the Settings page: reading and writing a tax rate in each language, also when the language changes, sending only what changed, its messages, the focus on the first error, someone else's change showing, and what's typed while a save is on its way
   - the components with behaviour of their own, such as the pipeline card and the follow-ups
   - the theme, Light, Dark or System following the device, and the user menu with its initials, including a browser that blocks site data
   - the session in both modes, the sign-in screen and its messages, every route signed out, and the client sending the token and signing out on a 401
@@ -104,7 +104,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - signing in: every page signed out, the API refusing, a wrong password, and landing on the page asked for
   - who did it: a new contact, an edit, a moved card and the sample records
   - the delete dialogs
-  - the company's settings: opened from the user menu, changed, saved and still there after a refresh, a value out of range refused, and who changed them last
+  - the company's settings: opened from the user menu, changed, saved and still there after a refresh and in a second browser, a value out of range refused on the page and by the API, who changed them last, a tax rate in Dutch, the focus staying on "Save", and the panels at each size
   - the reset prompt
   - what loads when: `/api/config` while the JavaScript is still on its way, the charts' file beside the figures, nothing on the dashboard moving when the charts appear, and the dashboard without the charts' file (PERF-4, Decision 45)
   - the speed targets with the large data set, whose size the setup checks first

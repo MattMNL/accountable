@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import FromClause, func, select, update
 
 from accountable import db, main, users
+from accountable.company.tables import company_settings
 from accountable.crm import tables
 from accountable.main import app, create_app, prepare_database
 
@@ -47,6 +48,18 @@ def test_a_second_start_does_not_load_the_sample_data_again(tmp_path: Path, monk
             conn.execute(select(tables.organizations.c.name).where(tables.organizations.c.id == 1)).scalar()
             == "Kept Ltd"
         )
+
+
+def test_a_second_start_keeps_changed_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_path(monkeypatch, tmp_path / "settings.db")
+    assert prepare_database() is True
+    with db.transaction() as conn:
+        conn.execute(update(company_settings).values(name="Northwind Traders", tax_rate_thousandths=None))
+    db.reset_engine()
+    assert prepare_database() is False
+    with db.read() as conn:
+        row = conn.execute(select(company_settings)).one()
+    assert (row.name, row.tax_rate_thousandths, row.payment_terms_days) == ("Northwind Traders", None, 30)
 
 
 def test_foreign_keys_and_wal_are_on(client: TestClient) -> None:

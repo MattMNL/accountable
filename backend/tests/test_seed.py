@@ -7,6 +7,8 @@ import pytest
 from sqlalchemy import func, select
 
 from accountable import db, users
+from accountable.company import sample
+from accountable.company.tables import company_settings
 from accountable.crm import meta, tables
 from accountable.crm.seed.generator import empty_tables, load_sample_data
 from accountable.seed import __main__ as command
@@ -167,6 +169,31 @@ def test_yes_skips_the_question_and_replaces_the_data(monkeypatch: pytest.Monkey
     assert command.main(["--yes"]) == 0
     assert count(tables.activities) == 200
     assert count(tables.organizations) == 25
+
+
+OWN_SETTINGS = {"name": "Northwind Traders", "address": None, "tax_rate_thousandths": 0, "quote_prefix": "NW-"}
+
+
+def change_settings() -> None:
+    with db.transaction() as conn:
+        conn.execute(company_settings.update().values(**OWN_SETTINGS, updated_at=datetime(2026, 12, 1)))
+
+
+def test_yes_puts_the_made_up_companys_settings_back(fixed_clock: Clock) -> None:
+    change_settings()
+    assert command.main(["--yes"]) == 0
+    [row] = rows(company_settings)
+    assert {name: getattr(row, name) for name in sample.QUILLMERE} == sample.QUILLMERE
+    assert (row.updated_by, row.updated_at) == (SAMPLE, fixed_clock.now)
+
+
+def test_no_leaves_the_settings_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    change_settings()
+    before = rows(company_settings)
+    monkeypatch.setattr("builtins.input", lambda _question: "no")
+    assert command.main([]) == 0
+    assert rows(company_settings) == before
+    assert before[0].name == "Northwind Traders"
 
 
 def test_the_command_refuses_a_test_database_outside_a_temp_folder(

@@ -49,6 +49,6 @@ def test_the_top_level_imports_no_area_apart_from_the_files_that_put_the_app_tog
 
 
 def test_no_other_area_imports_the_crm() -> None:
-    assert "crm" in areas()
+    assert {"company", "crm"} <= areas()
     in_areas = {file: used for file, used in area_imports().items() if file.split("/")[0] in areas()}
     assert [file for file, used in in_areas.items() if "crm" in used] == []

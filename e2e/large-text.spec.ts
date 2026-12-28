@@ -14,7 +14,7 @@ import {
   underTheTabBar,
   unreadableText,
 } from './support/layout'
-import { everyPage, openPage, TEXTS } from './support/pages'
+import { everyPage, openPage, refuseSettings, TEXTS } from './support/pages'
 import { touchScreen } from './support/screens'
 
 test.use(touchScreen('a phone with large text'))
@@ -44,7 +44,7 @@ for (const language of ['en', 'nl', 'es'] as const) {
 
     test('every page can be read', async ({ page, request }) => {
       const pages = await everyPage(request, language)
-      expect(pages).toHaveLength(8)
+      expect(pages).toHaveLength(9)
       for (const [path, heading] of pages) {
         await openPage(page, path, heading)
         if (path === '/') await expect(page.locator('.recharts-surface')).toHaveCount(2)
@@ -89,7 +89,7 @@ for (const language of ['en', 'nl', 'es'] as const) {
       await expectItCanBeRead(page, 'the search')
     })
 
-    test('the forms with their messages, and the delete question, can be read', async ({ page, request }) => {
+    test('the forms with their messages, Settings too, and the delete question, can be read', async ({ page, request }) => {
       for (const [path, open] of [
         ['/deals', texts.actions.addDeal],
         ['/contacts', texts.actions.addContact],
@@ -103,6 +103,8 @@ for (const language of ['en', 'nl', 'es'] as const) {
         await expect(form.getByRole('button', { name: open })).toBeInViewport({ ratio: 1 })
         await expectItCanBeRead(page, `the form "${open}"`)
       }
+      await refuseSettings(page, language)
+      await expectItCanBeRead(page, 'Settings with its messages')
       const deal = (await getJson<Deal[]>(request, '/api/deals'))[0]!
       await page.goto(`/deals/${deal.id}`)
       await page.getByRole('button', { name: texts.actions.delete, exact: true }).tap()

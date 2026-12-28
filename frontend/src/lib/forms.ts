@@ -65,6 +65,17 @@ export function readWhole(text: string): number | null {
   return isGrouped || (plain.length === 1 && /^\d+$/.test(plain[0] ?? '')) ? Number(plain.join('')) : null
 }
 
+/** What the chosen language puts before the decimals: "." or ",". */
+const decimalSign = perLanguage((locale) => new Intl.NumberFormat(locale).formatToParts(0.5).find((part) => part.type === 'decimal')?.value)
+
+/** "8.875" in English and "8,875" in Dutch and Spanish are both 8.875. It reads up to three decimals, as formatDecimal
+ * writes them. The other language's sign is refused rather than guessed at (detail 31). */
+export function readDecimal(text: string): number | null {
+  const [whole = '', decimals, ...rest] = text.trim().split(decimalSign() ?? '.')
+  const isNumber = /^\d+$/.test(whole) && (decimals === undefined || /^\d{1,3}$/.test(decimals)) && rest.length === 0
+  return isNumber ? Number(`${whole}.${decimals ?? 0}`) : null
+}
+
 export function wholeNumber(low: number, high: number, wrong: ProblemCode) {
   return z
     .string()

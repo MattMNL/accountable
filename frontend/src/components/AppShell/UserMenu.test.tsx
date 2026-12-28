@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../auth/session'
 import { chooseLanguage } from '../../test/language'
@@ -18,6 +19,11 @@ async function renderAfterLoad(session: Session = SIGNED_IN) {
     import('../../test/render'),
   ])
   loadedRender(<LoadedMenu />, { session })
+}
+
+/** The address of the page that's open. */
+function Address() {
+  return <p>{useLocation().pathname}</p>
 }
 
 function menuButton() {
@@ -191,6 +197,46 @@ describe('the user menu', () => {
     chooseLanguage('es')
     expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument()
     expect(ticked('Idioma')).toEqual(['Español'])
+  })
+
+  it('has a link to the settings above "Sign out", which opens them and closes the menu (SET-1)', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <UserMenu />
+        <Address />
+      </>,
+      { route: '/deals' },
+    )
+    const menu = await openMenu(user)
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Settings', 'Sign out'])
+    const settings = within(menu).getByRole('menuitem', { name: 'Settings' })
+    expect(settings).toHaveAttribute('href', '/settings')
+    await user.click(settings)
+    expect(screen.getByText('/settings')).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('opens the settings by keyboard', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <UserMenu />
+        <Address />
+      </>,
+      { route: '/deals' },
+    )
+    menuButton().focus()
+    await user.keyboard('{Enter}{End}{ArrowUp}')
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('/settings')).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(menuButton()).toHaveFocus()
   })
 
   it('signs out', async () => {

@@ -12,6 +12,7 @@ import argparse
 import sys
 
 from accountable import db, migrations
+from accountable.company import sample as company_sample
 from accountable.crm.seed.generator import empty_tables, load_sample_data
 
 QUESTION = "This replaces all your data with the sample data. Type yes to continue: "
@@ -47,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     with db.transaction() as conn:
         empty_tables(conn)
         load_sample_data(conn, size=args.size)
+        company_sample.put_back(conn)
     db.reset_engine()
     print("Sample data loaded. Refresh your browser to see it.")
     return 0

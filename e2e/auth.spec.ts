@@ -8,7 +8,18 @@ import { API_URL, TEST_USER } from './support/servers'
 
 test.use({ storageState: SIGNED_OUT })
 
-const PAGES = ['/', '/pipeline', '/deals', '/deals/1', '/contacts', '/contacts/1', '/organizations', '/organizations/1', '/no-such-page']
+const PAGES = [
+  '/',
+  '/pipeline',
+  '/deals',
+  '/deals/1',
+  '/contacts',
+  '/contacts/1',
+  '/organizations',
+  '/organizations/1',
+  '/settings',
+  '/no-such-page',
+]
 
 test('signed out, every page shows the sign-in screen and nothing else', async ({ page }) => {
   for (const path of PAGES) {
@@ -29,11 +40,13 @@ test('signed out, the API refuses everything but its config', async ({ playwrigh
     '/api/pipeline',
     '/api/dashboard',
     '/api/search?q=a',
+    '/api/settings',
   ]) {
     const reply = await request.get(path)
     expect(reply.status(), path).toBe(401)
   }
   expect((await request.post('/api/organizations', { data: { name: 'Not Allowed Ltd' } })).status()).toBe(401)
+  expect((await request.patch('/api/settings', { data: { name: 'Not Allowed Ltd' } })).status()).toBe(401)
   expect(await (await request.get('/api/config')).json()).toEqual({ mode: 'local', supabase_url: null, publishable_key: null })
   await request.dispose()
 })
