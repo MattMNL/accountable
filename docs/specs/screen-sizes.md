@@ -22,6 +22,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 | Pipeline ([pipeline.md](pipeline.md)) | one stage at a time | the board | the board |
 | Dashboard ([dashboard.md](dashboard.md)) | panels in one column | panels in one column | panels side by side |
 | Record pages ([general.md](general.md)) | one column | Details and the linked records side by side, above the timeline | two columns, with the timeline on the right |
+| Settings ([settings.md](settings.md)) | panels in one column, with one field to a row | panels in one column | panels in one column |
 | Forms ([tables.md](tables.md)) | fill the screen | a dialog | a dialog |
 
 The window decides, whatever the device:

@@ -125,6 +125,7 @@ This is the English text. The Dutch and the Spanish follow the same rules, with 
   | Money | `$48,500`, `$4,850` | `$ 48.500`, `$ 4.850` | `48.500 $`, `4850 $` |
   | Chart axes | `$50K`, `$1.2M` | `$ 50K`, `$ 1,2 mln.` | `50 mil $`, `1,2 M $` |
   | Percentages | 25% | 25% | 25 % |
+  | The tax rate, in its field | 8.875 | 8,875 | 8,875 |
   | Dates | Dec 15, 2026 | 15 dec 2026 | 15 dic 2026 |
   | Times | 3:30 PM | 15:30 | 15:30 |
   | Full dates | Tuesday, December 15, 2026 at 3:30 PM | dinsdag 15 december 2026 om 15:30 | martes, 15 de diciembre de 2026, 15:30 |

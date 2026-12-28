@@ -23,7 +23,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 ### Navigation and layout
 
-- **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard.
+- **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard. The Settings page isn't one of the five: the user menu opens it (NAV-4), and while it's open none of the five is marked.
 - **NAV-2** A top bar on every page holds the global search (SRCH-1).
 - **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the stage a phone shows, and the browser's Back button works (Decision 11). A page that a link opens starts at its top, and Back returns to where you were on the page. The addresses are the same in every language (LANG-4).
 

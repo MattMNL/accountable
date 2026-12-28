@@ -20,7 +20,7 @@ Postgres on Supabase (local mode and the tests: SQLite file data/accountable.db)
   - `npm run dev:local`: the same, but on the SQLite file, and Vite also passes `/auth` on, where the backend signs in the test user.
   - `npm start` and Render: one server, FastAPI, serves the API and the built pages from `frontend/dist`, using Supabase (Decision 36).
 - The backend owns every rule: stage changes, probabilities, close dates, status changes, delete cascades, the dashboard's figures and the funnel. The frontend shows what the API returns. The one exception is the pipeline totals, which the frontend works out itself to update them at once (PIPE-6) and which use the same formula (Decision 16).
-- The code of each business area, today only the CRM, is in a folder of its own on both sides, and what every area needs is at the top level (Decision 47).
+- The code of each business area, today the CRM and the company's settings, is in a folder of its own on both sides, and what every area needs is at the top level (Decision 47).
 - In the backend, `routes/` handles HTTP only. The modules beside it hold the queries and know nothing about HTTP. Queries use SQLAlchemy Core expressions that work on both databases, and date maths happens in Python, so only `db.py` and the migrations know which database it is. Where the two differ, `db.py` hides it, such as `fold()` for case (Decision 35).
 - Every router but `/api/config` and local mode's `/auth/v1` needs `auth.current_user`, which checks the token and gives the person to the routes that record who did something (AUTH-1, WHO-1).
 - In the frontend, components show data and call hooks. Logic worth testing, such as moves and totals, chart summaries, table filtering and form rules, lives in plain `.ts` files with tests beside them.
@@ -86,6 +86,8 @@ backend/accountable/
     search.py, pipeline.py, dashboard.py
                         search, the board's columns, dashboard figures and funnel
     seed/               the sample data generator
+  company/              the company's settings (Decision 47): their table, checks and errors, reading
+                        and saving them, the made-up company's, and their route
 backend/tests/          pytest
 frontend/src/
   App.tsx               the pages and their addresses, from every area
@@ -103,6 +105,8 @@ frontend/src/
     api/                its query keys and what each change refreshes, and its types
     components/         its stage markers and pills
     lib/                its fixed lists, table filters and delete messages
+  company/              the company's settings (Decision 47): the page, its form's checks and its
+                        query hooks
   locales/              the catalogues: every text in English, Dutch and Spanish (Decision 42)
   styles/               tokens.css (brand variables, light and dark) and its test, global.css, and
                         the test of the layouts' sizes (Decision 38)
@@ -134,6 +138,8 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 | `POST /api/activities`, `PATCH /api/activities/{id}`, `DELETE /api/activities/{id}` | Log, edit (including `done`) and delete activities |
 | `GET /api/dashboard` | Every dashboard figure in one reply |
 | `GET /api/search?q=` | Up to 5 organizations, contacts and deals |
+| `GET /api/settings` | The company's settings, with who last changed them and when (SET-4) |
+| `PATCH /api/settings` | Change any of them: one that's left out stays as it is, and `null` clears one, except the name |
 | `/auth/v1/token`, `/auth/v1/user`, `/auth/v1/logout` | Local mode only: the test user's sign-in, as Supabase Auth answers it (Decision 30) |
 
 - Records carry `created_by_name` and `updated_by_name`, and timeline entries `by_name` (WHO-2).
@@ -162,15 +168,15 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
   - date-fns to work out dates, the browser's `Intl` to write them (Decision 44), and lucide-react for icons.
   - Fontsource for the fonts.
   - auth-js, the part of supabase-js that signs people in, to sign in, keep and refresh the session, and sign out, in both modes (AUTH-4). The app uses nothing else of Supabase's in the browser.
-- **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed, from one list in `crm/api/keys.ts`.
+- **Data:** tables load all their rows once, then search and sort in the browser. At a few thousand rows this is quicker than asking the server each time. After any change, the queries it affects are refreshed. The CRM's are in one list, in `crm/api/keys.ts`. Saving the company's settings refreshes only the settings.
 
 ## Decisions
 
 - **Decision 21. Which names the backend answers to.** Listening on `127.0.0.1` doesn't stop a web page from pointing its own name at this computer and then reading the API as its own site (DNS rebinding). The backend uses Starlette's `TrustedHostMiddleware` to answer only requests addressed to `localhost` or `127.0.0.1`, and refuses the rest with a 400. On Render it also answers the address Render gives it in `RENDER_EXTERNAL_HOSTNAME`. Vite refuses other names by default. Vite's proxy passes on the `localhost:5173` it was asked for, and the pytest client uses `http://localhost`.
 - **Decision 36. Render.** `render.yaml` describes one web service on Render's free plan, with the Python runtime: its build runs `uv sync`, `npm ci` and `npm run build`, and it starts uvicorn on `0.0.0.0` and Render's `PORT`. FastAPI serves the API and the built frontend (`static.py`): the files in `/assets`, and `index.html` for any other page address. Browsers keep a file in `/assets` for a year, because its name changes with its content. They ask for `index.html` again on each visit, so it always names the newest files. Migrations run as it starts (Decision 33). Its three Supabase settings are entered in Render's dashboard and never written in the file. The free plan sleeps after 15 minutes without a visit and takes about a minute to wake, and Supabase's free plan pauses a project after a week without use.
 - **Decision 45. Only the charts load on their own.** Recharts is a little over a quarter of the app's JavaScript, and only two charts on the dashboard use it. So the build puts what draws them in a file of its own (`crm/dashboard/drawnCharts.ts`, loaded through `lazyCharts.ts`), which the dashboard asks for beside its figures. The pages aren't split up as well: tried on a slow connection, a file for each page was slower, because the page's own code was one more thing to wait for before its data could be asked for. `build.test.ts` builds the app and checks PERF-4's limits.
-- **Decision 47. Business areas.** Accountable grows from a CRM into a system with more business areas, such as products or invoices. Each area's code is in one folder on each side, `backend/accountable/<area>/` and `frontend/src/<area>/`. Today there's one, `crm/`.
+- **Decision 47. Business areas.** Accountable grows from a CRM into a system with more business areas, such as products or invoices. Each area's code is in one folder on each side, `backend/accountable/<area>/` and `frontend/src/<area>/`. Today there are two, `crm/` and `company/`, which has the company's settings.
   - The top level holds what any area needs, and imports no area. Only the files that put the app together do: `main.py`, `migrations/env.py` and `seed/__main__.py` in the backend, and `App.tsx` in the frontend.
-  - No other area imports `crm/`. Code in `crm/` that a second area needs moves to the top level. What only the CRM needs stays in `crm/`, its fixed lists, its search and its dashboard included.
+  - A later area, such as invoices, may import `company/` for the settings. No other area imports `crm/`. Code in `crm/` that a second area needs moves to the top level. What only the CRM needs stays in `crm/`, its fixed lists, its search and its dashboard included.
   - The top level's `metadata` has every area's tables, `add_field_problems` in `schemas.py` takes an area's own message for each of its fields, and `lib/paths.ts` lists every area's kinds of record. The app shell gets the search from `App.tsx`.
   - The tests and their helpers may import any area. `backend/tests/test_layout.py` and `frontend/src/layout.test.ts` check these rules. Any new folder at the top level counts as an area, unless the test lists it as shared.

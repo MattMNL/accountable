@@ -25,7 +25,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   | Field | Message |
   |---|---|
   | A required name | "Enter a name." For contacts, "Enter a first name." |
-  | Text that's too long | "Use 120 characters or fewer." (60 for contact names, 5,000 for notes and descriptions) |
+  | Text that's too long | "Use 120 characters or fewer." (60 for contact names, phone numbers and the tax label, 500 for the company's address, 10 for a number prefix, 5,000 for notes and descriptions) |
   | An organization name in use | "Another organization already has this name: {name}." (409) |
   | Website | "Enter a web address like company.com." |
   | Email | "Enter an email like name@company.com." |
@@ -38,6 +38,9 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   | An activity's description | "Enter a description." |
   | When an activity happened | "Enter a date and time." |
   | Industry, status, stage, type | "Choose one from the list." |
+  | Tax rate | "Enter a percentage from 0 to 100, with up to three decimal places, such as 8.875." In Dutch and Spanish the example is 8,875. |
+  | Payment terms | "Enter a whole number of days from 0 to 365." |
+  | Quote prefix, invoice prefix | "Use only the letters A to Z, digits and hyphens, such as QT-." |
 
 - **Decision 11. Table state in the address.** Each table's search, sort and filter live in the query string, replaced as you type, so a refresh and the Back button keep them (NAV-3). The table and the cards use the same ones, so changing layout keeps them too (GEN-7). Sorts and filters are kept by ID, such as `?filter=proposal`, so a link gives everyone the same rows. A search is kept as it was typed, so a link that searches for a translated word, such as "Offerte", finds nothing for someone reading in another language.
 - **Decision 39. The cards are a list, and only those in view are drawn.** A table restyled as cards stops being a table to some screen readers, so the cards are a list of their own: each has the name as a heading and a link, and its fields as a description list.
@@ -61,7 +64,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   - On a phone the Add button is beside the title, or under it when they don't fit. The search box comes next, across the full width. Under it the filter is a dropdown called "Stage" or "Status", beside "Sort by", because Deals' eight buttons would fill half a small screen. Each choice shows its count, such as "Open (24)".
   - The direction button says "Ascending" or "Descending", with an arrow. Choosing another column keeps the direction. On an upright phone that's too narrow for all three, the button goes under the two dropdowns.
   - The count line, such as "Showing 12 of 60 deals", is above the cards.
-- **Forms.** New and edited records open in a dialog. On a phone it fills the screen, with its fields in one column and its buttons in view at the bottom. On a tablet or a computer, the buttons stay in view when the window is too low for the whole form.
+- **Forms.** New and edited records open in a dialog. The company's settings are a form on a page of their own ([settings.md](settings.md)). On a phone a dialog's form fills the screen, with its fields in one column and its buttons in view at the bottom. On a tablet or a computer, the buttons stay in view when the window is too low for the whole form.
   - While the on-screen keyboard is open, on a phone or a tablet, the dialog keeps to the part of the screen above it, so its buttons and the field you're typing in stay in view. On a turned phone the keyboard leaves room for the field only, so there the buttons come after the last field until it closes.
   - Labels are always visible, and required fields are marked "Required".
   - Errors appear under the field, and saving moves the focus to the first one, with its message in view.
