@@ -458,3 +458,8 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 - **Not covered:** a single step run by hand, such as `npm run test:unit`, doesn't wait for another worktree's speed tests. `npm run dev` and `npm run ios` still have fixed ports.
 - **Not tried:** Windows and Linux, and more than two worktrees.
 - **ESLint skips `.claude/worktrees/`,** where Claude Code puts its own worktrees, so unfinished work there no longer fails the check in the project folder. Tried with a file with a mistake in it: skipped there, and still caught in `.claude/hooks/`.
+
+## Company settings (branch `company-settings`)
+
+- **Intent: written and questioned.** `docs/changes/company-settings/intent.md` holds the change's text and the answers to three questions: a database that already exists, such as the team's on Supabase, starts with the made-up company's settings too; a blank tax rate or blank payment terms means not set, and is kept apart from 0; and the address is one box of several lines.
+- **Unit test times before this change:** all under the intent's one second. The slowest of the 657 Vitest tests took 0.49 s and the slowest of the 234 pytest tests 0.14 s, run without coverage, one set after the other, at a load average of about 3.
