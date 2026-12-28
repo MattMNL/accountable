@@ -19,17 +19,19 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **GEN-1** A small team shares one Accountable on the web, at its onrender.com address, and each person signs in (AUTH-2). On a computer it runs at `http://localhost:5173` with `npm run dev`, which needs an internet connection for Supabase, or with `npm run dev:local`, which doesn't (AUTH-6).
 - **GEN-2** Every change is saved as it's made. It's still there after a browser refresh and after the app is restarted.
 - **GEN-4** Everyone signs in, and every request is checked (AUTH-1). Everyone can do everything: there are no roles. On a computer the server only accepts connections addressed to `localhost` or `127.0.0.1` (Decision 21).
-- **GEN-5** Money is in US dollars, in whole dollars, and always shown with its `$` sign, which goes where the language puts it (LANG-3).
+- **GEN-5** Money is in US dollars and always shown with its `$` sign, which goes where the language puts it (LANG-3).
+  - A deal's value, and every total made from deals, is in whole dollars.
+  - A product's price is in dollars and cents, and shows both wherever it appears, such as $49.50 or $1,200.00 (Decision 49).
 
 ### Navigation and layout
 
-- **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts and Organizations and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard.
+- **NAV-1** Every page links to Dashboard, Pipeline, Deals, Contacts, Organizations and Products and shows which one is open: in a sidebar on a computer, a rail on a tablet and a tab bar at the bottom on a phone. The app opens on the Dashboard.
 - **NAV-2** A top bar on every page holds the global search (SRCH-1).
 - **NAV-3** Every page and every record has its own web address. Refreshing keeps you where you were, including a table's search, sort and filter, and the stage a phone shows, and the browser's Back button works (Decision 11). A page that a link opens starts at its top, and Back returns to where you were on the page. The addresses are the same in every language (LANG-4).
 
 ### Speed
 
-- **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals and 10,000 activities), every page shows its data within 1 second, and sorting, searching and filtering a table or its cards update within 100 ms. This holds in every layout, measured on a computer.
+- **PERF-1** With the large test data (1,000 organizations, 3,000 contacts, 2,000 deals, 10,000 activities and 1,000 products), every page shows its data within 1 second, and sorting, searching and filtering a table or its cards update within 100 ms. This holds in every layout, measured on a computer.
 - **PERF-4** A first visit downloads what the page needs and little more.
   - The JavaScript that every page loads is at most 350 kB compressed with gzip. The code that draws the revenue and deals won charts isn't in it: only the dashboard fetches that (Decision 45).
   - The CSS is at most 15 kB compressed with gzip, with no font files inside it.
@@ -48,11 +50,11 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 
 ## Layout
 
-- **Navigation:** the same five links in the same order in every layout, each with an icon and its name, in one `nav` called "Main".
-  - **Desktop, a sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the five pages. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black.
+- **Navigation:** the same six links in the same order in every layout, each with an icon and its name, in one `nav` called "Main".
+  - **Desktop, a sidebar:** 232 px wide, on the page background with no panel. It has the "Accountable" wordmark set in Instrument Sans, then the six pages. The open page is a white pill with a very soft shadow and its icon in `--primary-text`; in dark mode the pill is black.
   - **Tablet, a rail:** 96 px wide, or as wide as its longest name needs, as "Organizaciones" does in Spanish, on the page background, with each name under its icon. The open page has the sidebar's pill. The wordmark isn't shown.
-  - **Phone, a tab bar:** fixed along the bottom, 56 px tall plus the room a phone needs for its home bar, in `--panel` with a very soft shadow and no line along its top. Each name sits under its icon, at 12 px. The open page has a pill in the page's colour, its icon in `--primary-text` and its name in semibold. Each tab is as wide as its name needs, so all five names show in full at 320 px, in every language. The page ends above the bar, so its last lines are never covered.
-- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts and deals", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4). It scrolls away with the page. On a phone and a tablet the hint isn't shown, and on a phone the field just says "Search".
+  - **Phone, a tab bar:** fixed along the bottom, 56 px tall plus the room a phone needs for its home bar, in `--panel` with a very soft shadow and no line along its top. Each name sits under its icon, at 12 px. The open page has a pill in the page's colour, its icon in `--primary-text` and its name in semibold. Each tab is as wide as its name needs, and no name is shortened. All six fit in a window from about 350 px wide in English, and about 360 px in Dutch and Spanish. In a narrower one the bar scrolls sideways, and opening a page brings its tab fully into view. At 320 px Products, the last tab, is partly in view, which shows that there's more. The page ends above the bar, so its last lines are never covered.
+- **Top bar:** across the content area. It holds the global search field ("Search organizations, contacts, deals and products", with a Ctrl+K or ⌘K hint) and, at its right, the user menu under your initials (NAV-4). It scrolls away with the page. On a phone and a tablet the hint isn't shown, and on a phone the field just says "Search".
 - **Content:** fluid, on a 12-column grid with 24 px gaps. At 1280 px the content area is 1,008 px wide, with 8 px between it and the sidebar and a 32 px margin at its right. A tablet has 8 px beside the rail and a 24 px margin at its right, and a phone has 16 px margins and gaps.
 
 ## Screens
@@ -60,6 +62,7 @@ What holds across the whole app: where it runs, navigation and the page layout, 
 - **Record pages.**
   - A "Back to Contacts" link, then the name as the page title, a short line of key facts (such as job title, organization and status badge) and the Edit and Delete buttons. A dot separates the facts, except before a status badge or a stage, which have a shape or a marker of their own. On an upright phone, where the facts wrap, only space separates them.
   - Below, a left column (360 px) with a Details panel and panels for the linked records, and on the right the timeline, with the "Log activity" form at its top.
+  - A product's page has Archive or Restore in place of Delete, and only the Details panel, across the page's width (PROD-4).
   - A linked deal shows its stage, its value and its close date: "Closes Jan 28", or "Closed Dec 15" once it's won or lost.
   - Details ends with "Added by" and "Last changed by": each a name, with the time under it in muted ink, which opens the full date (WHO-2, "Full dates" in [accessibility.md](accessibility.md)).
   - A deal's page has the stage control: a row of six stage buttons with their markers, as one radio group (Decision 9).

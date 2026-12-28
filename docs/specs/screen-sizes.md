@@ -6,7 +6,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 
 ## Requirements
 
-- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, on phones, tablets and computers, in light and dark mode, in windows from 320 pixels wide, upright or turned sideways. Everything it shows and does on a computer, it also shows and does on a phone and a tablet. Nothing scrolls sideways except the pipeline board, which does so on a tablet and a computer.
+- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, on phones, tablets and computers, in light and dark mode, in windows from 320 pixels wide, upright or turned sideways. Everything it shows and does on a computer, it also shows and does on a phone and a tablet. Nothing scrolls sideways except the pipeline board, on a tablet and a computer, and the tab bar on a phone too narrow for its six names (NAV-1).
 - **GEN-7** Turning the device, or changing the window's size, keeps what you were doing: the page, a table's search, sort and filter, an open form and what's typed in it.
 
 ## The three layouts
@@ -18,7 +18,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 | | Phone | Tablet | Desktop |
 |---|---|---|---|
 | Navigation ([general.md](general.md)) | a tab bar at the bottom | a narrow rail on the left | a sidebar |
-| Deals, Contacts and Organizations ([tables.md](tables.md)) | cards in one column | cards in two columns | a table |
+| Deals, Contacts, Organizations and Products ([tables.md](tables.md)) | cards in one column | cards in two columns | a table |
 | Pipeline ([pipeline.md](pipeline.md)) | one stage at a time | the board | the board |
 | Dashboard ([dashboard.md](dashboard.md)) | panels in one column | panels in one column | panels side by side |
 | Record pages ([general.md](general.md)) | one column | Details and the linked records side by side, above the timeline | two columns, with the timeline on the right |
@@ -28,7 +28,7 @@ The window decides, whatever the device:
 
 - A narrow window on a computer, or a page that's zoomed in, gets the tablet's or the phone's layout. A 1280 px window zoomed to 400% is 320 px wide to the page, so it gets the phone's, which meets WCAG's rule on reflow (1.4.10).
 - With wider text spacing (WCAG 1.4.12), text wraps rather than being cut off, down to 320 px wide. On a computer a table's text can still end in an ellipsis, and its tooltip gives all of it.
-- A phone set to show text at 200% gives the page about 195 px, less than WCAG asks for (320 px), and everything can still be read there. What's side by side goes one under another, such as a record's details and the funnel's figures, and an amount stays on one line. Only a dropdown's choice and the hint in a search box can be too long for their field. They then end in "…", and the dropdown's opened list shows its choices in full. The tab bar then scrolls sideways, so every page can still be reached.
+- A phone set to show text at 200% gives the page about 195 px, less than WCAG asks for (320 px), and everything can still be read there. What's side by side goes one under another, such as a record's details and the funnel's figures, and an amount stays on one line. Only a dropdown's choice and the hint in a search box can be too long for their field. They then end in "…", and the dropdown's opened list shows its choices in full. The tab bar scrolls sideways, as on any phone too narrow for it, so every page can still be reached.
 - An iPad mini held upright is 744 px wide, so it gets the phone's layout. The largest iPads turned sideways are wider than 1280 px, so they get the desktop's, which works by touch too (Decision 40).
 
 ## What the layouts share

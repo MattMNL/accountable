@@ -4,19 +4,19 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 ## Rules in detail
 
-- **Detail 18. Duplicates.** No two contacts can have the same email, and no two organizations the same name, ignoring capitals. If you try to save a duplicate, the app refuses and names the record that already has it.
+- **Detail 18. Duplicates.** No two contacts can have the same email, no two organizations the same name, and no two products the same name, ignoring capitals. An archived product still counts (detail 30). If you try to save a duplicate, the app refuses and names the record that already has it.
 
 ## Requirements
 
-These apply to the Organizations, Contacts and Deals tables. On a phone and a tablet their rows are cards (TBL-7).
+These apply to the Organizations, Contacts, Deals and Products tables. On a phone and a tablet their rows are cards (TBL-7).
 
 - **TBL-1** A search box filters the rows as you type. It matches any text column shown, ignoring capitals, in the words on the page, such as "Offerte" for a stage in Dutch.
 - **TBL-2** Clicking a column heading sorts by it, and clicking again reverses the order. The heading shows which way the column is sorted. Cards are sorted with "Sort by" (TBL-7).
 - **TBL-3** An Add button opens a form for a new record. When it's saved, the new record appears in the table.
-- **TBL-4** Each row or card has Edit, which opens the same form filled in, and Delete (DEL-1). Clicking a record's name opens its page.
+- **TBL-4** Each row or card has Edit, which opens the same form filled in, and Delete (DEL-1). Products have Archive or Restore in place of Delete (PROD-5). Clicking a record's name opens its page.
 - **TBL-5** The table says how many rows it shows out of how many, such as "Showing 12 of 3,000 contacts".
 - **TBL-6** Forms check what you enter before saving and say in words what to fix, next to the field, in the words of Decision 4. The server checks again and has the final say.
-- **TBL-7** On a phone and a tablet, each row is a card. It has the record's name, every other column's value under its own label, and Edit and Delete. A "Sort by" list of the columns, with a button for the direction, takes the place of the headings. The search, the filter, the count and the address work as they do for the table.
+- **TBL-7** On a phone and a tablet, each row is a card. It has the record's name, every other column's value under its own label, and the row's buttons (TBL-4). A "Sort by" list of the columns, with a button for the direction, takes the place of the headings. The search, the filter, the count and the address work as they do for the table.
 
 ## Decisions
 
@@ -25,13 +25,15 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
   | Field | Message |
   |---|---|
   | A required name | "Enter a name." For contacts, "Enter a first name." |
-  | Text that's too long | "Use 120 characters or fewer." (60 for contact names, 5,000 for notes and descriptions) |
+  | Text that's too long | "Use 120 characters or fewer." (60 for contact names, 500 for a product's description, 5,000 for notes and an activity's description) |
   | An organization name in use | "Another organization already has this name: {name}." (409) |
+  | A product name in use | "Another product already has this name: {name}." When that one is archived: "An archived product already has this name: {name}. Restore it, or use another name." (409) |
   | Website | "Enter a web address like company.com." |
   | Email | "Enter an email like name@company.com." |
   | An email in use | "Another contact already uses this email: {name}." (409) |
   | A deal's organization | "Choose an organization." |
   | A deal's value | "Enter a whole number of dollars from $0 to $100,000,000." |
+  | A product's unit price | "Enter a price from $0.00 to $1,000,000.00, such as $49.50." |
   | Probability | "Enter a whole percentage from 0 to 100." On Won or Lost: "Won and Lost have a fixed probability." |
   | Close date, follow-up date | "Enter a date." |
   | Main contact | "Choose a contact at {organization}." |
@@ -49,14 +51,14 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
 
 - **Tables.**
   - A header with the title and the count.
-  - A toolbar with the search box, the status filter on Contacts or the stage filter on Deals as a row of buttons with counts, and the Add button on the right.
+  - A toolbar with the search box, the status filter on Contacts and Products or the stage filter on Deals as a row of buttons with counts, and the Add button on the right.
   - The table sits in a panel with headings that stay in view.
-  - Names, organizations, job titles, emails, phone numbers, websites, industries and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
-  - Edit and Delete are icon buttons on every row, always visible in muted ink, each with a name for screen readers and a tooltip.
+  - Names, organizations, job titles, emails, phone numbers, websites, industries, descriptions and "Added by" wrap onto a second line, within the 44 px row. Text too long for two lines ends in an ellipsis, and a tooltip gives all of it when the pointer rests on it or its link has the keyboard focus.
+  - Edit and Delete, or Archive or Restore, are icon buttons on every row, always visible in muted ink, each with a name for screen readers and a tooltip.
 - **Cards** (TBL-7).
   - Each card is a white panel, black in dark mode. The name comes first, in semibold, as the link to its page. Then come the other columns in the table's order, each with its label in muted ink, in two columns when the card is wide enough. A stage has its marker, a status its pill and a late deal its Late pill, as in the table. A field with no value is left out.
   - Text wraps for as long as it needs and is never cut off.
-  - Edit and Delete are at the foot, as buttons with those words. A screen reader hears the record's name too, such as "Edit Halcyon Bank".
+  - Edit and Delete, or Archive or Restore, are at the foot, as buttons with those words. A screen reader hears the record's name too, such as "Edit Halcyon Bank".
   - On a tablet the toolbar is the table's, with the Add button beside the search box and "Sort by" on the filter's line, or under it when they don't fit.
   - On a phone the Add button is beside the title, or under it when they don't fit. The search box comes next, across the full width. Under it the filter is a dropdown called "Stage" or "Status", beside "Sort by", because Deals' eight buttons would fill half a small screen. Each choice shows its count, such as "Open (24)".
   - The direction button says "Ascending" or "Descending", with an arrow. Choosing another column keeps the direction. On an upright phone that's too narrow for all three, the button goes under the two dropdowns.

@@ -67,19 +67,21 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the timeline rollups
   - each dashboard figure and the funnel
   - validation and duplicates
+  - products: prices in whole cents and anything else refused, a name in use refused whatever its capitals or accents, also when an archived product has it, archiving and restoring with who did it, and no way to delete one
   - the names the backend answers to
   - the seed: relative dates, at least one of every case DATA-4 asks for, consistent history, "Sample data" as the author, and keeping to the SQLite file
+  - `npm run empty`: no record left of any kind, people kept, still empty after a restart, and keeping to the SQLite file
   - sign-in: every route but `/api/config` refusing a missing, expired, badly signed or misdirected token, the person coming from the token, local mode's sign-in and where it refuses to run, and Supabase's keys fetched once
-  - the migrations: the same tables as the code's on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
+  - the migrations: the same tables as the code's on an empty database, an old database upgraded with its rows and duplicate checks and no products, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
   - who did it: added and changed by, on each kind of record, a stage change and the status change it causes, and the names in lists, pages and timelines
   - the layout: which files may import an area, and no other area importing the CRM (Decision 47)
   - the built frontend: a page address gets the page, an asset gets the asset and is kept for a year, and nothing hides the API
 - **Vitest:**
-  - formatting money, numbers and dates in each language, and reading typed amounts (detail 29)
+  - formatting money, numbers and dates in each language, and reading typed amounts, with and without cents (detail 29)
   - which language System gives, a browser that blocks site data, and the catalogues: the same places for names and numbers in each, and every plural its language needs. The type check finds a missing text
   - every error code the server sends has a text in each catalogue
   - the pipeline totals, with the same rounding cases as pytest
-  - sorting, searching and filtering a table
+  - sorting, searching and filtering a table, with archived products hidden until they're chosen
   - form errors
   - the components with behaviour of their own, such as the pipeline card and the follow-ups
   - the theme, Light, Dark or System following the device, and the user menu with its initials, including a browser that blocks site data
@@ -102,7 +104,8 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - signing in: every page signed out, the API refusing, a wrong password, and landing on the page asked for
   - who did it: a new contact, an edit, a moved card and the sample records
   - the delete dialogs
-  - the reset prompt
+  - a product added, edited, found with the top bar's search, archived, gone from the table and the search, and restored
+  - the questions `npm run seed` and `npm run empty` ask, and what each does on "no" and on "yes"
   - what loads when: `/api/config` while the JavaScript is still on its way, the charts' file beside the figures, nothing on the dashboard moving when the charts appear, and the dashboard without the charts' file (PERF-4, Decision 45)
   - the speed targets with the large data set, whose size the setup checks first
   - slots and turns: two runs never in one slot, a turn that's alone beside no other, and both given back when a process is killed (Decision 48)
@@ -111,7 +114,8 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the language: chosen in the user menu and on the sign-in screen, and remembered after a reload and after `npm run seed`; System following the browser's languages; and a search, a filter and a half-filled form kept when it changes
   - nothing left in English in Dutch and in Spanish: no text of the English catalogue on any page, in the forms or in the search, and no name for a screen reader that isn't in the catalogues, such as one a library gives by itself
   - every page in Dutch and in Spanish at a phone's, a tablet's and a computer's size: nothing cut off or scrolling sideways, and axe on each
-  - the layouts, with touch on for the phones and tablets: phones at 320 × 568 and 390 × 844, one turned at 844 × 390, tablets at 768 × 1024, 820 × 1180 and 1180 × 820, and a computer at 1280 × 800. On every page nothing scrolls sideways except the board on a tablet and a computer, no text is cut off, and the tab bar covers nothing
+  - the layouts, with touch on for the phones and tablets: phones at 320 × 568 and 390 × 844, one turned at 844 × 390, tablets at 768 × 1024, 820 × 1180 and 1180 × 820, and a computer at 1280 × 800. On every page nothing scrolls sideways except the board on a tablet and a computer and the tab bar at 320 px, no text is cut off, and the tab bar covers nothing
+  - the tab bar: all six tabs in view at 390 px in each language, and at 320 px the open page's tab fully in view
   - every kind of action on a phone, by tapping only, including moving a card to another stage and within its own, and turning the phone halfway through a form
   - text at 200% on a phone, a page of 195 × 357, in each language: on every page, in the forms, the menus, the search and the delete question, nothing scrolls sideways but the tab bar, no text lies over other text or runs out of its box, and no word or amount is broken over two lines
   - the forms with an on-screen keyboard, which the tests imitate by changing what the browser says can be seen: both buttons and the field in use above it on a phone and a tablet, the field alone on a turned phone, an error message above the buttons, and the page behind staying where it was
@@ -122,6 +126,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the user menu by mouse and by keyboard, where it sits at 1280 px, and signing out, after which Back brings no data back
   - no errors in the console: any test fails if the browser logs one
 - **Coverage:** Vitest and pytest each fail below 80% coverage. Vitest counts statements, branches, functions and lines in `frontend/src`, apart from the tests themselves; pytest counts lines and branches in `backend/accountable` (Decision 23).
+- **Each unit test takes under a second:** every Vitest test, old and new, on the Mac that Accountable is developed on. CI's runner is much slower, and Vitest stops a test after 5 seconds. No check enforces the second, so a change that adds unit tests looks at the times in its own run. The build that `build.test.ts` measures is made before its tests, and has a minute of its own.
 - **Your data is safe:** the pytest and end-to-end setups refuse to start unless the database is in a temporary folder, and they run in local mode, so they never touch the team's data on Supabase (Decision 37). The end-to-end tests run one at a time (Decision 13), on ports of their own (Decision 48).
 - **Speed** is measured on the dev server, which is what users run, at a computer's and a phone's window size. Both run on a computer, so they don't show how fast a real phone is. The speed tests visit each page once before measuring, measure inside the page from the action to the change on screen, and take the middle of three tries. Each runs even when one before it failed. The tests of other worktrees pause meanwhile (Decision 48).
 - **By hand:** passing tests is necessary, but it isn't enough. What a change touches is also used in a real browser the way a salesperson would, with each screen checked by eye in light and dark mode and no errors in the console, in current Chrome, Edge, Firefox and Safari. Pipeline moves are also tried with a screen reader.

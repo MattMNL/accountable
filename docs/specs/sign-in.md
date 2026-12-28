@@ -7,7 +7,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 ## Rules in detail
 
 - **Detail 26. A person's name.** The display name set on their user in Supabase: the first of `display_name`, `full_name` and `name` in their user metadata that isn't blank. Without one, the part of their email before the @, and without an email, "Someone", which is saved as their name and so is the same in every language (LANG-4). Up to 120 characters. The backend and the frontend work it out the same way, from the token.
-- **Detail 27. What counts as a change.** Saving a record's form with something different, changing a deal's stage by any route, a status change, and ticking a follow-up done or not done each set who last changed the record and when. A save that changes nothing, even one that sends every field, moving a card up or down within its column, and logging an activity on a record change no one. A stage change that makes the main contact a customer (BR-5) records the person who moved the deal, on the contact and on both changes.
+- **Detail 27. What counts as a change.** Saving a record's form with something different, changing a deal's stage by any route, a status change, ticking a follow-up done or not done, and archiving or restoring a product each set who last changed the record and when. A save that changes nothing, even one that sends every field, moving a card up or down within its column, and logging an activity on a record change no one. A stage change that makes the main contact a customer (BR-5) records the person who moved the deal, on the contact and on both changes.
 
 ## Requirements
 
@@ -19,11 +19,11 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
 - **AUTH-6** Accountable runs in one of two modes, set by `ACCOUNTABLE_MODE`:
   - **Supabase mode**, the default: `npm run dev`, `npm start` and Render. The data is in Postgres on Supabase and people sign in with Supabase Auth. It needs three settings, `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, in `.env` on a computer or in the service's environment on Render. A missing one stops the app, which names it.
   - **Local mode**: `npm run dev:local`, the tests and ui-check. The data is in the SQLite file, and the backend signs in one built-in test user, `test@example.com` with the password `accountable`, through the same endpoints Supabase Auth has (Decision 30). It needs no settings and no internet connection, and it never reaches Supabase.
-- **WHO-1** Each organization, contact, deal and activity records who added it and who last changed it (detail 27). Each stage change and each status change records who made it. The sample data is added by "Sample data".
+- **WHO-1** Each organization, contact, deal, activity and product records who added it and who last changed it (detail 27). Each stage change and each status change records who made it. The sample data is added by "Sample data".
 - **WHO-2** Who did what is shown:
   - on a record's page, in Details: "Added by" and "Last changed by", each with the name and the time
   - on every timeline entry, stage and status changes included: "by" and the name
-  - in the Organizations, Contacts and Deals tables: an "Added by" column, or a line on each card (TBL-7), which sorts and which the search box searches (TBL-1)
+  - in the Organizations, Contacts, Deals and Products tables: an "Added by" column, or a line on each card (TBL-7), which sorts and which the search box searches (TBL-1)
 
 ## Decisions
 
@@ -35,7 +35,7 @@ A small team shares one Accountable. Everyone signs in with an email and a passw
   - It signs tokens with an ES256 key made when the backend starts, so a restart signs everyone out. Access tokens last an hour and refresh tokens 30 days. The tests give the backend a seed for the key instead, made for each run and never saved, so a session lasts through the restarts the tests make.
   - In Supabase mode these endpoints don't exist.
 - **Decision 31. `/api/config` is open.** The sign-in screen needs Supabase's address and publishable key before anyone has signed in, so `/api/config` answers without a token. It gives the mode and, in Supabase mode, the address and the publishable key, which the browser holds anyway. `index.html` asks for it with a preload, so the answer is on its way before the JavaScript has loaded (PERF-4). Nothing else is open: FastAPI's description of the API (`/openapi.json`, `/docs` and `/redoc`) is turned off.
-- **Decision 32. People in the database.** The `users` table holds each person's Supabase user ID, email and name. `created_by` and `updated_by` on organizations, contacts, deals and activities, and `created_by` on events, are required links to it, indexed. The API returns the names, as `created_by_name` and `updated_by_name` on each record and `by_name` on each timeline entry. "Sample data" is a user of its own, with the ID `00000000-0000-0000-0000-000000000000` and no email, which no one can sign in as.
+- **Decision 32. People in the database.** The `users` table holds each person's Supabase user ID, email and name. `created_by` and `updated_by` on organizations, contacts, deals, activities and products, and `created_by` on events, are required links to it, indexed. The API returns the names, as `created_by_name` and `updated_by_name` on each record and `by_name` on each timeline entry. "Sample data" is a user of its own, with the ID `00000000-0000-0000-0000-000000000000` and no email, which no one can sign in as.
 
 ## Screens
 
