@@ -7,7 +7,7 @@ whenever their email or name changes, so every record can name who added and cha
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Connection, Select, Table, select
+from sqlalchemy import Connection, select
 
 from accountable import db
 
@@ -69,21 +69,6 @@ def remember(user: User) -> None:
             return
     with db.transaction() as conn:
         save(conn, user)
-
-
-added_by = db.users.alias("added_by")
-changed_by = db.users.alias("changed_by")
-
-
-def with_names(query: Select[*tuple[Any, ...]], table: Table) -> Select[*tuple[Any, ...]]:
-    """The query, with the names of who added and who last changed each row of `table` as
-    `created_by_name` and `updated_by_name` (WHO-2).
-    """
-    return (
-        query.add_columns(added_by.c.name.label("created_by_name"), changed_by.c.name.label("updated_by_name"))
-        .join(added_by, added_by.c.id == table.c.created_by)
-        .join(changed_by, changed_by.c.id == table.c.updated_by)
-    )
 
 
 def ensure_sample_user(conn: Connection) -> None:

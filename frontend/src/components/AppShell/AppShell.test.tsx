@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { GlobalSearch } from '../../crm/search/GlobalSearch'
 import { serveApi } from '../../test/fetch'
 import { renderWithProviders } from '../../test/render'
 import { PHONE_SIZE, setWindowSize, TABLET_SIZE } from '../../test/screen'
@@ -11,7 +12,7 @@ function renderShell(route = '/pipeline') {
   serveApi(() => ({ body: { organizations: [], contacts: [], deals: [] } }))
   renderWithProviders(
     <Routes>
-      <Route element={<AppShell />}>
+      <Route element={<AppShell Search={GlobalSearch} />}>
         <Route path="/" element={<h1>Dashboard page</h1>} />
         <Route path="/pipeline" element={<h1>Pipeline page</h1>} />
       </Route>

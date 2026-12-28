@@ -64,8 +64,9 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the names the backend answers to
   - the seed: relative dates, at least one of every case DATA-4 asks for, consistent history, "Sample data" as the author, and keeping to the SQLite file
   - sign-in: every route but `/api/config` refusing a missing, expired, badly signed or misdirected token, the person coming from the token, local mode's sign-in and where it refuses to run, and Supabase's keys fetched once
-  - the migrations: the same tables as `db.py` on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
+  - the migrations: the same tables as the code's on an empty database, an old database upgraded with its rows and duplicate checks, a failed upgrade changing nothing, and both compiling for Postgres with row-level security on every table
   - who did it: added and changed by, on each kind of record, a stage change and the status change it causes, and the names in lists, pages and timelines
+  - the layout: which files may import an area, and no other area importing the CRM (Decision 47)
   - the built frontend: a page address gets the page, an asset gets the asset and is kept for a year, and nothing hides the API
 - **Vitest:**
   - formatting money, numbers and dates in each language, and reading typed amounts (detail 29)
@@ -83,6 +84,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - an open form keeping to the part of the window above the on-screen keyboard, also with text at 200%, and staying as it is while the page is pinched; the page behind it staying where it was; and the focus going back without scrolling the page when it closes
   - a deal's name not taking a person's name from the browser
   - every hover colour being only for a pointer that can hover
+  - the layout: only `App.tsx` importing an area, and no other area importing the CRM (Decision 47)
   - "Closes" for an open linked deal and "Closed" for one that's won or lost, and Edit, Delete and Done described by their own entry
   - an error message staying until it's closed, when newer messages come too, and no timer left running once the messages are gone
   - what the build puts in the files every page loads: their size, no Recharts, no fonts inside the CSS, and which letters each font file is for (PERF-4)

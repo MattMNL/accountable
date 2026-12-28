@@ -6,12 +6,15 @@ check the Postgres migrations without Postgres.
 
 from alembic import context
 
-from accountable import db
+from accountable.crm import tables
+
+# Read through the CRM's tables, because importing them is what adds them to it.
+metadata = tables.metadata
 
 if context.is_offline_mode():
     context.configure(
         dialect_name=context.config.attributes.get("dialect", "postgresql"),
-        target_metadata=db.metadata,
+        target_metadata=metadata,
         literal_binds=True,
         transactional_ddl=True,
     )
@@ -23,7 +26,7 @@ else:
         )
     context.configure(
         connection=connection,
-        target_metadata=db.metadata,
+        target_metadata=metadata,
         # SQLite changes a table by rebuilding it, so its migrations say so with batch_alter_table.
         render_as_batch=True,
         # Both databases roll back DDL with the rest of a transaction, so either every migration

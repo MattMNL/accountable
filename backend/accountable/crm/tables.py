@@ -1,0 +1,112 @@
+"""The CRM's tables, in the one `metadata` all the areas share. The migrations build the same ones
+(Decision 33).
+"""
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Table,
+    Text,
+    false,
+    func,
+)
+
+from accountable import who
+from accountable.crm import meta
+from accountable.db import in_list, metadata
+
+organizations = Table(
+    "organizations",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(120), nullable=False),
+    Column("website", String(300)),
+    Column("industry", String(60)),
+    Column("notes", Text),
+    *who.columns(),
+    CheckConstraint(in_list("industry", meta.INDUSTRIES), name="organizations_industry"),
+)
+Index("ix_organizations_name_lower", func.lower(organizations.c.name), unique=True)
+
+contacts = Table(
+    "contacts",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("first_name", String(60), nullable=False),
+    Column("last_name", String(60)),
+    Column("email", String(254)),
+    Column("phone", String(60)),
+    Column("job_title", String(120)),
+    Column("organization_id", Integer, ForeignKey("organizations.id"), index=True),
+    Column("status", String(20), nullable=False, server_default="lead"),
+    *who.columns(),
+    CheckConstraint(in_list("status", meta.STATUS_IDS), name="contacts_status"),
+)
+Index("ix_contacts_email_lower", func.lower(contacts.c.email), unique=True)
+
+deals = Table(
+    "deals",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(120), nullable=False),
+    Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False, index=True),
+    Column("main_contact_id", Integer, ForeignKey("contacts.id"), index=True),
+    Column("stage", String(20), nullable=False),
+    Column("value", Integer, nullable=False),
+    Column("probability", Integer, nullable=False),
+    Column("close_date", Date, nullable=False),
+    Column("position", Integer, nullable=False, server_default="0"),
+    Column("furthest_stage", String(20), nullable=False),
+    *who.columns(),
+    CheckConstraint(in_list("stage", meta.STAGE_IDS), name="deals_stage"),
+    CheckConstraint(in_list("furthest_stage", meta.FUNNEL_STAGES), name="deals_furthest_stage"),
+    CheckConstraint("value >= 0 AND value <= 100000000", name="deals_value"),
+    CheckConstraint("probability >= 0 AND probability <= 100", name="deals_probability"),
+)
+Index("ix_deals_stage_position", deals.c.stage, deals.c.position)
+
+activities = Table(
+    "activities",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("type", String(20), nullable=False),
+    Column("contact_id", Integer, ForeignKey("contacts.id"), index=True),
+    Column("deal_id", Integer, ForeignKey("deals.id"), index=True),
+    Column("description", Text, nullable=False),
+    Column("occurred_at", DateTime, nullable=False),
+    Column("follow_up_on", Date),
+    Column("done", Boolean, nullable=False, server_default=false()),
+    *who.columns(),
+    CheckConstraint(in_list("type", meta.ACTIVITY_TYPE_IDS), name="activities_type"),
+    CheckConstraint(
+        "(contact_id IS NOT NULL AND deal_id IS NULL) OR (contact_id IS NULL AND deal_id IS NOT NULL)",
+        name="activities_one_record",
+    ),
+)
+Index("ix_activities_done_follow_up", activities.c.done, activities.c.follow_up_on)
+
+events = Table(
+    "events",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("kind", String(20), nullable=False),
+    Column("deal_id", Integer, ForeignKey("deals.id"), index=True),
+    Column("contact_id", Integer, ForeignKey("contacts.id"), index=True),
+    Column("from_value", String(20)),
+    Column("to_value", String(20), nullable=False),
+    Column("occurred_at", DateTime, nullable=False),
+    who.column("created_by"),
+    CheckConstraint(
+        "(kind = 'stage_changed' AND deal_id IS NOT NULL AND contact_id IS NULL)"
+        " OR (kind = 'status_changed' AND contact_id IS NOT NULL AND deal_id IS NULL)",
+        name="events_kind",
+    ),
+)
+Index("ix_events_occurred_at", events.c.occurred_at)

@@ -51,7 +51,7 @@ The detail is in one file per area of the product, such as deals or the dashboar
 | [deleting.md](specs/deleting.md) | What each delete does, and the delete dialog | DEL-1, DEL-2 |
 | [data.md](specs/data.md) | Data, commands and sample data: the databases, their indexes and settings, migrations, row-level security, times, the sample data, and the commands from `npm run dev` to `npm start` | DATA-1 to DATA-4, RUN-1, details 22 to 24, Decisions 3, 14, 17, 33 and 34 |
 | [accessibility.md](specs/accessibility.md) | WCAG 2.2 AA, keyboard, touch, focus, contrast, colour, dialogs, charts and motion, and how they're checked | A11Y-1 to A11Y-8, Decision 12 |
-| [architecture.md](specs/architecture.md) | How it's built: where it runs, the architecture, the repository layout, the API, the frontend's libraries, what loads on its own, and Render | Decisions 21, 36 and 45 |
+| [architecture.md](specs/architecture.md) | How it's built: where it runs, the architecture, the repository layout, the API, the business areas, the frontend's libraries, what loads on its own, and Render | Decisions 21, 36, 45 and 47 |
 | [visual-design.md](specs/visual-design.md) | Colour in light and dark mode, type, shape and spacing, words and formats, styling, and what the mockups decide | Decision 27 |
 | [harness.md](specs/harness.md) | Tests, checks, hooks, CI and the subagents, how the tests sign in, and Safari on simulated devices | Decisions 13, 15, 23, 24, 25, 28, 37 and 46 |
 

@@ -6,9 +6,10 @@ from typing import Any
 import pytest
 from sqlalchemy import func, select
 
-from accountable import db, meta, users
+from accountable import db, users
+from accountable.crm import meta, tables
+from accountable.crm.seed.generator import empty_tables, load_sample_data
 from accountable.seed import __main__ as command
-from accountable.seed.generator import empty_tables, load_sample_data
 from tests.conftest import TODAY, Clock
 
 SAMPLE = users.SAMPLE_USER_ID
@@ -36,11 +37,11 @@ def seeded() -> None:
 
 
 def test_the_exact_numbers(seeded: None) -> None:
-    orgs = rows(db.organizations)
+    orgs = rows(tables.organizations)
     assert len(orgs) == 25
     assert len({o.industry for o in orgs}) == 10
 
-    people = rows(db.contacts)
+    people = rows(tables.contacts)
     assert len(people) == 80
     statuses = Counter(p.status for p in people)
     assert set(statuses) == {"lead", "qualified", "customer"}
@@ -50,7 +51,7 @@ def test_the_exact_numbers(seeded: None) -> None:
     assert any(p.organization_id is None for p in people)
     assert all(p.job_title for p in people if p.organization_id)
 
-    deals = rows(db.deals)
+    deals = rows(tables.deals)
     stages = Counter(d.stage for d in deals)
     assert stages == {"new": 8, "qualified": 8, "proposal": 7, "negotiation": 7, "won": 20, "lost": 10}
     open_deals = [d for d in deals if d.stage in meta.OPEN_STAGES]
@@ -67,7 +68,7 @@ def test_the_exact_numbers(seeded: None) -> None:
 
 
 def test_the_activities_and_follow_ups(seeded: None, fixed_clock: Clock) -> None:
-    acts = rows(db.activities)
+    acts = rows(tables.activities)
     assert len(acts) == 200
     assert {a.type for a in acts} == set(meta.ACTIVITY_TYPE_IDS)
     open_follow_ups = [a for a in acts if a.follow_up_on and not a.done]
@@ -85,12 +86,12 @@ def test_the_activities_and_follow_ups(seeded: None, fixed_clock: Clock) -> None
 
 
 def test_each_deals_history_agrees_with_it(seeded: None) -> None:
-    events = rows(db.events)
+    events = rows(tables.events)
     by_deal: dict[int, list[Any]] = {}
     for event in events:
         if event.kind == "stage_changed":
             by_deal.setdefault(event.deal_id, []).append(event)
-    for deal in rows(db.deals):
+    for deal in rows(tables.deals):
         chain = sorted(by_deal.get(deal.id, []), key=lambda e: (e.occurred_at, e.id))
         path = ["new"] + [e.to_value for e in chain]
         assert all(e.from_value == before for e, before in zip(chain, path, strict=False)), deal.id
@@ -101,16 +102,16 @@ def test_each_deals_history_agrees_with_it(seeded: None) -> None:
 
 
 def test_won_deals_main_contacts_are_customers_with_status_events(seeded: None) -> None:
-    people = {p.id: p for p in rows(db.contacts)}
-    to_customer = {e.contact_id for e in rows(db.events) if e.kind == "status_changed" and e.to_value == "customer"}
-    won = [d for d in rows(db.deals) if d.stage == "won" and d.main_contact_id]
+    people = {p.id: p for p in rows(tables.contacts)}
+    to_customer = {e.contact_id for e in rows(tables.events) if e.kind == "status_changed" and e.to_value == "customer"}
+    won = [d for d in rows(tables.deals) if d.stage == "won" and d.main_contact_id]
     assert won
     for deal in won:
         assert people[deal.main_contact_id].status == "customer"
         assert deal.main_contact_id in to_customer
     # No status ever goes down.
     rank = {"lead": 0, "qualified": 1, "customer": 2}
-    for event in rows(db.events):
+    for event in rows(tables.events):
         if event.kind == "status_changed":
             assert rank[event.to_value] > rank[event.from_value]
 
@@ -118,14 +119,14 @@ def test_won_deals_main_contacts_are_customers_with_status_events(seeded: None) 
 def offsets(today: date, now: datetime) -> dict[str, list[Any]]:
     return {
         "deals": [
-            (d.name, d.value, d.stage, d.close_date - today, d.created_at - now, d.position) for d in rows(db.deals)
+            (d.name, d.value, d.stage, d.close_date - today, d.created_at - now, d.position) for d in rows(tables.deals)
         ],
         "activities": [
             (a.description, a.occurred_at - now, a.created_at - now, a.follow_up_on and a.follow_up_on - today, a.done)
-            for a in rows(db.activities)
+            for a in rows(tables.activities)
         ],
-        "events": [(e.kind, e.from_value, e.to_value, e.occurred_at - now) for e in rows(db.events)],
-        "contacts": [(c.first_name, c.last_name, c.email, c.status) for c in rows(db.contacts)],
+        "events": [(e.kind, e.from_value, e.to_value, e.occurred_at - now) for e in rows(tables.events)],
+        "contacts": [(c.first_name, c.last_name, c.email, c.status) for c in rows(tables.contacts)],
     }
 
 
@@ -147,25 +148,25 @@ def test_the_command_names_the_file_and_cancels_unless_yes(
         out = capsys.readouterr().out
         assert f"Database: {database.resolve()}" in out
         assert "Cancelled. Nothing was changed." in out
-        assert count(db.organizations) == 0
+        assert count(tables.organizations) == 0
 
     questions: list[str] = []
     monkeypatch.setattr("builtins.input", lambda question: questions.append(question) or "yes")
     assert command.main([]) == 0
     assert questions == ["This replaces all your data with the sample data. Type yes to continue: "]
     assert "Sample data loaded. Refresh your browser to see it." in capsys.readouterr().out
-    assert count(db.organizations) == 25
+    assert count(tables.organizations) == 25
 
 
 def test_yes_skips_the_question_and_replaces_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
     seed()
     with db.transaction() as conn:
-        conn.execute(db.organizations.delete().where(db.organizations.c.id == -1))
-        conn.execute(db.activities.delete())
+        conn.execute(tables.organizations.delete().where(tables.organizations.c.id == -1))
+        conn.execute(tables.activities.delete())
     monkeypatch.setattr("builtins.input", lambda _q: pytest.fail("asked a question"))
     assert command.main(["--yes"]) == 0
-    assert count(db.activities) == 200
-    assert count(db.organizations) == 25
+    assert count(tables.activities) == 200
+    assert count(tables.organizations) == 25
 
 
 def test_the_command_refuses_a_test_database_outside_a_temp_folder(
@@ -183,16 +184,16 @@ def test_a_new_database_gets_the_sample_data(tmp_path: Path, monkeypatch: pytest
     monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(tmp_path / "first-run.db"))
     db.reset_engine()
     assert prepare_database() is True
-    assert count(db.deals) == 60
+    assert count(tables.deals) == 60
     db.reset_engine()
     assert prepare_database() is False
-    assert count(db.deals) == 60
+    assert count(tables.deals) == 60
 
 
 def test_the_sample_data_is_added_by_sample_data(seeded: None) -> None:
-    for table in [db.organizations, db.contacts, db.deals, db.activities]:
+    for table in [tables.organizations, tables.contacts, tables.deals, tables.activities]:
         assert {(row.created_by, row.updated_by) for row in rows(table)} == {(SAMPLE, SAMPLE)}, table.name
-    assert {event.created_by for event in rows(db.events)} == {SAMPLE}
+    assert {event.created_by for event in rows(tables.events)} == {SAMPLE}
 
 
 def test_the_command_keeps_to_the_local_file_in_supabase_mode(
@@ -212,5 +213,5 @@ def test_the_command_keeps_to_the_local_file_in_supabase_mode(
     assert command.main(["--yes"]) == 0
     assert f"Database: {database.resolve()}" in capsys.readouterr().out
     assert db.is_sqlite()
-    assert count(db.organizations) == 25
+    assert count(tables.organizations) == 25
     db.reset_engine()

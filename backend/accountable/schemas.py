@@ -1,48 +1,41 @@
-"""Request and response models.
+"""What every area's requests and responses are built from: the checks on what's sent, the types of
+the fields most records have, and who added and last changed a record.
 
 Validators raise Invalid with one of errors.py's problems (Decision 4), and validation_errors()
-turns Pydantic's errors into {field: problem}.
+turns Pydantic's errors into {field: problem}. Each area has its own models, in its own schemas.py.
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, BeforeValidator, PlainSerializer, ValidationInfo
 
-from accountable import errors, meta
+from accountable import errors
 from accountable.errors import Invalid, Problem
 
-# A field's own problem, used when a value is missing or of the wrong type.
+# A field's own problem, used when a value is missing or of the wrong type. These are the fields any
+# area's records may have.
 FIELD_PROBLEMS: dict[str, Problem] = {
     "name": errors.ENTER_NAME,
-    "first_name": errors.ENTER_FIRST_NAME,
-    "last_name": errors.too_long(60),
     "website": errors.ENTER_WEBSITE,
-    "industry": errors.CHOOSE_FROM_LIST,
     "notes": errors.too_long(5000),
     "email": errors.ENTER_EMAIL,
     "phone": errors.too_long(60),
-    "job_title": errors.too_long(120),
-    "organization_id": errors.CHOOSE_ORGANIZATION,
-    "main_contact_id": errors.CHOOSE_LISTED_CONTACT,
-    "status": errors.CHOOSE_FROM_LIST,
-    "stage": errors.CHOOSE_FROM_LIST,
-    "type": errors.CHOOSE_FROM_LIST,
-    "value": errors.ENTER_VALUE,
-    "probability": errors.ENTER_PROBABILITY,
-    "close_date": errors.ENTER_DATE,
-    "follow_up_on": errors.ENTER_DATE,
-    "occurred_at": errors.ENTER_DATE_AND_TIME,
     "description": errors.ENTER_DESCRIPTION,
-    "done": errors.CHOOSE_DONE,
-    "contact_id": errors.CHOOSE_ONE_RECORD,
-    "deal_id": errors.CHOOSE_ONE_RECORD,
-    "before_id": errors.CHOOSE_CARD,
-    "after_id": errors.CHOOSE_CARD,
 }
+
+
+def add_field_problems(problems: Mapping[str, Problem]) -> None:
+    """Adds an area's own fields to FIELD_PROBLEMS. A field's name has one problem in the whole app, so
+    this refuses to change what another area's field says.
+    """
+    for field, problem in problems.items():
+        if FIELD_PROBLEMS.get(field, problem) != problem:
+            raise ValueError(f"The field {field!r} already has another problem: {FIELD_PROBLEMS[field].message}")
+    FIELD_PROBLEMS.update(problems)
 
 
 def problem_for(field: str | None) -> Problem:
@@ -215,19 +208,12 @@ def _bool(value: Any, info: ValidationInfo) -> bool:
 
 
 Name = Annotated[str, required_text(120)]
-FirstName = Annotated[str, required_text(60)]
 Description = Annotated[str, required_text(5000)]
 Text60 = Annotated[str | None, optional_text(60)]
 Text120 = Annotated[str | None, optional_text(120)]
 Notes = Annotated[str | None, optional_text(5000)]
 Website = Annotated[str | None, BeforeValidator(_website)]
 Email = Annotated[str | None, BeforeValidator(_email)]
-Industry = Annotated[str | None, choice(meta.INDUSTRIES, optional=True)]
-Status = Annotated[str, choice(meta.STATUS_IDS, optional=False)]
-Stage = Annotated[str, choice(meta.STAGE_IDS, optional=False)]
-ActivityType = Annotated[str, choice(meta.ACTIVITY_TYPE_IDS, optional=False)]
-Value = Annotated[int, whole(0, 100_000_000, optional=False)]
-Probability = Annotated[int | None, whole(0, 100, optional=True)]
 RecordId = Annotated[int, BeforeValidator(_record_id(optional=False))]
 OptionalId = Annotated[int | None, BeforeValidator(_record_id(optional=True))]
 RequiredDate = Annotated[date, BeforeValidator(_date(optional=False))]
@@ -238,12 +224,7 @@ Flag = Annotated[bool, BeforeValidator(_bool)]
 # For updates: a field that's sent is checked even when it's null, so null can't clear a
 # required field.
 NameUpdate = Annotated[str | None, required_text(120)]
-FirstNameUpdate = Annotated[str | None, required_text(60)]
 DescriptionUpdate = Annotated[str | None, required_text(5000)]
-StatusUpdate = Annotated[str | None, choice(meta.STATUS_IDS, optional=False)]
-StageUpdate = Annotated[str | None, choice(meta.STAGE_IDS, optional=False)]
-ActivityTypeUpdate = Annotated[str | None, choice(meta.ACTIVITY_TYPE_IDS, optional=False)]
-ValueUpdate = Annotated[int | None, whole(0, 100_000_000, optional=False)]
 RecordIdUpdate = Annotated[int | None, BeforeValidator(_record_id(optional=False))]
 DateUpdate = Annotated[date | None, BeforeValidator(_date(optional=False))]
 MomentUpdate = Annotated[datetime | None, BeforeValidator(_datetime)]
@@ -253,84 +234,6 @@ FlagUpdate = Annotated[bool | None, BeforeValidator(_bool)]
 # --- Requests ---------------------------------------------------------------------------
 # Create models need their required fields. Update models take any subset: a field that's
 # sent is checked and saved, and a field that's left out is left as it is.
-
-
-class OrganizationCreate(BaseModel):
-    name: Name
-    website: Website = None
-    industry: Industry = None
-    notes: Notes = None
-
-
-class OrganizationUpdate(BaseModel):
-    name: NameUpdate = None
-    website: Website = None
-    industry: Industry = None
-    notes: Notes = None
-
-
-class ContactCreate(BaseModel):
-    first_name: FirstName
-    last_name: Text60 = None
-    email: Email = None
-    phone: Text60 = None
-    job_title: Text120 = None
-    organization_id: OptionalId = None
-    status: Status = "lead"
-
-
-class ContactUpdate(BaseModel):
-    first_name: FirstNameUpdate = None
-    last_name: Text60 = None
-    email: Email = None
-    phone: Text60 = None
-    job_title: Text120 = None
-    organization_id: OptionalId = None
-    status: StatusUpdate = None
-
-
-class DealCreate(BaseModel):
-    name: Name
-    organization_id: RecordId
-    main_contact_id: OptionalId = None
-    stage: Stage = "new"
-    value: Value
-    probability: Probability = None
-    close_date: OptionalDate = None
-
-
-class DealUpdate(BaseModel):
-    name: NameUpdate = None
-    organization_id: RecordIdUpdate = None
-    main_contact_id: OptionalId = None
-    stage: StageUpdate = None
-    value: ValueUpdate = None
-    probability: Probability = None
-    close_date: DateUpdate = None
-
-
-class DealMove(BaseModel):
-    stage: Stage
-    before_id: OptionalId = None
-    after_id: OptionalId = None
-
-
-class ActivityCreate(BaseModel):
-    type: ActivityType
-    contact_id: OptionalId = None
-    deal_id: OptionalId = None
-    description: Description
-    occurred_at: Moment
-    follow_up_on: OptionalDate = None
-    done: Flag = False
-
-
-class ActivityUpdate(BaseModel):
-    type: ActivityTypeUpdate = None
-    description: DescriptionUpdate = None
-    occurred_at: MomentUpdate = None
-    follow_up_on: OptionalDate = None
-    done: FlagUpdate = None
 
 
 def changes(model: BaseModel) -> dict[str, Any]:
@@ -362,202 +265,12 @@ class Ref(BaseModel):
     name: str
 
 
-class OrganizationOut(BaseModel):
-    id: int
-    name: str
-    website: str | None
-    industry: str | None
-    notes: str | None
-    contact_count: int
-    open_deal_count: int
-    open_value: int
+class Stamped(BaseModel):
+    """Who added a record and who last changed it, and when (WHO-2): every record's reply has them.
+    `who.with_names` reads the names.
+    """
+
     created_at: UtcDatetime
     updated_at: UtcDatetime
     created_by_name: str
     updated_by_name: str
-
-
-class ContactOut(BaseModel):
-    id: int
-    first_name: str
-    last_name: str | None
-    name: str
-    email: str | None
-    phone: str | None
-    job_title: str | None
-    organization_id: int | None
-    organization_name: str | None
-    status: str
-    created_at: UtcDatetime
-    updated_at: UtcDatetime
-    created_by_name: str
-    updated_by_name: str
-
-
-class DealOut(BaseModel):
-    id: int
-    name: str
-    organization_id: int
-    organization_name: str
-    main_contact_id: int | None
-    main_contact_name: str | None
-    stage: str
-    value: int
-    probability: int
-    probability_by_hand: bool
-    close_date: date
-    position: int
-    furthest_stage: str
-    is_late: bool
-    created_at: UtcDatetime
-    updated_at: UtcDatetime
-    created_by_name: str
-    updated_by_name: str
-
-
-class OrganizationDetail(OrganizationOut):
-    contacts: list[ContactOut]
-    deals: list[DealOut]
-
-
-class ContactDetail(ContactOut):
-    deals: list[DealOut]
-
-
-class ActivityOut(BaseModel):
-    id: int
-    type: str
-    contact_id: int | None
-    deal_id: int | None
-    description: str
-    occurred_at: UtcDatetime
-    follow_up_on: date | None
-    done: bool
-    is_overdue: bool
-    created_at: UtcDatetime
-    updated_at: UtcDatetime
-    created_by_name: str
-    updated_by_name: str
-
-
-class TimelineEntry(BaseModel):
-    key: str
-    kind: str
-    id: int
-    type: str | None
-    description: str | None
-    from_value: str | None
-    to_value: str | None
-    occurred_at: UtcDatetime
-    recorded_at: UtcDatetime
-    follow_up_on: date | None
-    done: bool
-    is_overdue: bool
-    is_upcoming: bool
-    editable: bool
-    # Who logged the activity, or made the stage or status change (WHO-2).
-    by_name: str
-    record: Ref
-    organization: Ref | None
-
-
-class TimelinePage(BaseModel):
-    entries: list[TimelineEntry]
-    next_before: str | None
-
-
-class MoveResult(BaseModel):
-    deal: DealOut
-    column: list[DealOut]
-
-
-class OrganizationImpact(BaseModel):
-    deals: int
-    activities: int
-    contacts: int
-
-
-class ContactImpact(BaseModel):
-    activities: int
-    deals: int
-
-
-class DealImpact(BaseModel):
-    activities: int
-
-
-class SearchHit(Ref):
-    detail: str | None
-
-
-class SearchResults(BaseModel):
-    organizations: list[SearchHit]
-    contacts: list[SearchHit]
-    deals: list[SearchHit]
-
-
-class Totals(BaseModel):
-    count: int
-    value: int
-    expected: int
-
-
-class PipelineColumn(Totals):
-    stage: str
-    deals: list[DealOut]
-
-
-class Pipeline(BaseModel):
-    columns: list[PipelineColumn]
-    totals: Totals
-
-
-class Figures(BaseModel):
-    open_value: int
-    open_count: int
-    expected: int
-    won_this_month_value: int
-    won_this_month_count: int
-    won_last_month_value: int
-    won_last_month_count: int
-    follow_ups_overdue: int
-    follow_ups_due: int
-
-
-class Month(BaseModel):
-    month: str
-    value: int
-    count: int
-
-
-class StageTotals(Totals):
-    stage: str
-
-
-class FunnelStep(BaseModel):
-    stage: str
-    count: int
-    value: int
-    carried: int | None
-
-
-class FollowUp(BaseModel):
-    id: int
-    type: str
-    description: str
-    follow_up_on: date
-    done: bool
-    is_overdue: bool
-    record: Ref
-    organization: Ref | None
-
-
-class Dashboard(BaseModel):
-    today: date
-    figures: Figures
-    months: list[Month]
-    stages: list[StageTotals]
-    funnel: list[FunnelStep]
-    follow_ups: list[FollowUp]
-    recent: list[TimelineEntry]
-    late_count: int

@@ -1,22 +1,23 @@
 import { Route, Routes } from 'react-router'
+import { RequireSignIn } from './auth/RequireSignIn'
 import { AppShell } from './components/AppShell/AppShell'
 import { NotFound } from './components/NotFound'
-import { RequireSignIn } from './features/auth/RequireSignIn'
-import { ContactPage } from './features/contacts/ContactPage'
-import { ContactsPage } from './features/contacts/ContactsPage'
-import { DashboardPage } from './features/dashboard/DashboardPage'
-import { DealPage } from './features/deals/DealPage'
-import { DealsPage } from './features/deals/DealsPage'
-import { OrganizationPage } from './features/organizations/OrganizationPage'
-import { OrganizationsPage } from './features/organizations/OrganizationsPage'
-import { PipelinePage } from './features/pipeline/PipelinePage'
+import { ContactPage } from './crm/contacts/ContactPage'
+import { ContactsPage } from './crm/contacts/ContactsPage'
+import { DashboardPage } from './crm/dashboard/DashboardPage'
+import { DealPage } from './crm/deals/DealPage'
+import { DealsPage } from './crm/deals/DealsPage'
+import { OrganizationPage } from './crm/organizations/OrganizationPage'
+import { OrganizationsPage } from './crm/organizations/OrganizationsPage'
+import { PipelinePage } from './crm/pipeline/PipelinePage'
+import { GlobalSearch } from './crm/search/GlobalSearch'
 
 /** Every page needs a signed-in person (AUTH-2). */
 export function App() {
   return (
     <RequireSignIn>
       <Routes>
-        <Route element={<AppShell />}>
+        <Route element={<AppShell Search={GlobalSearch} />}>
           <Route index element={<DashboardPage />} />
           <Route path="pipeline" element={<PipelinePage />} />
           <Route path="deals" element={<DealsPage />} />

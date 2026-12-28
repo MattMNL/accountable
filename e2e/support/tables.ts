@@ -1,7 +1,7 @@
 // Helpers for the three table pages: read a column as shown, and check its order.
 
 import { expect, type Locator, type Page } from '@playwright/test'
-import { STAGES, stageName, STATUSES, statusName } from '../../frontend/src/lib/meta'
+import { STAGES, stageName, STATUSES, statusName } from '../../frontend/src/crm/lib/meta'
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 

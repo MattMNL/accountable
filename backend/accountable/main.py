@@ -14,16 +14,16 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from accountable import auth, db, local_auth, migrations, settings, static
+from accountable.crm.routes import activities as activity_routes
+from accountable.crm.routes import contacts as contact_routes
+from accountable.crm.routes import dashboard as dashboard_routes
+from accountable.crm.routes import deals as deal_routes
+from accountable.crm.routes import meta as meta_routes
+from accountable.crm.routes import organizations as organization_routes
+from accountable.crm.routes import pipeline as pipeline_routes
+from accountable.crm.routes import search as search_routes
 from accountable.errors import SIGN_IN_UNAVAILABLE, SIGNED_OUT, Duplicate, FieldErrors, NotFound, Problem
-from accountable.routes import activities as activity_routes
 from accountable.routes import config as config_routes
-from accountable.routes import contacts as contact_routes
-from accountable.routes import dashboard as dashboard_routes
-from accountable.routes import deals as deal_routes
-from accountable.routes import meta as meta_routes
-from accountable.routes import organizations as organization_routes
-from accountable.routes import pipeline as pipeline_routes
-from accountable.routes import search as search_routes
 from accountable.schemas import validation_errors
 
 log = logging.getLogger("uvicorn.error")
@@ -36,7 +36,7 @@ def prepare_database() -> bool:
     """
     is_new = migrations.upgrade()
     if is_new:
-        from accountable.seed.generator import load_sample_data
+        from accountable.crm.seed.generator import load_sample_data
 
         with db.transaction() as conn:
             load_sample_data(conn, size="normal")

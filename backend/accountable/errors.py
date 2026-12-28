@@ -26,23 +26,12 @@ class Problem:
 # --- A form's fields ------------------------------------------------------------------------
 
 ENTER_NAME = Problem("enter_name", "Enter a name.")
-ENTER_FIRST_NAME = Problem("enter_first_name", "Enter a first name.")
 ENTER_WEBSITE = Problem("enter_website", "Enter a web address like company.com.")
 ENTER_EMAIL = Problem("enter_email", "Enter an email like name@company.com.")
-ENTER_VALUE = Problem("enter_value", "Enter a whole number of dollars from $0 to $100,000,000.")
-ENTER_PROBABILITY = Problem("enter_probability", "Enter a whole percentage from 0 to 100.")
 ENTER_DATE = Problem("enter_date", "Enter a date.")
 ENTER_DATE_AND_TIME = Problem("enter_date_and_time", "Enter a date and time.")
 ENTER_DESCRIPTION = Problem("enter_description", "Enter a description.")
 CHOOSE_FROM_LIST = Problem("choose_from_list", "Choose one from the list.")
-CHOOSE_ORGANIZATION = Problem("choose_organization", "Choose an organization.")
-CHOOSE_LISTED_ORGANIZATION = Problem("choose_listed_organization", "Choose an organization from the list.")
-CHOOSE_LISTED_CONTACT = Problem("choose_listed_contact", "Choose a contact from the list.")
-CHOOSE_LISTED_DEAL = Problem("choose_listed_deal", "Choose a deal from the list.")
-CHOOSE_ONE_RECORD = Problem("choose_one_record", "Log the activity on a contact or a deal.")
-CHOOSE_DONE = Problem("choose_done", "Choose done or not done.")
-CHOOSE_CARD = Problem("choose_card", "Choose a card on the board.")
-FIXED_PROBABILITY = Problem("fixed_probability", "Won and Lost have a fixed probability.")
 CHECK_VALUE = Problem("check_value", "Check this value.")
 SEND_OBJECT = Problem("send_object", "Send the details as a JSON object.")
 
@@ -51,25 +40,8 @@ def too_long(limit: int) -> Problem:
     return Problem("too_long", f"Use {limit:,} characters or fewer.", {"limit": limit})
 
 
-def choose_contact_at(organization: str) -> Problem:
-    """BR-4: the main contact must be one of the organization's contacts."""
-    return Problem("choose_contact_at", f"Choose a contact at {organization}.", {"organization": organization})
-
-
-def name_in_use(name: str) -> Problem:
-    return Problem("name_in_use", f"Another organization already has this name: {name}.", {"name": name})
-
-
-def email_in_use(name: str) -> Problem:
-    return Problem("email_in_use", f"Another contact already uses this email: {name}.", {"name": name})
-
-
 # --- The whole request ------------------------------------------------------------------------
 
-ACTIVITY_NOT_FOUND = Problem("activity_not_found", "Activity not found.")
-CONTACT_NOT_FOUND = Problem("contact_not_found", "Contact not found.")
-DEAL_NOT_FOUND = Problem("deal_not_found", "Deal not found.")
-ORGANIZATION_NOT_FOUND = Problem("organization_not_found", "Organization not found.")
 PAGE_NOT_FOUND = Problem("page_not_found", "Page not found.")
 SIGNED_OUT = Problem("signed_out", "Sign in to continue.")
 SIGN_IN_UNAVAILABLE = Problem(

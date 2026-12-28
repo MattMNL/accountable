@@ -1,5 +1,5 @@
-import type { RecordKind } from '../api/types'
 import { useText } from '../lib/language'
+import type { RecordKind } from '../lib/paths'
 import { BackToList } from './BackToList'
 import { EmptyState } from './EmptyState'
 import { PageHeader } from './PageHeader'

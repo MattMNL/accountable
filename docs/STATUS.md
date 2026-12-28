@@ -349,7 +349,7 @@ Run these in the project folder.
   - `docs/IMPROVE.md`: those two are gone from "Seen once" and three mistakes are new there. It also says to look under `main` for what led to a change.
   - Every path and npm script that AGENTS.md, the review policy, the standards, the agents' files and the spec name exists, apart from the ones that are made when the app or the checks run.
   - CI passed on `main` after the last merge (`349a727`, Dec 24). It passed on this branch too, before the merge (`323a52e`, Dec 25).
-- **After the merge:** on the live site, check that `index-….js` has the one-year cache, and whether it's compressed. The backend doesn't compress it. If Render doesn't either, that's worth more than this whole change.
+- **After the merge, checked by you on the live site** (Dec 26): `index-….js` is 329 kB transferred, so Render compresses it, and it has the one-year cache (`max-age=31536000`). The backend doesn't compress it itself.
 
 ## Checking on a simulated iPhone and iPad (branch `ios-check`)
 
@@ -425,3 +425,18 @@ The 12 faults that `ios-check` found in the app, and what turned up while fixing
 - **At 200% on the iPhone:** the open page's tab can be half off the screen, and the page behind a form can be seen faintly through the keyboard.
 - **"AutoFill Contact"** is offered for an organization's name.
 - **`npm run ios -- start`** doesn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next.
+
+## Preparing for the ERP (branch `prepare-erp`)
+
+The CRM's code is in a folder of its own on both sides, `backend/accountable/crm/` and `frontend/src/crm/`, and what every business area needs is at the top level. A new area, such as products, never imports `crm/` (Decision 47). The app does the same as before. There's no intent or plan for this change.
+
+- **Shared now, on the backend:** who added and last changed a record (`who.py`), and the checks on what's sent and the errors any area can give (`schemas.py`, `errors.py`), without the CRM's own fields and errors.
+- **Shared now, on the frontend:** a save's errors beside its fields (`lib/serverErrors.ts`, `components/fieldError.tsx`), the message about a duplicate, asking before a delete (`components/useConfirmDelete.tsx`), and refreshing what a change affects (`api/refresh.ts`). `features/` is gone: its folders are in `crm/`, and signing in is in `auth/`.
+- **Two layout tests** check who may import an area, `backend/tests/test_layout.py` and `frontend/src/layout.test.ts`. Each was seen to fail for a shared file and for a new area that imports the CRM. The other new tests were seen to fail too.
+- **The same app, compared with the code before** (Dec 28):
+  - *The API:* 1,823 replies, stored rows and table definitions, on the same sample data, have the same values. Only the order of the fields in some replies differs.
+  - *The look:* the computed styles, place and size of every element are the same in 252 views: each page, the forms with their errors, a delete question, the search and a card's menu, at five sizes, light and dark, in English. A build with one colour changed on purpose was caught.
+  - `ios-check` wasn't run, because no style changed.
+- **`npm run check`** passes in one run on the final code (Dec 28): 657 Vitest, 234 pytest and 206 end-to-end tests.
+
+**To decide with the next areas:** the search and the dashboard are in `crm/` and know only its records. An invoice needs its customer, and organizations are in `crm/` too.

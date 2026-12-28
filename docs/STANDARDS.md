@@ -31,9 +31,10 @@ How code is written in Accountable. Where a tool can check a rule, the tool deci
 
 ## 5. Structure
 
-- In the backend, `routes/` handles HTTP only. The modules below it hold the queries and the rules, and know nothing about HTTP.
-- In the frontend, each area has a folder in `features/` with its pages, forms, query hooks (`api.ts`) and form schema (`schema.ts`). Shared components live in `components/`, and shared helpers in `lib/`.
-- Features may use each other's components, hooks and types, such as the activities `Timeline` on a record page. Imports never form a cycle, and code that only one feature uses stays in that feature.
+- Each business area, such as the CRM, has one folder in the backend and one in the frontend, such as `crm/`. What any area needs is at the top level, which imports no area, and no other area imports `crm/` (Decision 47).
+- In the backend, `routes/` handles HTTP only. The modules beside it hold the queries and the rules, and know nothing about HTTP.
+- In the frontend, an area has a folder for each of its features, such as `crm/deals/`, with its pages, forms, query hooks (`api.ts`) and form schema (`schema.ts`). Components live in `components/` and helpers in `lib/`: the area's own if only its features share them, and the top level's if any area would.
+- An area's features may use each other's components, hooks and types, such as the activities `Timeline` on a record page. Imports never form a cycle, and code that only one feature uses stays in that feature.
 - Logic worth testing lives in plain `.ts` files with tests beside them, not inside components.
 
 ## 6. State and effects

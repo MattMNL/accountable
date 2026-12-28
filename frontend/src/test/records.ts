@@ -1,5 +1,5 @@
 // Records for component and unit tests.
-import type { Contact, Deal, Organization } from '../api/types'
+import type { Contact, Deal, Organization } from '../crm/api/types'
 
 const stamp = '2026-11-01T09:00:00Z'
 

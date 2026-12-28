@@ -1,6 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ComponentType } from 'react'
 import { Outlet, useLocation } from 'react-router'
-import { GlobalSearch } from '../../features/search/GlobalSearch'
 import { useText } from '../../lib/language'
 import { useStartAtTop } from '../../lib/useStartAtTop'
 import { PageErrorBoundary } from '../PageErrorBoundary'
@@ -9,7 +8,12 @@ import styles from './AppShell.module.css'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 
-export function AppShell() {
+type Props = {
+  /** The search that the bar at the top opens (SRCH-1). It knows the areas' records, so App.tsx gives it. */
+  Search: ComponentType<{ open: boolean; onOpenChange: (open: boolean) => void }>
+}
+
+export function AppShell({ Search }: Props) {
   const t = useText()
   const [searching, setSearching] = useState(false)
   const openSearch = useCallback(() => setSearching(true), [])
@@ -28,7 +32,7 @@ export function AppShell() {
           </main>
         </div>
       </div>
-      <GlobalSearch open={searching} onOpenChange={setSearching} />
+      <Search open={searching} onOpenChange={setSearching} />
     </>
   )
 }

@@ -1,21 +1,13 @@
 import { constructTable, tableFeatures } from '@tanstack/table-core'
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
 import { describe, expect, it } from 'vitest'
-import type { Contact } from '../api/types'
 import { chooseLanguage } from '../test/language'
-import { makeContact, makeDeal } from '../test/records'
-import { t } from './language'
 import {
   compareText,
   features,
-  matchesStage,
-  matchesStatus,
   readFilter,
   readSort,
   showingLine,
-  STAGE_FILTERS,
-  stageFilterOptions,
-  statusFilterOptions,
   tableOptions,
   toColumnDefs,
   writeSort,
@@ -171,49 +163,6 @@ describe('sorting by an order of its own', () => {
   })
 })
 
-describe('the filter buttons', () => {
-  const contacts: Contact[] = [
-    makeContact({ id: 1, status: 'lead' }),
-    makeContact({ id: 2, status: 'lead' }),
-    makeContact({ id: 3, status: 'customer' }),
-  ]
-
-  it('counts contacts by status', () => {
-    expect(statusFilterOptions(contacts, t)).toEqual([
-      { id: 'all', label: 'All', count: 3 },
-      { id: 'lead', label: 'Lead', count: 2 },
-      { id: 'qualified', label: 'Qualified', count: 0 },
-      { id: 'customer', label: 'Customer', count: 1 },
-    ])
-    expect(contacts.filter((c) => matchesStatus(c, 'lead'))).toHaveLength(2)
-    expect(contacts.filter((c) => matchesStatus(c, 'all'))).toHaveLength(3)
-  })
-
-  it('counts deals by stage, with Open for the four open stages', () => {
-    const deals = [
-      makeDeal({ id: 1, stage: 'new' }),
-      makeDeal({ id: 2, stage: 'proposal' }),
-      makeDeal({ id: 3, stage: 'proposal' }),
-      makeDeal({ id: 4, stage: 'won' }),
-      makeDeal({ id: 5, stage: 'lost' }),
-    ]
-    const counts = Object.fromEntries(stageFilterOptions(deals, t).map((o) => [o.id, o.count]))
-    expect(counts).toEqual({ all: 5, open: 3, new: 1, qualified: 0, proposal: 2, negotiation: 0, won: 1, lost: 1 })
-    expect(stageFilterOptions(deals, t).map((o) => o.label)).toEqual([
-      'All',
-      'Open',
-      'New',
-      'Qualified',
-      'Proposal',
-      'Negotiation',
-      'Won',
-      'Lost',
-    ])
-    expect(deals.filter((d) => matchesStage(d, 'open')).map((d) => d.id)).toEqual([1, 2, 3])
-    expect(deals.filter((d) => matchesStage(d, 'won')).map((d) => d.id)).toEqual([4])
-  })
-})
-
 describe('the row count and the address', () => {
   it('says how many rows show out of how many', () => {
     expect(showingLine(12, 3000, 'contact')).toBe('Showing 12 of 3,000 contacts')
@@ -232,8 +181,9 @@ describe('the row count and the address', () => {
   })
 
   it('reads the filter, falling back to All', () => {
-    expect(readFilter('open', STAGE_FILTERS, 'all')).toBe('open')
-    expect(readFilter('nonsense', STAGE_FILTERS, 'all')).toBe('all')
-    expect(readFilter(null, STAGE_FILTERS, 'all')).toBe('all')
+    const filters = ['all', 'open', 'won'] as const
+    expect(readFilter('open', filters, 'all')).toBe('open')
+    expect(readFilter('nonsense', filters, 'all')).toBe('all')
+    expect(readFilter(null, filters, 'all')).toBe('all')
   })
 })

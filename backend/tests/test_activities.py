@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from accountable import db
+from accountable.crm import tables
 from tests.conftest import Clock
 from tests.helpers import as_person, make_activity, make_contact, make_deal, make_org, ok, who
 
@@ -12,7 +13,7 @@ ONE_RECORD = "Log the activity on a contact or a deal."
 
 def event_count() -> int:
     with db.read() as conn:
-        return int(conn.execute(select(func.count()).select_from(db.events)).scalar_one())
+        return int(conn.execute(select(func.count()).select_from(tables.events)).scalar_one())
 
 
 def test_logging_on_a_contact_or_a_deal_never_both(client: TestClient) -> None:

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Session } from '../../features/auth/session'
+import type { Session } from '../../auth/session'
 import { chooseLanguage } from '../../test/language'
 import { renderWithProviders, SIGNED_IN } from '../../test/render'
 import { UserMenu } from './UserMenu'

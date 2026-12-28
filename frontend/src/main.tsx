@@ -13,7 +13,7 @@ import { BrowserRouter } from 'react-router'
 import { App } from './App'
 import { createQueryClient } from './api/queryClient'
 import { Providers } from './components/Providers'
-import { SessionProvider } from './features/auth/SessionProvider'
+import { SessionProvider } from './auth/SessionProvider'
 import { followTheBrowser } from './lib/language'
 import { followTheDevice } from './lib/theme'
 

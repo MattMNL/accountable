@@ -1,13 +1,11 @@
 import { CalendarClock, Check, Clock } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { StatusId } from '../api/types'
 import { cx } from '../lib/cx'
-import { formatPercent } from '../lib/format'
 import { useText } from '../lib/language'
-import { statusName } from '../lib/meta'
 import styles from './Pill.module.css'
 
-type Tone = 'alert' | 'today' | 'neutral' | 'upcoming' | StatusId
+/** How a pill looks. Its words say what it means, so an area can use any of these for its own. */
+export type Tone = 'alert' | 'neutral' | 'green' | 'marigold' | 'cerulean'
 
 // Made once, so a table that redraws its rows skips the icons it has already drawn.
 const CLOCK = <Clock size={12} aria-hidden="true" />
@@ -44,14 +42,14 @@ export function OverduePill() {
 
 export function TodayPill() {
   const t = useText()
-  return <Pill tone="today">{t('pills.today')}</Pill>
+  return <Pill tone="green">{t('pills.today')}</Pill>
 }
 
 /** A follow-up marked done on the dashboard, until it's next opened (Decision 8). */
 export function DonePill() {
   const t = useText()
   return (
-    <Pill tone="today" icon={CHECK}>
+    <Pill tone="green" icon={CHECK}>
       {t('pills.done')}
     </Pill>
   )
@@ -60,19 +58,8 @@ export function DonePill() {
 export function UpcomingPill() {
   const t = useText()
   return (
-    <Pill tone="upcoming" icon={CALENDAR_CLOCK}>
+    <Pill tone="cerulean" icon={CALENDAR_CLOCK}>
       {t('pills.upcoming')}
     </Pill>
   )
-}
-
-export function StatusPill({ status }: { status: StatusId }) {
-  useText()
-  return <Pill tone={status}>{statusName(status)}</Pill>
-}
-
-/** "35% probability", shown when a probability was set by hand. */
-export function ProbabilityPill({ value }: { value: number }) {
-  const t = useText()
-  return <Pill tone="neutral">{t('pills.probability', { percent: formatPercent(value) })}</Pill>
 }

@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection
 from sqlalchemy.dialects import postgresql
 
+from accountable.crm.search import search
 from accountable.db import SQLITE_FOLD
-from accountable.search import search
 from tests.helpers import make_contact, make_deal, make_org, ok
 
 

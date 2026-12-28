@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { deleteOrganizationQuestion, type DeleteQuestion } from '../lib/deletes'
+import { deleteOrganizationQuestion } from '../crm/lib/deletes'
 import { renderWithProviders } from '../test/render'
 import { Button } from './Button'
-import { ConfirmDelete } from './ConfirmDelete'
+import { ConfirmDelete, type DeleteQuestion } from './ConfirmDelete'
 
 const QUESTION = deleteOrganizationQuestion('Northwind Traders', { deals: 3, activities: 14, contacts: 5 })
 

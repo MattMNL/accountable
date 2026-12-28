@@ -15,10 +15,9 @@ import {
   type SortFn,
 } from '@tanstack/react-table'
 import type { ReactNode } from 'react'
-import type { Contact, Deal, RecordKind, StageId, StatusId } from '../api/types'
 import type { en } from '../locales/en'
-import { perLanguage, type Language, t, type Translate } from './language'
-import { OPEN_STAGES, STAGE_IDS, stageName, STATUSES, statusName } from './meta'
+import { perLanguage, type Language, t } from './language'
+import type { RecordKind } from './paths'
 
 export type ColumnKind = 'text' | 'number' | 'date'
 type Value = string | number | null | undefined
@@ -159,43 +158,8 @@ export function showingLine(shown: number, total: number, kind: RecordKind): str
 
 export type FilterOption<T extends string> = { id: T; label: string; count: number }
 
-export type StatusFilter = 'all' | StatusId
-export const STATUS_FILTERS: readonly StatusFilter[] = ['all', ...STATUSES]
-
-/** The status filter's buttons, named by `text`, in its language. */
-export function statusFilterOptions(contacts: readonly Contact[], text: Translate): FilterOption<StatusFilter>[] {
-  const counts = countBy(contacts, (c) => c.status)
-  return [
-    { id: 'all', label: text('tables.all'), count: contacts.length },
-    ...STATUSES.map((id) => ({ id, label: statusName(id), count: counts.get(id) ?? 0 })),
-  ]
-}
-
-export function matchesStatus(contact: Contact, filter: StatusFilter): boolean {
-  return filter === 'all' || contact.status === filter
-}
-
-export type StageFilter = 'all' | 'open' | StageId
-export const STAGE_FILTERS: readonly StageFilter[] = ['all', 'open', ...STAGE_IDS]
-
-/** The stage filter's buttons, named by `text`, in its language. */
-export function stageFilterOptions(deals: readonly Deal[], text: Translate): FilterOption<StageFilter>[] {
-  const counts = countBy(deals, (d) => d.stage)
-  const open = OPEN_STAGES.reduce((sum, stage) => sum + (counts.get(stage) ?? 0), 0)
-  return [
-    { id: 'all', label: text('tables.all'), count: deals.length },
-    { id: 'open', label: text('tables.open'), count: open },
-    ...STAGE_IDS.map((id) => ({ id, label: stageName(id), count: counts.get(id) ?? 0 })),
-  ]
-}
-
-export function matchesStage(deal: Deal, filter: StageFilter): boolean {
-  if (filter === 'all') return true
-  if (filter === 'open') return OPEN_STAGES.includes(deal.stage)
-  return deal.stage === filter
-}
-
-function countBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, number> {
+/** How many rows there are of each value of `key`, for the buttons' counts. */
+export function countBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, number> {
   const counts = new Map<string, number>()
   for (const row of rows) counts.set(key(row), (counts.get(key(row)) ?? 0) + 1)
   return counts

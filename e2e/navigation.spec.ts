@@ -7,7 +7,7 @@ import {
   stageName,
   STATUSES,
   statusName,
-} from '../frontend/src/lib/meta'
+} from '../frontend/src/crm/lib/meta'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expect, test } from './support/fixtures'
 

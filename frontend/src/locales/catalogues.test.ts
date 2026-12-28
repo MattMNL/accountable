@@ -24,13 +24,14 @@ const PLURAL = /_(zero|one|two|few|many|other)$/
 const catalogues = LANGUAGES.map(({ id, texts }) => ({ id, texts: allTexts(texts as unknown as Texts) }))
 const english = catalogues[0]!.texts
 
-/** The code of each problem the server knows, which are all made in errors.py. */
-const serverCodes = globSync('../backend/accountable/errors.py').flatMap((file) =>
+/** The code of each problem the server knows, which are all made in an errors.py: the top level's and each area's. */
+const serverCodes = globSync('../backend/accountable/{,*/}errors.py').flatMap((file) =>
   [...readFileSync(file, 'utf8').matchAll(/\bProblem\(\s*"(\w+)"/g)].map((match) => match[1]!),
 )
 
 it("finds the server's codes", () => {
   expect(serverCodes).toContain('too_long')
+  expect(serverCodes).toContain('choose_card')
   expect(serverCodes.length).toBeGreaterThan(20)
 })
 

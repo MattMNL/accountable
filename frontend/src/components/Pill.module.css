@@ -18,21 +18,15 @@
   background: var(--raspberry-strong);
   color: var(--on-strong);
 }
-.today {
+.green {
   background: var(--tint-green);
 }
 .neutral {
   background: var(--page);
 }
-.lead {
-  background: var(--tint-cerulean);
-}
-.qualified {
+.marigold {
   background: var(--tint-marigold);
 }
-.customer {
-  background: var(--tint-green);
-}
-.upcoming {
+.cerulean {
   background: var(--tint-cerulean);
 }

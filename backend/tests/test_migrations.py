@@ -10,6 +10,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy.exc import IntegrityError, OperationalError, SAWarning
 
 from accountable import db, migrations, users
+from accountable.crm import tables
 
 SAMPLE = users.SAMPLE_USER_ID
 EXPRESSION_INDEXES = {"ix_organizations_name_lower", "ix_contacts_email_lower"}
@@ -22,7 +23,7 @@ def sqlite_objects() -> dict[str, str]:
 
 
 @pytest.mark.filterwarnings("ignore:.*expression-based index")
-def test_on_an_empty_database_the_migrations_build_the_tables_of_db_py() -> None:
+def test_on_an_empty_database_the_migrations_build_the_tables_the_code_has() -> None:
     # Each test's database is a copy of one the migrations built on an empty file.
     with db.get_engine().connect() as conn:
         assert migrations.current_revision(conn) == migrations.head() == "0002"
@@ -104,12 +105,12 @@ def test_an_old_database_is_upgraded_and_keeps_its_rows_with_sample_data_as_thei
     assert migrations.upgrade() is False
     with db.read() as conn:
         assert migrations.current_revision(conn) == "0002"
-        for table in [db.organizations, db.contacts, db.deals, db.activities]:
+        for table in [tables.organizations, tables.contacts, tables.deals, tables.activities]:
             row = conn.execute(sa.select(table)).one()
             assert (row.created_by, row.updated_by) == (SAMPLE, SAMPLE), table.name
-        event = conn.execute(sa.select(db.events)).one()
+        event = conn.execute(sa.select(tables.events)).one()
         assert (event.to_value, event.created_by) == ("qualified", SAMPLE)
-        contact = conn.execute(sa.select(db.contacts)).one()
+        contact = conn.execute(sa.select(tables.contacts)).one()
         assert (contact.first_name, contact.email, contact.organization_id) == ("Dana", "Dana@Northwind.example", 1)
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     assert EXPRESSION_INDEXES <= set(sqlite_objects())
@@ -160,10 +161,10 @@ def postgres_sql() -> str:
 
 def test_both_migrations_compile_for_postgres_with_row_level_security_on_every_table() -> None:
     sql = postgres_sql()
-    tables = [table.name for table in db.ALL_TABLES]
-    for table in tables:
+    names = [table.name for table in db.metadata.sorted_tables]
+    for table in names:
         assert f"CREATE TABLE {table} (" in sql, table
-    for table in [*tables, "alembic_version"]:
+    for table in [*names, "alembic_version"]:
         assert f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;' in sql, table
     # Postgres has a real boolean, and changes the tables in place.
     assert "done BOOLEAN DEFAULT false NOT NULL" in sql

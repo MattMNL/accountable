@@ -2,15 +2,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from accountable import db
+from accountable.crm import tables
 from tests.helpers import as_person, get_contact, make_contact, make_org, ok, who
 
 
 def status_events(contact_id: int) -> list[tuple[str | None, str]]:
     with db.read() as conn:
         rows = conn.execute(
-            select(db.events.c.from_value, db.events.c.to_value)
-            .where(db.events.c.contact_id == contact_id)
-            .order_by(db.events.c.id)
+            select(tables.events.c.from_value, tables.events.c.to_value)
+            .where(tables.events.c.contact_id == contact_id)
+            .order_by(tables.events.c.id)
         )
         return [(row.from_value, row.to_value) for row in rows]
 

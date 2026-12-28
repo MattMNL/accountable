@@ -1,5 +1,5 @@
 import { addDaysISO, formatDate, todayISO } from '../frontend/src/lib/dates'
-import { OPEN_STAGES, STAGES, stageName } from '../frontend/src/lib/meta'
+import { OPEN_STAGES, STAGES, stageName } from '../frontend/src/crm/lib/meta'
 import { getJson, statusOf, type Contact, type Deal, type Organization, type TimelinePage } from './support/api'
 import { count, expect, reseed, test, toast } from './support/fixtures'
 import { checkEverySort, columnTexts, countLine, rows, table } from './support/tables'

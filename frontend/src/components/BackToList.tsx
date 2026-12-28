@@ -1,8 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
-import type { RecordKind } from '../api/types'
 import { useText } from '../lib/language'
-import { listPath } from '../lib/paths'
+import { listPath, type RecordKind } from '../lib/paths'
 import layout from './Layout.module.css'
 
 /** "Back to Deals", above a record's name. */

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The entry point only puts the app in the page. The app itself, and the session and providers
 // around it, have tests of their own, and loading them all here would take seconds.
 vi.mock('./App', () => ({ App: () => <h1>The app</h1> }))
-vi.mock('./features/auth/SessionProvider', () => ({
+vi.mock('./auth/SessionProvider', () => ({
   SessionProvider: ({ children }: { children: ReactNode }) => <div data-testid="session">{children}</div>,
 }))
 vi.mock('./components/Providers', () => ({

@@ -1,7 +1,6 @@
 import { AlertDialog } from 'radix-ui'
 import { useState } from 'react'
 import { errorProblem } from '../api/client'
-import type { DeleteQuestion } from '../lib/deletes'
 import { useText } from '../lib/language'
 import { problemText } from '../lib/problems'
 import { Button } from './Button'
@@ -9,10 +8,19 @@ import styles from './Dialog.module.css'
 import { SkeletonLines } from './Skeleton'
 import { useReturnFocus } from './useReturnFocus'
 
+/** The words of a delete dialog. Each area has its own, from what its records take with them. */
+export type DeleteQuestion = {
+  title: string
+  /** The lines of the body; the last is always "You can't undo this." Null while the counts load. */
+  body: string[] | null
+  confirm: string
+  /** "Organization deleted", for the message afterwards. */
+  done: string
+}
+
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The words, from lib/deletes.ts. The body is null while the counts load. */
   question: DeleteQuestion
   /** Deletes the record. The dialog stays open, with the reason, if this fails. */
   onConfirm: () => Promise<unknown>

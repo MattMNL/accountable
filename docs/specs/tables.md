@@ -20,7 +20,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
 
 ## Decisions
 
-- **Decision 4. Error messages.** Each message has a code, its English words and a text in each catalogue. The server's checks answer with the code and the English words, and a type error gets the field's own message. The frontend's form checks (`lib/forms.ts` and each feature's `schema.ts`) use the same codes. The page shows the text in the chosen language (Decision 43), and an error already under a field changes with it. In English:
+- **Decision 4. Error messages.** Each message has a code, its English words and a text in each catalogue. The server's checks answer with the code and the English words, and a type error gets the field's own message. The frontend's form checks (`lib/forms.ts` and each form's `schema.ts`) use the same codes. The page shows the text in the chosen language (Decision 43), and an error already under a field changes with it. In English:
 
   | Field | Message |
   |---|---|

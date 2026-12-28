@@ -1,4 +1,4 @@
-import { STATUSES, statusName } from '../frontend/src/lib/meta'
+import { STATUSES, statusName } from '../frontend/src/crm/lib/meta'
 import { getJson, statusOf, type Contact, type Deal, type Organization, type TimelinePage } from './support/api'
 import { count, expect, reseed, test, toast } from './support/fixtures'
 import { checkEverySort, columnTexts, countLine, rows, table } from './support/tables'

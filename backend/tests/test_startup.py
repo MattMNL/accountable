@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import FromClause, func, select, update
 
 from accountable import db, main, users
+from accountable.crm import tables
 from accountable.main import app, create_app, prepare_database
 
 
@@ -25,10 +26,10 @@ def test_the_first_start_migrates_a_new_database_and_loads_the_sample_data(
     use_path(monkeypatch, path)
     assert prepare_database() is True
     assert path.exists()
-    assert count(db.organizations) == 25
-    assert count(db.deals) == 60
+    assert count(tables.organizations) == 25
+    assert count(tables.deals) == 60
     with db.read() as conn:
-        authors = set(conn.execute(select(db.deals.c.created_by)).scalars())
+        authors = set(conn.execute(select(tables.deals.c.created_by)).scalars())
     assert authors == {users.SAMPLE_USER_ID}
 
 
@@ -36,13 +37,16 @@ def test_a_second_start_does_not_load_the_sample_data_again(tmp_path: Path, monk
     use_path(monkeypatch, tmp_path / "twice.db")
     assert prepare_database() is True
     with db.transaction() as conn:
-        conn.execute(update(db.organizations).where(db.organizations.c.id == 1).values(name="Kept Ltd"))
-        conn.execute(db.activities.delete())
+        conn.execute(update(tables.organizations).where(tables.organizations.c.id == 1).values(name="Kept Ltd"))
+        conn.execute(tables.activities.delete())
     db.reset_engine()
     assert prepare_database() is False
-    assert count(db.activities) == 0
+    assert count(tables.activities) == 0
     with db.read() as conn:
-        assert conn.execute(select(db.organizations.c.name).where(db.organizations.c.id == 1)).scalar() == "Kept Ltd"
+        assert (
+            conn.execute(select(tables.organizations.c.name).where(tables.organizations.c.id == 1)).scalar()
+            == "Kept Ltd"
+        )
 
 
 def test_foreign_keys_and_wal_are_on(client: TestClient) -> None:

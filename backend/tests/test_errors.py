@@ -10,7 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import accountable
-from accountable import auth
+from accountable import auth, errors
+from accountable.schemas import add_field_problems, problem_for
 from tests.helpers import make_contact, make_deal, make_org
 
 CHOOSE = ("Choose one from the list.", {"code": "choose_from_list"})
@@ -243,8 +244,17 @@ def test_signing_in_has_codes(client: TestClient, monkeypatch: pytest.MonkeyPatc
     }
 
 
-def test_every_problem_is_made_in_errors_py() -> None:
-    """The frontend's test reads the codes from there, to check that each has a text in every language."""
+def test_every_problem_is_made_in_an_errors_py() -> None:
+    """The frontend's test reads the codes from the top level's and each area's errors.py, to check that
+    each has a text in every language."""
     modules = Path(accountable.__file__).parent.rglob("*.py")
-    elsewhere = [path.name for path in modules if re.search(r"\bProblem\(", path.read_text(encoding="utf-8"))]
-    assert elsewhere == ["errors.py"]
+    files = {path.name for path in modules if re.search(r"\bProblem\(", path.read_text(encoding="utf-8"))}
+    assert files == {"errors.py"}
+
+
+def test_an_area_cant_change_what_another_areas_field_says() -> None:
+    add_field_problems({"value": problem_for("value")})
+    with pytest.raises(ValueError, match="'value' already has another problem"):
+        add_field_problems({"a_new_field": errors.ENTER_DATE, "value": errors.ENTER_NAME})
+    assert problem_for("value").code == "enter_value"
+    assert problem_for("a_new_field") == errors.CHECK_VALUE

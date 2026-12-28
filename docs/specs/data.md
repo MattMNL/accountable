@@ -24,7 +24,7 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
 
 ## Data model
 
-All tables use SQLAlchemy Core, defined in `db.py`. Datetimes are stored in UTC without a zone, sent by the API with a `Z` and shown in local time (Decision 17). Close dates and follow-up dates are calendar dates without a time.
+All tables use SQLAlchemy Core. `users` is defined in `db.py`, and the CRM's tables in `crm/tables.py`. Datetimes are stored in UTC without a zone, sent by the API with a `Z` and shown in local time (Decision 17). Close dates and follow-up dates are calendar dates without a time.
 
 Each table is in the file of its area: organizations in [organizations.md](organizations.md), contacts in [contacts.md](contacts.md), deals in [deals.md](deals.md), activities and events in [activities.md](activities.md), and users in [sign-in.md](sign-in.md). Organizations, contacts, deals and activities also have `created_by` and `updated_by`, and events `created_by`, each a required link to `users` (Decision 32).
 
@@ -43,12 +43,12 @@ Each table is in the file of its area: organizations in [organizations.md](organ
   - `0001_initial` holds the tables as they were before migrations. `0002_users` adds `users`, "Sample data", and the `created_by` and `updated_by` columns, which the rows already there get as "Sample data".
   - A SQLite file made before migrations has no `alembic_version` table, so it's marked as at `0001` and then upgraded.
   - SQLite changes a table by rebuilding it. The migrations run with its foreign keys off, and check them before the commit. The rebuild loses the indexes on `lower()`, which `0002` makes again.
-  - A new migration goes in `versions/`. A pytest test checks that the migrations build exactly the tables in `db.py`, and another that they compile for Postgres.
+  - A new migration goes in `versions/`. A pytest test checks that the migrations build exactly the tables in the code, and another that they compile for Postgres.
 - **Decision 34. Row-level security.** Supabase lets anyone with the publishable key read and change the tables in the `public` schema through its own API. Migration `0002` turns on row-level security, with no policies, on every table, `alembic_version` included, so that key can't read or change any of them. The backend connects as the database's owner, which row-level security doesn't bind.
 
 ## Sample data design
 
-- **Code:** a generator in `backend/accountable/seed/` with a fixed random seed, so that the sample data is the same each time apart from its dates.
+- **Code:** a generator in `backend/accountable/crm/seed/` with a fixed random seed, so that the sample data is the same each time apart from its dates.
   - Every date is set relative to the day it runs.
   - It writes through the same rules as the API, so the history is consistent: stage events follow each deal's path, `furthest_stage` matches it, and the main contacts of won deals are customers.
 - **Size and mix:**

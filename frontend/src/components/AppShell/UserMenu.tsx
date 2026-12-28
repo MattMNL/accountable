@@ -1,6 +1,6 @@
 import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useId } from 'react'
-import { useSignedIn } from '../../features/auth/session'
+import { useSignedIn } from '../../auth/session'
 import { initials } from '../../lib/initials'
 import { languageChoices, setLanguage, useLanguage, useText } from '../../lib/language'
 import { setTheme, useTheme } from '../../lib/theme'

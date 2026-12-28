@@ -2,8 +2,8 @@ import { render, type RenderOptions } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { createQueryClient } from '../api/queryClient'
+import { SessionContext, type Session } from '../auth/session'
 import { Providers } from '../components/Providers'
-import { SessionContext, type Session } from '../features/auth/session'
 
 /** The test user, signed in (AUTH-6), as every page is drawn in the tests unless they say otherwise. */
 export const SIGNED_IN: Session = {

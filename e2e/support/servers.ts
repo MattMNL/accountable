@@ -137,17 +137,18 @@ export function seed(size: 'normal' | 'large' = 'normal') {
 const COUNT = `
 import json
 from sqlalchemy import distinct, func, select
-from accountable import db, meta
+from accountable import db
+from accountable.crm import meta, tables
 with db.read() as conn:
     def count(query):
         return conn.execute(query).scalar_one()
     print(json.dumps({
-        "organizations": count(select(func.count()).select_from(db.organizations)),
-        "names": count(select(func.count(distinct(func.lower(db.organizations.c.name))))),
-        "contacts": count(select(func.count()).select_from(db.contacts)),
-        "deals": count(select(func.count()).select_from(db.deals)),
-        "open_deals": count(select(func.count()).select_from(db.deals).where(db.deals.c.stage.in_(meta.OPEN_STAGES))),
-        "activities": count(select(func.count()).select_from(db.activities)),
+        "organizations": count(select(func.count()).select_from(tables.organizations)),
+        "names": count(select(func.count(distinct(func.lower(tables.organizations.c.name))))),
+        "contacts": count(select(func.count()).select_from(tables.contacts)),
+        "deals": count(select(func.count()).select_from(tables.deals)),
+        "open_deals": count(select(func.count()).select_from(tables.deals).where(tables.deals.c.stage.in_(meta.OPEN_STAGES))),
+        "activities": count(select(func.count()).select_from(tables.activities)),
     }))
 `
 

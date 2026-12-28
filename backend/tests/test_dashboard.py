@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from accountable import db
+from accountable.crm import tables
 from tests.conftest import Clock
 from tests.helpers import make_activity, make_contact, make_deal, make_org, move, ok
 
@@ -21,7 +22,7 @@ def won_on(client: TestClient, org_id: int, value: int, closed: str) -> dict:
 
 def back_date(deal_id: int, created: datetime) -> None:
     with db.transaction() as conn:
-        conn.execute(update(db.deals).where(db.deals.c.id == deal_id).values(created_at=created))
+        conn.execute(update(tables.deals).where(tables.deals.c.id == deal_id).values(created_at=created))
 
 
 def test_open_pipeline_and_expected_revenue(client: TestClient) -> None:

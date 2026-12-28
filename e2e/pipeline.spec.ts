@@ -1,6 +1,6 @@
 // The pipeline board (PIPE-1 to PIPE-7, DEAL-3, DEAL-7).
 import type { Page } from '@playwright/test'
-import { expectedRevenue } from '../frontend/src/features/pipeline/moves'
+import { expectedRevenue } from '../frontend/src/crm/pipeline/moves'
 import { addDaysISO, formatDate, todayISO } from '../frontend/src/lib/dates'
 import { formatMoney } from '../frontend/src/lib/format'
 import { getJson, type Deal, type Pipeline } from './support/api'
