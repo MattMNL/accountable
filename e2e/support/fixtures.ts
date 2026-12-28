@@ -186,6 +186,16 @@ export async function dragCard(page: Page, from: Locator, target: Locator, half:
   await page.mouse.up()
 }
 
+/** Opens the search with its keys, ready to type in. */
+export async function openSearch(page: Page) {
+  await page.keyboard.press('Control+k')
+  await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('combobox')).toBeFocused()
+  // In development React puts the dialog on the page twice. Radix ends the first one in a timer, which gives its field the
+  // focus again and selects what's in it, so a letter typed before that, sooner than a person could, is replaced by the
+  // next one. This timer runs after that one.
+  await page.evaluate(() => new Promise((done) => setTimeout(done)))
+}
+
 /** Picks a card up with Space and presses the arrow keys, each of which must move it. `pickedUp` is what a screen
  * reader hears once it's picked up, in the page's language. */
 export async function pickUpAndMove(page: Page, dealId: number, keys: string[], pickedUp = /^Picked up /) {

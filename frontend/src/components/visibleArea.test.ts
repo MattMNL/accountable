@@ -1,5 +1,6 @@
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { followVisibleArea } from './visibleArea'
+import { followVisibleArea, useIsKeyboardOpen } from './visibleArea'
 
 /** The page's width. */
 const WIDTH = 402
@@ -146,5 +147,54 @@ describe('followVisibleArea', () => {
     const dialog = document.createElement('div')
     expect(followVisibleArea(dialog)).toBeUndefined()
     expect(dialog).not.toHaveAttribute('style')
+  })
+})
+
+describe('useIsKeyboardOpen', () => {
+  /** A phone's window of this size, and what `useIsKeyboardOpen` says about it. */
+  function openPage(width: number, height: number) {
+    const area = new Area()
+    Object.assign(area, { width, height })
+    vi.stubGlobal('visualViewport', area)
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(width)
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(height)
+    const { result, unmount } = renderHook(useIsKeyboardOpen)
+    const change = (to: Parameters<Area['change']>[0]) => act(() => area.change(to))
+    return { area, change, isOpen: () => result.current, unmount }
+  }
+
+  it.each([
+    ['upright', { width: 402, height: 714 }, 384],
+    ['turned', { width: 750, height: 340 }, 70],
+    ["with Safari's text at 200%", { width: 201, height: 357 }, 192],
+  ])('says so while the keyboard is open on a phone %s', (_name, { width, height }, above) => {
+    const { change, isOpen } = openPage(width, height)
+    expect(isOpen()).toBe(false)
+    change({ height: above })
+    expect(isOpen()).toBe(true)
+    change({ height })
+    expect(isOpen()).toBe(false)
+  })
+
+  it("doesn't take Safari's own bars or zooming in by pinching for the keyboard", () => {
+    const { change, isOpen } = openPage(402, 714)
+    change({ height: 640 })
+    expect(isOpen()).toBe(false)
+    change({ scale: 2, width: 201, height: 357 })
+    expect(isOpen()).toBe(false)
+    change({ height: 192 })
+    expect(isOpen()).toBe(true)
+  })
+
+  it('stops listening when its part of the page goes away', () => {
+    const { area, unmount } = openPage(402, 714)
+    const removed = vi.spyOn(area, 'removeEventListener')
+    unmount()
+    expect(removed).toHaveBeenCalledWith('resize', expect.any(Function))
+  })
+
+  it("says no in a browser that doesn't say what can be seen", () => {
+    vi.stubGlobal('visualViewport', null)
+    expect(renderHook(useIsKeyboardOpen).result.current).toBe(false)
   })
 })

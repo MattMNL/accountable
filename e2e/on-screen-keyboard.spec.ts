@@ -3,6 +3,7 @@
 
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
+import { openPage } from './support/pages'
 import { SCREENS, touchScreen } from './support/screens'
 
 test.beforeEach(async ({ page }) => {
@@ -108,6 +109,29 @@ test.describe('on a phone with large text', () => {
       .toBeLessThanOrEqual(top)
   })
 })
+
+for (const [name, keyboardTop, isTabBar] of [
+  ['a phone', 384, true],
+  ['a turned phone', 70, true],
+  ['a phone with large text', 192, true],
+  ['a tablet', 760, false],
+] as const) {
+  test.describe(`a form on the page, on ${name}`, () => {
+    test.use(touchScreen(name))
+
+    test(`the main links ${isTabBar ? 'go away while the keyboard is open, and come back' : 'stay beside it'}`, async ({ page }) => {
+      await openPage(page, '/settings', 'Settings')
+      const links = page.getByRole('navigation', { name: 'Main' })
+      await expect(links).toBeVisible()
+      await page.getByLabel('Email').focus()
+      await showOnly(page, keyboardTop)
+      await expect(links).toBeVisible({ visible: !isTabBar })
+      await expect(page.getByLabel('Email')).toBeFocused()
+      await showOnly(page, SCREENS[name].height)
+      await expect(links).toBeVisible()
+    })
+  })
+}
 
 test.describe('the page behind a form', () => {
   test.use(touchScreen('a phone'))

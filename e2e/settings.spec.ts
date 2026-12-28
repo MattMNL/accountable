@@ -184,6 +184,23 @@ test.describe('on a phone', () => {
   // The browser reports the save that fails.
   test.use({ allowedConsoleErrors: /status of 502/ })
 
+  test('the first refused save shows the whole field with the focus, from its label to its error', async ({ page }) => {
+    // Safari on an iPhone may not have scrolled to the field yet when its error appears.
+    await page.addInitScript(() => {
+      const focus = HTMLElement.prototype.focus
+      HTMLElement.prototype.focus = function (options) {
+        focus.call(this, { ...options, preventScroll: true })
+      }
+    })
+    await openPage(page, '/settings', 'Settings')
+    await page.getByLabel('Email').fill('billing')
+    await saveButton(page).tap()
+    await expect(page.getByLabel('Email')).toBeFocused()
+    await expect(page.getByText('Email', { exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByLabel('Email')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByText(/^Enter an email like/)).toBeInViewport({ ratio: 1 })
+  })
+
   test("a problem above Save doesn't push the button behind the tab bar", async ({ page }) => {
     await openPage(page, '/settings', 'Settings')
     await page.route('**/api/settings', (route) =>

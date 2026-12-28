@@ -14,7 +14,8 @@ import { useSaveSettings, type Settings } from './api'
 import { changedSettings, SETTINGS_FIELDS, settingsInput, settingsSchema, type SettingsInput, type SettingsValues } from './schema'
 import styles from './Settings.module.css'
 
-/** The company's details in three panels, with one Save for all of them (SET-2, SET-3). */
+/** The company's details in three panels, with one Save for all of them (SET-2, SET-3). They're the company's, so the
+ * browser doesn't offer those of the person who's typing. */
 export function SettingsForm({ settings }: { settings: Settings }) {
   const t = useText()
   const save = useSaveSettings()
@@ -48,18 +49,18 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     <form className={styles.panels} onSubmit={handleSubmit} noValidate>
       <Panel title={t('settings.company')}>
         <div className={form.form}>
-          <Field label={t('settings.companyName')} required error={error('name')}>
-            {(control) => <Input {...control} {...register('name')} autoComplete="organization" />}
+          <Field label={t('settings.companyName')} required error={error('name')} autoFill="off">
+            {(control) => <Input {...control} {...register('name')} />}
           </Field>
-          <Field label={t('settings.address')} hint={t('settings.addressHint')} error={error('address')}>
-            {(control) => <Textarea {...control} {...register('address')} rows={4} autoComplete="street-address" />}
+          <Field label={t('settings.address')} hint={t('settings.addressHint')} error={error('address')} autoFill="off">
+            {(control) => <Textarea {...control} {...register('address')} rows={4} />}
           </Field>
           <div className={form.row}>
-            <Field label={t('fields.email')} error={error('email')}>
-              {(control) => <Input {...control} {...register('email')} type="email" autoComplete="email" />}
+            <Field label={t('fields.email')} error={error('email')} autoFill="off">
+              {(control) => <Input {...control} {...register('email')} type="email" />}
             </Field>
-            <Field label={t('fields.phone')} error={error('phone')}>
-              {(control) => <Input {...control} {...register('phone')} type="tel" autoComplete="tel" />}
+            <Field label={t('fields.phone')} error={error('phone')} autoFill="off">
+              {(control) => <Input {...control} {...register('phone')} type="tel" />}
             </Field>
           </div>
         </div>
@@ -84,10 +85,10 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       </Panel>
       <Panel title={t('settings.documentNumbers')}>
         <div className={form.row}>
-          <Field label={t('settings.quotePrefix')} hint={t('settings.quotePrefixHint')} error={error('quote_prefix')}>
+          <Field label={t('settings.quotePrefix')} hint={t('settings.quotePrefixHint')} error={error('quote_prefix')} autoFill="off">
             {(control) => <Input {...control} {...register('quote_prefix')} autoCapitalize="characters" spellCheck={false} />}
           </Field>
-          <Field label={t('settings.invoicePrefix')} hint={t('settings.invoicePrefixHint')} error={error('invoice_prefix')}>
+          <Field label={t('settings.invoicePrefix')} hint={t('settings.invoicePrefixHint')} error={error('invoice_prefix')} autoFill="off">
             {(control) => <Input {...control} {...register('invoice_prefix')} autoCapitalize="characters" spellCheck={false} />}
           </Field>
         </div>

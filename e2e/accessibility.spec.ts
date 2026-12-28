@@ -6,7 +6,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { getJson, type Contact, type Deal, type Organization } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
-import { arrowDownTo, expect, openInDarkMode, reseed, test, toast } from './support/fixtures'
+import { arrowDownTo, expect, openInDarkMode, openSearch, reseed, test, toast } from './support/fixtures'
 import { expectLoaded, refuseSettings } from './support/pages'
 import { touchScreen } from './support/screens'
 
@@ -296,7 +296,7 @@ test.describe('with the keyboard alone', () => {
     await page.keyboard.press('Enter')
     await expect(toast(page, 'Organization added')).toBeVisible()
 
-    await page.keyboard.press('Control+k')
+    await openSearch(page)
     await page.keyboard.type('Keyboard Works')
     await expect(page.getByRole('dialog', { name: 'Search' }).getByRole('option', { name: /Keyboard Works Ltd/ })).toBeVisible()
     await page.keyboard.press('Enter')

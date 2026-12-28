@@ -149,6 +149,15 @@ describe('the Settings page', () => {
     expect(field.invoicePrefix()).toHaveAccessibleDescription("What an invoice's number starts with, such as INV-.")
   })
 
+  it("doesn't take a person's own details from the browser for the company's", async () => {
+    serveSettings()
+    await openSettings()
+    for (const control of [field.name(), field.address(), field.email(), field.phone(), field.quotePrefix(), field.invoicePrefix()]) {
+      expect(control).toHaveAttribute('autocomplete', 'off')
+      expect(control.id).toMatch(/search/)
+    }
+  })
+
   it('sends only what changed, says so, and changes the line under the title (Decision 51)', async () => {
     const { sent } = serveSettings()
     const user = await openSettings()

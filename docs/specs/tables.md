@@ -67,7 +67,7 @@ These apply to the Organizations, Contacts and Deals tables. On a phone and a ta
 - **Forms.** New and edited records open in a dialog. The company's settings are a form on a page of their own ([settings.md](settings.md)). On a phone a dialog's form fills the screen, with its fields in one column and its buttons in view at the bottom. On a tablet or a computer, the buttons stay in view when the window is too low for the whole form.
   - While the on-screen keyboard is open, on a phone or a tablet, the dialog keeps to the part of the screen above it, so its buttons and the field you're typing in stay in view. On a turned phone the keyboard leaves room for the field only, so there the buttons come after the last field until it closes.
   - Labels are always visible, and required fields are marked "Required".
-  - Errors appear under the field, and saving moves the focus to the first one, with its message in view.
+  - Errors appear under the field, and saving moves the focus to the first one, with its label, the field and its message in view. Where there's no room for all three, the message comes first.
   - The primary button names the action: "Add contact" or "Save".
   - Dropdowns draw their own caret, a chevron in `--ink` (`--ink-muted` when disabled), 12 px in from the right edge like a date field's calendar icon, so it looks the same in every browser. With a forced-colours theme, such as Windows' contrast themes, the browser's own caret comes back.
 

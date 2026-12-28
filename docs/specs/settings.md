@@ -72,6 +72,7 @@ There's no `created_at` or `created_by`, because nobody adds the settings.
   | Document numbers | Quote prefix | "What a quote's number starts with, such as QT-." |
   | | Invoice prefix | "What an invoice's number starts with, such as INV-." |
 
+  - The browser doesn't offer the reader's own contact details for the company's, such as Safari's "AutoFill Contact".
   - Tax label and Tax rate are side by side, and so are the two prefixes. On a phone every field is in one column.
   - The primary button, "Save", is under the last panel. A problem that isn't about one field, such as the server not answering, is shown just above it, and the page scrolls if it has to, so that the button stays in view.
   - While a save is on its way, "Save" isn't disabled, so it keeps the focus, but a second press does nothing. What you type meanwhile stays, and counts as unsaved.

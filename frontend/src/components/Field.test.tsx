@@ -31,7 +31,7 @@ describe('Field', () => {
     expect(screen.getByRole('textbox', { name: 'Notes' }).id).not.toMatch(/search/)
   })
 
-  it('brings its error into view when it appears on the field that has the focus, and on no other', () => {
+  it('comes into view as a whole, and then its error, when one appears on the field that has the focus, and on no other', () => {
     const seen = vi.spyOn(Element.prototype, 'scrollIntoView')
     const show = (error?: string) => (
       <>
@@ -44,10 +44,14 @@ describe('Field', () => {
       </>
     )
     const { rerender } = render(show())
-    screen.getByRole('textbox', { name: 'Name' }).focus()
+    const name = screen.getByRole('textbox', { name: 'Name' })
+    name.focus()
     rerender(show('Fill this in.'))
-    expect(seen).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
-    expect(seen.mock.contexts[0]).toBe(screen.getAllByText('Fill this in.')[0]!.closest('p'))
+    expect(seen.mock.calls).toEqual([[{ block: 'nearest' }], [{ block: 'nearest' }]])
+    const [field, error] = seen.mock.contexts as HTMLElement[]
+    expect(field).toContainElement(name)
+    expect(field).toContainElement(screen.getByText('Name'))
+    expect(error).toBe(screen.getAllByText('Fill this in.')[0]!.closest('p'))
     seen.mockRestore()
   })
 

@@ -1,4 +1,6 @@
 .field {
+  /* Room above its label when the page scrolls to a field with an error */
+  scroll-margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 6px;
