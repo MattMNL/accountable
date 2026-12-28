@@ -5,7 +5,7 @@ import { useText } from '../lib/language'
 import styles from './Pill.module.css'
 
 /** How a pill looks. Its words say what it means, so an area can use any of these for its own. */
-export type Tone = 'alert' | 'neutral' | 'green' | 'marigold' | 'cerulean'
+export type Tone = 'alert' | 'neutral' | 'grey' | 'green' | 'marigold' | 'cerulean'
 
 // Made once, so a table that redraws its rows skips the icons it has already drawn.
 const CLOCK = <Clock size={12} aria-hidden="true" />
@@ -62,4 +62,10 @@ export function UpcomingPill() {
       {t('pills.upcoming')}
     </Pill>
   )
+}
+
+/** A product that's off the price list (detail 30). Grey, because it needs no attention. */
+export function ArchivedPill() {
+  const t = useText()
+  return <Pill tone="grey">{t('pills.archived')}</Pill>
 }

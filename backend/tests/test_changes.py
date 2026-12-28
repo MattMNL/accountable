@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import Clock
-from tests.helpers import as_person, make_activity, make_contact, make_deal, make_org, ok, who
+from tests.helpers import as_person, make_activity, make_contact, make_deal, make_org, make_product, ok, who
 
 SAM = as_person("Sam Reyes")
 
@@ -38,10 +38,16 @@ def _records(client: TestClient) -> dict[str, tuple[str, dict[str, Any], tuple[s
             ("type", "description", "occurred_at", "follow_up_on", "done"),
             {"done": True},
         ),
+        "products": (
+            "products",
+            make_product(client, "Training day", description="One trainer, on site."),
+            ("name", "description", "unit_price_cents", "is_active"),
+            {"unit_price_cents": 145_000},
+        ),
     }
 
 
-@pytest.mark.parametrize("kind", ["organizations", "contacts", "deals", "activities"])
+@pytest.mark.parametrize("kind", ["organizations", "contacts", "deals", "activities", "products"])
 def test_saving_a_form_unchanged_keeps_who_changed_it_and_when(
     client: TestClient, fixed_clock: Clock, kind: str
 ) -> None:

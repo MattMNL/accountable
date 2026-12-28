@@ -50,6 +50,7 @@ It also has `created_by` and `updated_by`, like every record (Decision 32).
 ## Screens
 
 - **The Products page** has the tables' layout ([tables.md](tables.md)), with Archive in place of Delete on each row or card, and Restore on the archived ones. The filter is called "Status".
-- **After Archive or Restore** in the table, the product leaves the list and the counts change. The focus goes to the next product's name, or to "Add product" when none is left. On the product's page one button takes the other's place and keeps the focus.
+- **After Archive or Restore** in the table, the product leaves the list and the counts change. The focus goes to the next product's name, to the one before it after the last product, or to "Add product" when none is left. If you've moved the focus elsewhere in the meantime, it stays there. On the product's page one button takes the other's place and keeps the focus.
+- **A double click** on Archive or Restore counts as one press, so it never archives the product that takes the row's place, or undoes itself on the product's page. Pressing the button again while the first press is being saved does nothing.
 - **A product's page** has a "Back to Products" link, the name as its title, the unit price under it, with an "Archived" pill beside it when it's archived, and the buttons. Below is one panel, Details, across the page's width in every layout: the unit price, the description, "Added by" and "Last changed by".
 - **A name that's taken** says which product has it, with a link to its page (Decision 4). When that product is archived the message says so, because it isn't in the list you were looking at.

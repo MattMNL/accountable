@@ -1,7 +1,8 @@
 import { useTable, type RowData } from '@tanstack/react-table'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react'
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { isRepeatedClick } from '../../lib/clicks'
 import { cx } from '../../lib/cx'
 import { t, useLanguage, useText } from '../../lib/language'
 import type { RecordKind } from '../../lib/paths'
@@ -13,6 +14,7 @@ import { EmptyState } from '../EmptyState'
 import styles from './DataTable.module.css'
 import { RecordCards } from './RecordCards'
 import { useRowTooltip, type RowTipHandlers } from './RowTooltip'
+import { useFocusAfterLeaving } from './useFocusAfterLeaving'
 
 type Props<TRow extends RowData> = {
   /** The table's name for screen readers, such as "Contacts". */
@@ -33,6 +35,12 @@ type Props<TRow extends RowData> = {
   rowName: (row: TRow) => string
   onEdit?: (row: TRow) => void
   onDelete?: (row: TRow) => void
+  /** Archives a row, or restores an archived one, in place of deleting it (PROD-5). */
+  onArchive?: (row: TRow) => void
+  /** Whether a row is archived, so that its button says Restore. */
+  isArchived?: (row: TRow) => boolean
+  /** What gets the focus when the last row shown has been archived or restored, such as the Add button. */
+  addRef?: RefObject<HTMLElement | null>
   /** Shown when there are no rows at all, such as "No deals yet." with the Add button. */
   empty?: ReactNode
 }
@@ -43,11 +51,14 @@ const ROW_HEIGHT = 44
 // so the rows' icons are drawn when a row first appears and never again (PERF-1).
 const EDIT_ICON = <Pencil size={16} aria-hidden="true" />
 const DELETE_ICON = <Trash2 size={16} aria-hidden="true" />
+const ARCHIVE_ICON = <Archive size={16} aria-hidden="true" />
+const RESTORE_ICON = <ArchiveRestore size={16} aria-hidden="true" />
 
 /** A list of records, sorted and searched in the browser: a table on a computer, and cards on a
  * phone and a tablet (TBL-7). Both show the same rows, from the same columns. */
 export function DataTable<TRow extends RowData>(props: Props<TRow>) {
-  const { label, kind, rows, total, columns, search, sort, onSortChange, getRowId, rowName, onEdit, onDelete, empty } = props
+  const { label, kind, rows, total, columns, search, sort, onSortChange, getRowId, rowName } = props
+  const { onEdit, onDelete, onArchive, isArchived, addRef, empty } = props
   const t = useText()
   const { language } = useLanguage()
   const layout = useScreen()
@@ -79,18 +90,28 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   const recordAt = useCallback((index: number) => shown[index]?.original, [shown])
 
   // The latest handlers, so the rows can keep the same functions and skip drawing again.
-  const latest = useRef({ onEdit, onDelete })
+  const latest = useRef({ onEdit, onDelete, onArchive, getRowId })
   useLayoutEffect(() => {
-    latest.current = { onEdit, onDelete }
-  }, [onEdit, onDelete])
+    latest.current = { onEdit, onDelete, onArchive, getRowId }
+  }, [onEdit, onDelete, onArchive, getRowId])
   const canEdit = Boolean(onEdit)
   const canDelete = Boolean(onDelete)
+  const canArchive = Boolean(onArchive)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const leave = useFocusAfterLeaving(wrapRef, shown, addRef)
   const actions = useMemo(
     () => ({
       edit: canEdit ? (record: TRow) => latest.current.onEdit?.(record) : undefined,
       remove: canDelete ? (record: TRow) => latest.current.onDelete?.(record) : undefined,
+      archive: canArchive
+        ? (record: TRow, event: MouseEvent) => {
+            if (isRepeatedClick(event)) return
+            leave(latest.current.getRowId(record))
+            latest.current.onArchive?.(record)
+          }
+        : undefined,
     }),
-    [canEdit, canDelete],
+    [canEdit, canDelete, canArchive, leave],
   )
 
   if (total === 0) {
@@ -111,7 +132,7 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   // The count comes before the cards: under a list as long as the page, no one would see it.
   if (layout !== 'desktop') {
     return (
-      <div className={styles.wrap}>
+      <div ref={wrapRef} className={styles.wrap}>
         {count}
         <RecordCards
           label={label}
@@ -122,6 +143,8 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
           rowName={rowName}
           onEdit={actions.edit}
           onDelete={actions.remove}
+          onArchive={actions.archive}
+          isArchived={isArchived}
           nothing={nothing}
         />
       </div>
@@ -129,7 +152,7 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
   }
 
   return (
-    <div className={styles.wrap}>
+    <div ref={wrapRef} className={styles.wrap}>
       <RowsTable
         label={label}
         recordCount={shown.length}
@@ -140,6 +163,8 @@ export function DataTable<TRow extends RowData>(props: Props<TRow>) {
         rowName={rowName}
         onEdit={actions.edit}
         onDelete={actions.remove}
+        onArchive={actions.archive}
+        isArchived={isArchived}
         nothing={nothing}
       />
       {count}
@@ -160,6 +185,8 @@ type TableProps<TRow extends RowData> = {
   rowName: (row: TRow) => string
   onEdit?: (row: TRow) => void
   onDelete?: (row: TRow) => void
+  onArchive?: (row: TRow, event: MouseEvent) => void
+  isArchived?: (row: TRow) => boolean
   /** What to say under the headings when there are no rows to show. */
   nothing: ReactNode
 }
@@ -167,7 +194,7 @@ type TableProps<TRow extends RowData> = {
 /** A real table that draws only the rows in view. Spacer rows above and below stand in for the
  * others, so the markup stays a table. */
 function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
-  const { label, recordCount, recordAt, columns, sort, onSort, rowName, onEdit, onDelete, nothing } = props
+  const { label, recordCount, recordAt, columns, sort, onSort, rowName, onEdit, onDelete, onArchive, isArchived, nothing } = props
   const t = useText()
   const { language } = useLanguage()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -185,7 +212,7 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
   const tips = useRowTooltip(scrollRef, true)
   const items = virtualizer.getVirtualItems()
   const { before, after } = spacing(items, virtualizer.getTotalSize())
-  const hasActions = Boolean(onEdit || onDelete)
+  const hasActions = Boolean(onEdit || onDelete || onArchive)
   const columnCount = columns.length + (hasActions ? 1 : 0)
 
   return (
@@ -233,12 +260,14 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
               return (
                 <Row
                   key={item.key}
-                  rowIndex={item.index + 2}
+                  place={item.index}
                   record={record}
                   name={rowName(record)}
                   columns={columns}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onArchive={onArchive}
+                  archived={isArchived?.(record) ?? false}
                   tipHandlers={tips.handlers}
                 />
               )
@@ -254,20 +283,24 @@ function RowsTable<TRow extends RowData>(props: TableProps<TRow>) {
 }
 
 type RowProps<TRow extends RowData> = {
-  rowIndex: number
+  /** Its place in the table, counted from 0. */
+  place: number
   record: TRow
   name: string
   columns: readonly ColumnSpec<TRow>[]
   onEdit?: (row: TRow) => void
   onDelete?: (row: TRow) => void
+  onArchive?: (row: TRow, event: MouseEvent) => void
+  archived: boolean
   tipHandlers: RowTipHandlers
 }
 
 /** One row. It draws again only when its record or the language changes. */
-const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, columns, onEdit, onDelete, tipHandlers }: RowProps<TRow>) {
+const Row = memo(function Row<TRow extends RowData>(props: RowProps<TRow>) {
+  const { place, record, name, columns, onEdit, onDelete, onArchive, archived, tipHandlers } = props
   const t = useText()
   return (
-    <tr aria-rowindex={rowIndex}>
+    <tr aria-rowindex={place + 2} data-place={place}>
       {columns.map((spec) => (
         <td key={spec.id} className={cx(spec.kind === 'number' && styles.num)}>
           {spec.wraps ? (
@@ -279,7 +312,7 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
           )}
         </td>
       ))}
-      {onEdit || onDelete ? (
+      {onEdit || onDelete || onArchive ? (
         <td className={styles.actions}>
           <div>
             {onEdit ? (
@@ -304,6 +337,18 @@ const Row = memo(function Row<TRow extends RowData>({ rowIndex, record, name, co
                 {...tipHandlers}
               >
                 {DELETE_ICON}
+              </button>
+            ) : null}
+            {onArchive ? (
+              <button
+                type="button"
+                aria-label={t(archived ? 'actions.restoreRecord' : 'actions.archiveRecord', { name })}
+                data-tip={t(archived ? 'actions.restore' : 'actions.archive')}
+                className={buttonStyles.icon}
+                onClick={(event) => onArchive(record, event)}
+                {...tipHandlers}
+              >
+                {archived ? RESTORE_ICON : ARCHIVE_ICON}
               </button>
             ) : null}
           </div>

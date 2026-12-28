@@ -1,6 +1,6 @@
 // Layout (GEN-3): at 1280 px wide nothing scrolls sideways except the pipeline board, and the user
 // menu sits at the top bar's right (NAV-4). On phones and tablets, upright and turned, the same holds
-// on every page, all the text can be read, and nothing ends under the tab bar. Screenshots of the
+// on every page, but for the tab bar at 320 px, all the text can be read, and nothing ends under the tab bar. Screenshots of the
 // dashboard and the pipeline go with the report, to compare with Mockup C's.
 
 import { getJson, type Deal, type Organization } from './support/api'
@@ -23,6 +23,8 @@ for (const name of [...PHONES, ...TABLETS]) {
   test.describe(`on ${name}, ${width} × ${height}`, () => {
     test.use(touchScreen(name))
     const isPhone = (PHONES as readonly string[]).includes(name)
+    // Six names don't fit at 320 px (NAV-1).
+    const tabBarMay = name === 'a small phone'
 
     test('every page fits: nothing scrolls sideways but the board, all the text can be read, and nothing is under the tab bar', async ({
       page,
@@ -30,7 +32,7 @@ for (const name of [...PHONES, ...TABLETS]) {
     }) => {
       for (const [path, heading] of await everyPage(request)) {
         await openPage(page, path, heading)
-        expect(await sidewaysScrollers(page), `sideways scrolling on ${path}`).toEqual([])
+        expect(await sidewaysScrollers(page, { tabBarMay }), `sideways scrolling on ${path}`).toEqual([])
         expect(await unreadableText(page), `text that can't be read on ${path}`).toEqual([])
         expect(await spillingButtons(page), `words outside their button on ${path}`).toEqual([])
         expect(await crampedStages(page), `stages wider than their column on ${path}`).toEqual([])
@@ -52,13 +54,14 @@ for (const name of [...PHONES, ...TABLETS]) {
         ['/deals', 'Add deal', 'Add deal', 'Add deal'],
         ['/contacts', 'Add contact', 'Add contact', 'Add contact'],
         ['/organizations', 'Add organization', 'Add organization', 'Add organization'],
+        ['/products', 'Add product', 'Add product', 'Add product'],
         [`/deals/${deal.id}`, 'Delete', `Delete ${deal.name}?`, 'Delete deal'],
       ] as const) {
         await page.goto(path)
         await page.getByRole('button', { name: open, exact: true }).tap()
         const box = page.getByRole(open === 'Delete' ? 'alertdialog' : 'dialog', { name: dialog })
         await expect(box.getByRole('button', { name: save })).toBeVisible()
-        expect(await sidewaysScrollers(page), `sideways scrolling in "${dialog}"`).toEqual([])
+        expect(await sidewaysScrollers(page, { tabBarMay }), `sideways scrolling in "${dialog}"`).toEqual([])
         expect(await unreadableText(page), `text that can't be read in "${dialog}"`).toEqual([])
         if (isPhone) {
           await expect(box.getByRole('button', { name: save })).toBeInViewport({ ratio: 1 })
@@ -88,7 +91,7 @@ test.describe('at 1280 px wide', () => {
   test("the sample data's names and details can be read in full in the tables and on the dashboard", async ({ page }) => {
     // Tall enough for the tables to draw every row.
     await page.setViewportSize({ width: 1280, height: 4200 })
-    for (const path of ['/deals', '/contacts', '/organizations']) {
+    for (const path of ['/deals', '/contacts', '/organizations', '/products', '/products?filter=archived']) {
       await page.goto(path)
       await expect(page.locator('tbody a').first()).toBeVisible()
       expect(await cutOffText(page), `text cut off on ${path}`).toEqual([])

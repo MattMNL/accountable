@@ -173,7 +173,7 @@
     gap: 0;
     height: 100%;
   }
-  /* As wide as its name needs, with the room that's left shared out: "Organizations" fits at 320 px */
+  /* As wide as its name needs, with the room that's left shared out. When six don't fit, the bar scrolls (NAV-1) */
   .navLink {
     flex: 1 1 auto;
     max-width: 120px;

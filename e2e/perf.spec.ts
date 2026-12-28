@@ -1,5 +1,5 @@
 // The speed tests (PERF-1 to PERF-3), on the large data: 1,000 organizations, 3,000
-// contacts, 2,000 deals and 10,000 activities. Afterwards the normal data goes back.
+// contacts, 2,000 deals, 10,000 activities and 1,000 products. Afterwards the normal data goes back.
 //
 // Users run the dev server, so that's what is measured: each page is visited
 // once first, times are taken inside the page from the action to the change on screen, and
@@ -20,8 +20,16 @@ test.beforeAll(() => {
   test.setTimeout(180_000)
   seed('large')
   // The large data is what PERF-1 says: 1,000 organizations with different names, 3,000
-  // contacts, 2,000 deals with 400 of them open, and 10,000 activities.
-  expect(countRecords()).toEqual({ organizations: 1000, names: 1000, contacts: 3000, deals: 2000, open_deals: 400, activities: 10_000 })
+  // contacts, 2,000 deals with 400 of them open, 10,000 activities, and 1,000 products.
+  expect(countRecords()).toEqual({
+    organizations: 1000,
+    names: 1000,
+    contacts: 3000,
+    deals: 2000,
+    open_deals: 400,
+    activities: 10_000,
+    products: 1000,
+  })
 })
 
 test.afterAll(() => {
@@ -50,15 +58,17 @@ function note(what: string, result: { middle: number; times: number[] }) {
   test.info().annotations.push({ type: what, description: `${result.middle} ms (tries: ${result.times.join(', ')} ms)` })
 }
 
+// `shown` is how many the page starts with. Products leaves out its 100 archived ones (PROD-2).
 const TABLES = [
-  { link: 'Organizations', noun: 'organizations', total: '1,000', search: 'Search organizations' },
-  { link: 'Contacts', noun: 'contacts', total: '3,000', search: 'Search contacts' },
-  { link: 'Deals', noun: 'deals', total: '2,000', search: 'Search deals' },
+  { link: 'Organizations', noun: 'organizations', shown: '1,000', total: '1,000', search: 'Search organizations' },
+  { link: 'Contacts', noun: 'contacts', shown: '3,000', total: '3,000', search: 'Search contacts' },
+  { link: 'Deals', noun: 'deals', shown: '2,000', total: '2,000', search: 'Search deals' },
+  { link: 'Products', noun: 'products', shown: '900', total: '1,000', search: 'Search products' },
 ]
 
-for (const { link, noun, total, search } of TABLES) {
+for (const { link, noun, shown, total, search } of TABLES) {
   test(`${link}: the page shows its data within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
-    const all = `Showing ${total} of ${total} ${noun}`
+    const all = `Showing ${shown} of ${total} ${noun}`
     const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
     const fromDashboard = async () => {
       await page.goto('/')
@@ -76,7 +86,7 @@ for (const { link, noun, total, search } of TABLES) {
       fromDashboard,
     )
     note(`${link} page`, opened)
-    expect(opened.middle, `${link} showed its ${total} rows in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
+    expect(opened.middle, `${link} showed its ${shown} rows in ${opened.middle} ms`).toBeLessThan(PAGE_LIMIT)
 
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link }).click()
     await allShown()
@@ -84,7 +94,7 @@ for (const { link, noun, total, search } of TABLES) {
     const searched = await middleOfThree(
       page,
       () => box.fill('gr'),
-      { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+      { selector: COUNT_LINE, text: `^Showing (?!${shown} of)` },
       async () => {
         await box.fill('')
         await allShown()
@@ -110,7 +120,7 @@ for (const { link, noun, total, search } of TABLES) {
       const filtered = await middleOfThree(
         page,
         () => filters.getByRole('button').nth(1).click(),
-        { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+        { selector: COUNT_LINE, text: `^Showing (?!${shown} of)` },
         async () => {
           await filters.getByRole('button').first().click()
           await allShown()
@@ -247,9 +257,9 @@ async function fromDashboard(page: Page) {
 for (const screen of ['a phone', 'a tablet'] as const) {
   test.describe(`the cards on ${screen}`, () => {
     test.use(touchScreen(screen))
-    for (const { link, noun, total, search } of TABLES) {
+    for (const { link, noun, shown, total, search } of TABLES) {
       test(`${link}: they show within 1 second, and search, sort and filter within 100 ms`, async ({ page }) => {
-        const all = `Showing ${total} of ${total} ${noun}`
+        const all = `Showing ${shown} of ${total} ${noun}`
         const allShown = () => expect(page.locator(COUNT_LINE)).toHaveText(all)
         const cards = `ul[aria-label="${link}"] > li`
         await page.goto(`/${noun}`)
@@ -271,7 +281,7 @@ for (const screen of ['a phone', 'a tablet'] as const) {
         const searched = await middleOfThree(
           page,
           () => box.fill('gr'),
-          { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+          { selector: COUNT_LINE, text: `^Showing (?!${shown} of)` },
           async () => {
             await box.fill('')
             await allShown()
@@ -298,7 +308,7 @@ for (const screen of ['a phone', 'a tablet'] as const) {
           const filtered = await middleOfThree(
             page,
             () => choose(1),
-            { selector: COUNT_LINE, text: `^Showing (?!${total} of)` },
+            { selector: COUNT_LINE, text: `^Showing (?!${shown} of)` },
             async () => {
               await choose(0)
               await allShown()

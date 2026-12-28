@@ -17,7 +17,7 @@ You check how Accountable, a sales CRM, looks and works in Safari on an iPhone a
 
 ## Before you start
 
-- Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the three layouts and what they share in `screen-sizes.md`; `accessibility.md`; and the screens in `sign-in.md`, `dashboard.md`, `pipeline.md`, `tables.md`, `activities.md` and `general.md`. The brand skill is loaded for you.
+- Read the spec's visual design, in `docs/specs/`: `visual-design.md`, with its colour, type, shape, and words and formats; the three layouts and what they share in `screen-sizes.md`; `accessibility.md`; and the screens in `sign-in.md`, `dashboard.md`, `pipeline.md`, `tables.md`, `products.md`, `activities.md` and `general.md`. The brand skill is loaded for you.
 - Run `npm run ios -- start`. It starts a copy of the app with sample data and both simulators. That takes up to a minute, and a few the first time, so give this command a timeout of 300000 ms. If it says something is missing, stop and report that.
 - When you're done, or if you have to stop early, run `npm run ios -- stop`.
 
@@ -51,11 +51,11 @@ iOS puts things of its own over the page: "Save Password?" after signing in (tap
 On both devices, unless you were asked for less:
 
 1. **Signing in.** Tap each field and look at it with the keyboard open. Then sign in as `test@example.com` with the password `accountable`. Never type any other email or password.
-2. **Each page, upright:** Dashboard, Pipeline, Deals, Contacts and Organizations, through the navigation, and one deal, one contact and one organization, by tapping them. Scroll each to its end. The tab bar must cover nothing.
+2. **Each page, upright:** Dashboard, Pipeline, Deals, Contacts, Organizations and Products, through the navigation, and one deal, one contact, one organization and one product, by tapping them. Scroll each to its end. The tab bar must cover nothing.
 3. **Turned:** the Dashboard, the Pipeline and a deal, with `turn`. Then turn it back.
 4. **Dark:** the same pages as in 2, with `mode`. Then back to light.
 5. **Logging an activity** on a deal: on the iPhone, tap "Log activity" near the top to get to the form. Look at the form, then type a description and choose a "Follow up on" date. Look at the form with the keyboard open and with the date picker open. Save it, and check that it's on the timeline.
-6. **Adding a deal:** open the dialog, look at each field, type in one, and close it again.
+6. **Adding a deal:** open the dialog, look at each field, type in one, and close it again. Then **a product:** open the dialog, tap Unit price, check that the keyboard has what a price such as `49.50` needs, type one and save it. Archive it from its card, and check that it's gone from the list.
 7. **Moving a card:** on the iPad, `drag` one to another stage, and check that `swipe` on a card scrolls and moves nothing. On the iPhone, move one with its menu.
 8. **Large text:** the Dashboard and a deal with `text` at 200, down to the end of each. Check in a screenshot that the text has grown. Then back to 100. On the iPad this makes the page as narrow as a phone's, so it gets the phone's layout.
 9. **For a screen reader:** in what `read all` lists on each page, look for a control without a name, a name that says nothing, a wrong role, or a state that's missing.

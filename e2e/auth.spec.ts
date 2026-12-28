@@ -8,7 +8,19 @@ import { API_URL, TEST_USER } from './support/servers'
 
 test.use({ storageState: SIGNED_OUT })
 
-const PAGES = ['/', '/pipeline', '/deals', '/deals/1', '/contacts', '/contacts/1', '/organizations', '/organizations/1', '/no-such-page']
+const PAGES = [
+  '/',
+  '/pipeline',
+  '/deals',
+  '/deals/1',
+  '/contacts',
+  '/contacts/1',
+  '/organizations',
+  '/organizations/1',
+  '/products',
+  '/products/1',
+  '/no-such-page',
+]
 
 test('signed out, every page shows the sign-in screen and nothing else', async ({ page }) => {
   for (const path of PAGES) {
@@ -26,6 +38,8 @@ test('signed out, the API refuses everything but its config', async ({ playwrigh
     '/api/organizations',
     '/api/contacts',
     '/api/deals',
+    '/api/products',
+    '/api/products/1',
     '/api/pipeline',
     '/api/dashboard',
     '/api/search?q=a',
@@ -34,6 +48,8 @@ test('signed out, the API refuses everything but its config', async ({ playwrigh
     expect(reply.status(), path).toBe(401)
   }
   expect((await request.post('/api/organizations', { data: { name: 'Not Allowed Ltd' } })).status()).toBe(401)
+  expect((await request.post('/api/products', { data: { name: 'Not allowed', unit_price_cents: 100 } })).status()).toBe(401)
+  expect((await request.patch('/api/products/1', { data: { is_active: false } })).status()).toBe(401)
   expect(await (await request.get('/api/config')).json()).toEqual({ mode: 'local', supabase_url: null, publishable_key: null })
   await request.dispose()
 })

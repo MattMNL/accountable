@@ -139,6 +139,15 @@ export async function arrowDownTo(page: Page, item: Locator) {
   }
 }
 
+/** Presses Tab until `target` has the focus, as someone with only a keyboard would. */
+export async function tabTo(page: Page, target: Locator, most = 80) {
+  for (let i = 0; i < most; i++) {
+    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
+    await page.keyboard.press('Tab')
+  }
+  throw new Error(`Tab never reached ${target}`)
+}
+
 // --- The pipeline board -------------------------------------------------------------------
 
 /** A board column, found by its stage's name, such as "Qualified". */

@@ -1,6 +1,7 @@
 import io
 import warnings
 from datetime import date, datetime
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -11,9 +12,10 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SAWarning
 
 from accountable import db, migrations, users
 from accountable.crm import tables
+from accountable.products.tables import products
 
 SAMPLE = users.SAMPLE_USER_ID
-EXPRESSION_INDEXES = {"ix_organizations_name_lower", "ix_contacts_email_lower"}
+EXPRESSION_INDEXES = {"ix_organizations_name_lower", "ix_contacts_email_lower", "ix_products_name_lower"}
 
 
 def sqlite_objects() -> dict[str, str]:
@@ -26,13 +28,14 @@ def sqlite_objects() -> dict[str, str]:
 def test_on_an_empty_database_the_migrations_build_the_tables_the_code_has() -> None:
     # Each test's database is a copy of one the migrations built on an empty file.
     with db.get_engine().connect() as conn:
-        assert migrations.current_revision(conn) == migrations.head() == "0002"
+        assert migrations.current_revision(conn) == migrations.head() == "0003"
         assert compare_metadata(MigrationContext.configure(conn), db.metadata) == []
     # SQLite can't read back indexes on lower(), so alembic can't compare them: they're
     # checked by name here.
     objects = sqlite_objects()
     assert "lower(name)" in objects["ix_organizations_name_lower"]
     assert "lower(email)" in objects["ix_contacts_email_lower"]
+    assert "UNIQUE INDEX" in objects["ix_products_name_lower"] and "lower(name)" in objects["ix_products_name_lower"]
 
 
 def make_old_database() -> None:
@@ -104,7 +107,7 @@ def test_an_old_database_is_upgraded_and_keeps_its_rows_with_sample_data_as_thei
     make_old_database()
     assert migrations.upgrade() is False
     with db.read() as conn:
-        assert migrations.current_revision(conn) == "0002"
+        assert migrations.current_revision(conn) == "0003"
         for table in [tables.organizations, tables.contacts, tables.deals, tables.activities]:
             row = conn.execute(sa.select(table)).one()
             assert (row.created_by, row.updated_by) == (SAMPLE, SAMPLE), table.name
@@ -112,21 +115,56 @@ def test_an_old_database_is_upgraded_and_keeps_its_rows_with_sample_data_as_thei
         assert (event.to_value, event.created_by) == ("qualified", SAMPLE)
         contact = conn.execute(sa.select(tables.contacts)).one()
         assert (contact.first_name, contact.email, contact.organization_id) == ("Dana", "Dana@Northwind.example", 1)
+        # It isn't a new database, so it starts with no products (DATA-2).
+        assert conn.execute(sa.select(products)).all() == []
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     assert EXPRESSION_INDEXES <= set(sqlite_objects())
 
 
+def test_a_database_from_before_there_were_products_gets_an_empty_table_and_keeps_its_rows() -> None:
+    db.reset_engine()
+    db.db_path().unlink()
+    make_old_database()
+    with db.get_engine().connect() as conn:
+        # SQLite rebuilds its tables in 0002, which needs the foreign keys off, as in upgrade().
+        raw: Any = conn.connection.driver_connection
+        raw.execute("PRAGMA foreign_keys=OFF")
+        with conn.begin():
+            command.stamp(migrations.config(conn), "0001")
+            command.upgrade(migrations.config(conn), "0002")
+    db.reset_engine()
+    records = [tables.organizations, tables.contacts, tables.deals, tables.activities, tables.events, db.users]
+
+    def rows() -> dict[str, list[tuple[object, ...]]]:
+        with db.read() as conn:
+            return {table.name: [tuple(row) for row in conn.execute(sa.select(table))] for table in records}
+
+    before = rows()
+    assert all(before.values())
+    assert not sa.inspect(db.get_engine()).has_table("products")
+    assert migrations.upgrade() is False
+    assert rows() == before
+    with db.read() as conn:
+        assert conn.execute(sa.select(products)).all() == []
+
+
 @pytest.mark.parametrize(
     ("table", "values"),
-    [("organizations", {"name": "NORTHWIND"}), ("contacts", {"first_name": "Dee", "email": "dana@northwind.EXAMPLE"})],
+    [
+        ("organizations", {"name": "NORTHWIND"}),
+        ("contacts", {"first_name": "Dee", "email": "dana@northwind.EXAMPLE"}),
+        ("products", {"name": "TRAINING day", "unit_price_cents": 100}),
+    ],
 )
-def test_an_upgraded_database_still_refuses_duplicates(table: str, values: dict[str, str]) -> None:
+def test_an_upgraded_database_still_refuses_duplicates(table: str, values: dict[str, Any]) -> None:
     db.reset_engine()
     db.db_path().unlink()
     make_old_database()
     migrations.upgrade()
     moment = datetime(2026, 12, 1)
     who = {"created_at": moment, "updated_at": moment, "created_by": SAMPLE, "updated_by": SAMPLE}
+    with db.transaction() as conn:
+        conn.execute(products.insert().values(name="Training day", unit_price_cents=100, **who))
     with pytest.raises(IntegrityError, match="UNIQUE"), db.transaction() as conn:
         conn.execute(db.metadata.tables[table].insert().values(**values, **who))
 
@@ -159,15 +197,18 @@ def postgres_sql() -> str:
     return output.getvalue()
 
 
-def test_both_migrations_compile_for_postgres_with_row_level_security_on_every_table() -> None:
+def test_the_migrations_compile_for_postgres_with_row_level_security_on_every_table() -> None:
     sql = postgres_sql()
     names = [table.name for table in db.metadata.sorted_tables]
+    assert "products" in names
     for table in names:
         assert f"CREATE TABLE {table} (" in sql, table
     for table in [*names, "alembic_version"]:
         assert f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;' in sql, table
     # Postgres has a real boolean, and changes the tables in place.
     assert "done BOOLEAN DEFAULT false NOT NULL" in sql
+    assert "is_active BOOLEAN DEFAULT true NOT NULL" in sql
+    assert "CREATE UNIQUE INDEX ix_products_name_lower ON products (lower(name));" in sql
     assert "ALTER TABLE organizations ALTER COLUMN created_by SET NOT NULL;" in sql
     assert "_alembic_tmp" not in sql
     assert sql.rstrip().endswith("COMMIT;")

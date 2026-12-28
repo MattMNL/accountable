@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import accountable
 from accountable import auth, errors
 from accountable.schemas import add_field_problems, problem_for
-from tests.helpers import make_contact, make_deal, make_org
+from tests.helpers import archive, make_contact, make_deal, make_org, make_product, ok
 
 CHOOSE = ("Choose one from the list.", {"code": "choose_from_list"})
 ONE_RECORD = ("Log the activity on a contact or a deal.", {"code": "choose_one_record"})
@@ -24,6 +24,7 @@ DESCRIPTION = ("Enter a description.", {"code": "enter_description"})
 ORGANIZATION = ("Choose an organization.", {"code": "choose_organization"})
 VALUE = ("Enter a whole number of dollars from $0 to $100,000,000.", {"code": "enter_value"})
 PROBABILITY = ("Enter a whole percentage from 0 to 100.", {"code": "enter_probability"})
+PRICE = ("Enter a price from $0.00 to $1,000,000.00, such as $49.50.", {"code": "enter_price"})
 DATE_AND_TIME = ("Enter a date and time.", {"code": "enter_date_and_time"})
 
 
@@ -154,6 +155,12 @@ def problems(response: Any) -> dict[str, tuple[str, dict[str, Any]]]:
             {"stage": "new", "before_id": "x", "after_id": "x"},
             {"before_id": CARD, "after_id": CARD},
         ),
+        ("/api/products", {}, {"name": NAME, "unit_price_cents": PRICE}),
+        (
+            "/api/products",
+            {"name": "x" * 121, "description": "x" * 501, "unit_price_cents": "49.50"},
+            {"name": too_long(120, "120"), "description": too_long(500, "500"), "unit_price_cents": PRICE},
+        ),
         (
             "/api/organizations",
             ["not", "an", "object"],
@@ -190,6 +197,36 @@ def test_a_duplicate_has_the_other_records_name_with_its_code(client: TestClient
     }
 
 
+def test_a_product_name_in_use_says_so_in_its_own_words_when_that_one_is_archived(client: TestClient) -> None:
+    product = make_product(client, "Training day")
+    active = client.post("/api/products", json={"name": "training DAY", "unit_price_cents": 100})
+    assert active.status_code == 409
+    assert problems(active) == {
+        "name": (
+            "Another product already has this name: Training day.",
+            {"code": "product_name_in_use", "name": "Training day"},
+        )
+    }
+    archive(client, product["id"])
+    archived = client.post("/api/products", json={"name": "training DAY", "unit_price_cents": 100})
+    assert archived.status_code == 409
+    assert problems(archived) == {
+        "name": (
+            "An archived product already has this name: Training day. Restore it, or use another name.",
+            {"code": "archived_product_name_in_use", "name": "Training day"},
+        )
+    }
+
+
+def test_archiving_takes_only_true_or_false(client: TestClient) -> None:
+    product = make_product(client)
+    for value in [None, "false", 0]:
+        response = client.patch(f"/api/products/{product['id']}", json={"is_active": value})
+        assert response.status_code == 422
+        assert problems(response) == {"is_active": ("Choose active or archived.", {"code": "choose_active"})}
+    assert ok(client.get(f"/api/products/{product['id']}"))["is_active"] is True
+
+
 def test_the_deal_rules_have_codes(client: TestClient) -> None:
     organization = make_org(client, "Northwind")
     elsewhere = make_contact(client)
@@ -217,6 +254,7 @@ def test_the_deal_rules_have_codes(client: TestClient) -> None:
         ("/api/contacts/999", "Contact not found.", "contact_not_found"),
         ("/api/deals/999", "Deal not found.", "deal_not_found"),
         ("/api/activities/999", "Activity not found.", "activity_not_found"),
+        ("/api/products/999", "Product not found.", "product_not_found"),
         ("/api/organizations/999/delete-impact", "Organization not found.", "organization_not_found"),
         ("/api/deals/999/delete-impact", "Deal not found.", "deal_not_found"),
     ],

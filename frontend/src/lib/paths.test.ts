@@ -7,6 +7,8 @@ describe('paths', () => {
     expect(recordPath({ kind: 'organization', id: 3 })).toBe('/organizations/3')
     expect(recordPath({ kind: 'contact', id: 4 })).toBe('/contacts/4')
     expect(recordPath({ kind: 'deal', id: 12 })).toBe('/deals/12')
+    expect(recordPath({ kind: 'product', id: 7 })).toBe('/products/7')
+    expect(apiPath('product')).toBe('/api/products')
     expect(apiPath('deal', 12)).toBe('/api/deals/12')
     expect(apiPath('contact')).toBe('/api/contacts')
   })

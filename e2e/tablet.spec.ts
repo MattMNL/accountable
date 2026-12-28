@@ -11,10 +11,10 @@ test.beforeEach(() => reseed())
 test.describe('on a tablet', () => {
   test.use(touchScreen('a tablet'))
 
-  test('a rail on the left has the five links, with the open page marked', async ({ page }) => {
+  test('a rail on the left has the six links, with the open page marked', async ({ page }) => {
     await page.goto('/')
     const rail = page.getByRole('navigation', { name: 'Main' })
-    await expect(rail.getByRole('link')).toHaveText(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
+    await expect(rail.getByRole('link')).toHaveText(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations', 'Products'])
     await rail.getByRole('link', { name: 'Deals' }).tap()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deals')
     await expect(rail.getByRole('link', { name: 'Deals' })).toHaveAttribute('aria-current', 'page')
@@ -30,6 +30,7 @@ test.describe('on a tablet', () => {
     ['/deals', 'Deals'],
     ['/contacts', 'Contacts'],
     ['/organizations', 'Organizations'],
+    ['/products', 'Products'],
   ] as const) {
     test(`${list} are cards in two columns, read across`, async ({ page }) => {
       await page.goto(path)

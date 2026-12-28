@@ -66,6 +66,7 @@ Run these in the project folder.
 - **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
 - **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
 - **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
+- **`npm run empty`** deletes every record in that same file, so you can start with your own, and keeps the people who have signed in. It never touches Supabase. It asks first, as `npm run seed` does, and you can't undo it.
 - **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode, on ports of its own and with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. Two worktrees can run them at the same time, with nothing to set. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
@@ -462,7 +463,42 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 ## Products (branch `products`)
 
 - **Intent: written and questioned.** `docs/changes/products/intent.md` holds the change's text and the answers to three questions: `npm run empty` is new in this change and works only on the local database, Products is a sixth tab on a phone, where the bar scrolls sideways if all six don't fit, and a database that already has data starts with no products.
-- **Spec: written, not yet approved.** `docs/specs/products.md` is new (PROD-1 to PROD-5, detail 30, Decision 49), with DATA-5 for `npm run empty`. `docs/spec.md` and twelve other area files are brought up to date. Nothing is built yet.
+- **Spec: written.** `docs/specs/products.md` is new (PROD-1 to PROD-5, detail 30, Decision 49), with DATA-5 for `npm run empty`. `docs/spec.md` and twelve other area files are brought up to date.
   - *Measured for it* (Dec 28), on a throwaway local copy in Chrome with a sixth tab added to the page: all six fit from 347 px wide in English, 356 px in Dutch and 361 px in Spanish. The longer text in the top bar's search field fits in all three languages.
-  - *Unit tests today:* all 657 Vitest tests pass, and the slowest takes 0.5 seconds. The slowest of the backend's takes 0.13.
+  - *Unit tests before the build:* all 657 Vitest tests pass, and the slowest takes 0.5 seconds. The slowest of the backend's takes 0.13.
   - *Found, not fixed:* on SQLite, an organization's name isn't compared properly when it has an accented capital. With "ÉLAN Studio" there, "élan studio" is accepted as a second one, and "ÉLAN Studio" again gives a 500 instead of the message. The check uses SQLite's `lower()`, which changes only A to Z, and a contact's email is checked the same way. Not tried on Supabase, where Postgres's `lower()` changes every letter. The spec has products use `fold()`, so they don't get this fault.
+- **Build: done, not yet reviewed** (Dec 28). The seven steps of the plan, in its order.
+- **Don't run `npm run dev` on this branch before the merge.** It would add the products table to the team's database, and `main` can't start on a database that has it (the plan's risk 3).
+- **The plan's Proof, line by line.** Every test it names is written, and passes.
+  - *pytest:*
+    - `test_products.py`: adding, reading, editing and listing, prices, names in use, missing and long texts, archiving and restoring, no delete, and a 404
+    - `test_search.py`: part of a name in any case, at most 5, the price in cents, never an archived one
+    - `test_seed.py`: 12 products, two of them archived, 1,000 in the large set, and the CRM's sample data unchanged
+    - `test_empty.py`: every line of the Proof's
+    - `test_migrations.py`: an old database gets an empty table and keeps its rows, a duplicate is refused, and row-level security on Postgres
+    - `test_startup.py`: a new database starts with products, one with data gets none
+    - `test_layout.py`, with `seed/data.py`; `test_errors.py`, with the new words and codes; and `test_auth.py`, which covers the new routes as it is
+  - *Vitest:*
+    - `lib/forms.test.ts`, `lib/format.test.ts` and `Money.test.tsx`: prices typed and written in the three languages
+    - `DuplicateMessage.test.tsx`: the link on the right words, for a product called "name" too
+    - `DataTable.test.tsx` and `RecordCards.test.tsx`: Archive and Restore, and the four places the focus can go
+    - `products/schema.test.ts`, `ProductForm.test.tsx`, `ProductsPage.test.tsx` and `ProductPage.test.tsx`: every line of the Proof's
+    - `GlobalSearch.test.tsx`: the Products group, with prices in the page's language
+    - `AppShell.test.tsx` and `App.test.tsx`: six links, two addresses, the open tab scrolled into view
+    - `catalogues.test.ts`, `layout.test.ts` and `build.test.ts` pass as they are
+    - Added: `products/api.test.ts`, for what a change refreshes
+  - *Playwright:*
+    - `products.spec.ts`: its four tests
+    - `reset.spec.ts`: `npm run empty` on "no" and "yes", and `npm run seed` bringing the products back
+    - `phone.spec.ts`: a product by tapping only, and the tab bar at 390 and 320 px in three languages
+    - `perf.spec.ts`: the Products page within 1 second, and its search, sort and filter within 100 ms, on a computer, a phone and a tablet
+    - `language.spec.ts`: prices in Dutch and Spanish, and "49,50" typed in Dutch saved as 4950 cents
+    - Products added to `navigation`, `search`, `accessibility`, `layout`, `large-text`, `language`, `tablet`, `theme`, `auth` and `who`, and to `menu`, for the search field's new name
+  - *Each new or changed test seen failing once:* yes, by breaking 194 things one at a time in copies of the project. Taking each fix out where the app uses it showed that eight had no unit test, such as the refresh after saving. They have one now.
+  - *The tab bar, measured again on the built app:* all six fit from 347 px in English, 356 in Dutch and 361 in Spanish, as before the build.
+  - *Every unit test under a second:* yes. The slowest of Vitest's takes 0.5 seconds, and of pytest's 0.2.
+  - *`npm run check`:* passes in one run on the final code: 731 Vitest, 284 pytest and 225 end-to-end tests, and none needed a rerun.
+- **Found while building, and fixed:**
+  - A double click on Archive archived two products, because the next one is under the pointer by then. It now counts as one press.
+  - The open page's tab stayed out of view when a phone was turned upright. It now comes back into view. Checked in Chrome after turning the window, after a change of language and at a page 195 px wide, as with text at 200%. That may also solve the tab that was half off the screen on the iPhone ("Still open" under `iphone-fixes`), which only `ios-check` can show.
+- **Left for Test and Deploy:** `ios-check`, for the price field with the on-screen keyboard (risk 5), the six tabs and Archive on a card; `ui-check`; and the review.

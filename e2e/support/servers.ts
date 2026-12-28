@@ -169,6 +169,7 @@ import json
 from sqlalchemy import distinct, func, select
 from accountable import db
 from accountable.crm import meta, tables
+from accountable.products.tables import products
 with db.read() as conn:
     def count(query):
         return conn.execute(query).scalar_one()
@@ -179,6 +180,7 @@ with db.read() as conn:
         "deals": count(select(func.count()).select_from(tables.deals)),
         "open_deals": count(select(func.count()).select_from(tables.deals).where(tables.deals.c.stage.in_(meta.OPEN_STAGES))),
         "activities": count(select(func.count()).select_from(tables.activities)),
+        "products": count(select(func.count()).select_from(products)),
     }))
 `
 

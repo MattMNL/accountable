@@ -15,10 +15,28 @@ describe('the app shell', () => {
   })
 })
 
+describe('the Products pages', () => {
+  it.each([
+    ['/products', 'Products'],
+    // The outline, while the product loads.
+    ['/products/7', 'Product'],
+  ])('are at %s, with Products marked as the open page', (route, title) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    renderWithProviders(<App />, { route })
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    const open = screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(open.map((link) => link.textContent)).toEqual(['Products'])
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('signed out (AUTH-2)', () => {
   const signedOut = { status: 'signed-out', mode: 'supabase', signIn: vi.fn(() => Promise.resolve(null)) } as const
 
-  it.each(['/', '/pipeline', '/deals', '/deals/12', '/contacts/3', '/organizations', '/no-such-page'])(
+  it.each(['/', '/pipeline', '/deals', '/deals/12', '/contacts/3', '/organizations', '/products', '/products/7', '/no-such-page'])(
     '%s shows the sign-in screen and nothing else',
     (route) => {
       renderWithProviders(<App />, { route, session: signedOut })

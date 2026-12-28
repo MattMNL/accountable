@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLanguage } from '../test/language'
-import { formatAxisMoney, formatCount, formatMoney, formatNumber, formatPercent, initials } from './format'
+import { formatAxisMoney, formatCount, formatMoney, formatNumber, formatPercent, formatPrice, initials, priceToEdit } from './format'
 
 describe('money', () => {
   it('shows whole dollars with the sign and no cents', () => {
@@ -8,6 +8,14 @@ describe('money', () => {
     expect(formatMoney(0)).toBe('$0')
     expect(formatMoney(100_000_000)).toBe('$100,000,000')
     expect(formatMoney(1234.6)).toBe('$1,235')
+  })
+
+  it('shows a price with its cents, always both decimals (Decision 49)', () => {
+    expect([4_950, 120_000, 0, 5, 100_000_000].map(formatPrice)).toEqual(['$49.50', '$1,200.00', '$0.00', '$0.05', '$1,000,000.00'])
+  })
+
+  it('starts a price field with the digits alone', () => {
+    expect([4_950, 120_000, 0].map(priceToEdit)).toEqual(['49.50', '1200.00', '0.00'])
   })
 
   it('shortens amounts on chart axes', () => {
@@ -26,6 +34,8 @@ describe('money, numbers and percentages in each language (LANG-3)', () => {
   function written() {
     return {
       money: [48_500, 4_850, 0].map(formatMoney).map(spaces),
+      price: [4_950, 120_000, 1_234_567].map(formatPrice).map(spaces),
+      typed: [4_950, 1_234_567].map(priceToEdit),
       axis: [50_000, 1_200_000].map(formatAxisMoney).map(spaces),
       percent: spaces(formatPercent(25)),
       number: [1_234_567, 3_000].map(formatNumber),
@@ -36,6 +46,8 @@ describe('money, numbers and percentages in each language (LANG-3)', () => {
     chooseLanguage('nl')
     expect(written()).toEqual({
       money: ['$~48.500', '$~4.850', '$~0'],
+      price: ['$~49,50', '$~1.200,00', '$~12.345,67'],
+      typed: ['49,50', '12345,67'],
       axis: ['$~50K', '$~1,2~mln.'],
       percent: '25%',
       number: ['1.234.567', '3.000'],
@@ -46,6 +58,8 @@ describe('money, numbers and percentages in each language (LANG-3)', () => {
     chooseLanguage('es')
     expect(written()).toEqual({
       money: ['48.500~$', '4850~$', '0~$'],
+      price: ['49,50~$', '1200,00~$', '12.345,67~$'],
+      typed: ['49,50', '12345,67'],
       axis: ['50~mil~$', '1,2~M~$'],
       percent: '25~%',
       number: ['1.234.567', '3000'],

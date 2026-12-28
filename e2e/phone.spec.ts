@@ -2,8 +2,10 @@
 // page, each done once at 390 × 844, and a form that's kept when the phone is turned.
 
 import type { Page } from '@playwright/test'
-import { getJson, type Contact, type Deal, type Pipeline } from './support/api'
-import { card, cardIds, cardLink, expect, reseed, SIGNED_OUT, test, toast } from './support/fixtures'
+import { getJson, type Contact, type Deal, type Pipeline, type Product } from './support/api'
+import { card, cardIds, cardLink, expect, openInLanguage, reseed, SIGNED_OUT, test, toast } from './support/fixtures'
+import { sidewaysScrollers, tabsOutOfView } from './support/layout'
+import { openPage, TEXTS } from './support/pages'
 import { SCREENS, touchScreen } from './support/screens'
 import { TEST_USER } from './support/servers'
 import { countLine } from './support/tables'
@@ -33,7 +35,7 @@ test.describe('signed out', () => {
     await page.getByRole('button', { name: 'Sign in' }).tap()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
 
-    for (const name of ['Pipeline', 'Deals', 'Contacts', 'Organizations', 'Dashboard']) {
+    for (const name of ['Pipeline', 'Deals', 'Contacts', 'Organizations', 'Products', 'Dashboard']) {
       await tab(page, name).tap()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
       await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
@@ -110,6 +112,69 @@ test('add, edit, sort, filter, search and delete a contact', async ({ page, requ
   await expect(page.getByRole('button', { name: 'Sort direction: Descending' })).toBeVisible()
   await expect(cardNames(page, 'Contacts').first()).toHaveText(byName.at(-1)!)
 })
+
+test('add, archive and restore a product', async ({ page, request }) => {
+  const sample = await getJson<Product[]>(request, '/api/products')
+  const active = sample.filter((product) => product.is_active).length
+  const archived = sample.length - active
+  await page.goto('/products')
+  await page.getByRole('button', { name: 'Add product' }).tap()
+  const form = page.getByRole('dialog', { name: 'Add product' })
+  await form.getByLabel(/^Name/).tap()
+  await page.keyboard.type('Field visit')
+  await form.getByLabel(/^Unit price/).tap()
+  await page.keyboard.type('312.50')
+  await form.getByRole('button', { name: 'Add product' }).tap()
+  await expect(toast(page, 'Product added')).toBeVisible()
+  await expect(countLine(page)).toHaveText(`Showing ${active + 1} of ${sample.length + 1} products`)
+  const card = page.getByRole('list', { name: 'Products', exact: true }).getByRole('listitem').filter({ hasText: 'Field visit' })
+  await expect(card).toContainText('$312.50')
+
+  await page.getByRole('button', { name: 'Archive Field visit' }).tap()
+  await expect(toast(page, 'Product archived')).toBeVisible()
+  await expect(card).toHaveCount(0)
+  await expect(countLine(page)).toHaveText(`Showing ${active} of ${sample.length + 1} products`)
+
+  const status = page.getByLabel('Status', { exact: true })
+  await status.selectOption({ label: `Archived (${archived + 1})` })
+  await expect(cardNames(page, 'Products')).toHaveCount(archived + 1)
+  await page.getByRole('button', { name: 'Restore Field visit' }).tap()
+  await expect(toast(page, 'Product restored')).toBeVisible()
+  await expect(cardNames(page, 'Products')).toHaveCount(archived)
+  await status.selectOption({ label: `Active (${active + 1})` })
+  await expect(card).toBeVisible()
+})
+
+for (const language of ['en', 'nl', 'es'] as const) {
+  test(`all six tabs are in view at 390 px, and the open page's tab at 320 px, in "${language}" (NAV-1)`, async ({ page }) => {
+    await openInLanguage(page, language)
+    const { pages } = TEXTS[language]
+    const six = ['dashboard', 'pipeline', 'deals', 'contacts', 'organizations', 'products'] as const
+    const link = (name: string) => page.locator('nav').getByRole('link', { name, exact: true })
+    await openPage(page, '/', pages.dashboard)
+    await expect(page.locator('nav').getByRole('link')).toHaveText(six.map((name) => pages[name]))
+    // The open page's name is in semibold, which is wider, so each page is tried.
+    for (const name of six) {
+      await link(pages[name]).tap()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(pages[name])
+      expect(await tabsOutOfView(page), `tabs out of view on ${name}`).toEqual([])
+      expect(await sidewaysScrollers(page), `sideways scrolling on ${name}`).toEqual([])
+    }
+
+    await page.setViewportSize(SCREENS['a small phone'])
+    await expect.poll(() => tabsOutOfView(page), { message: 'the tabs out of view after the window narrows' }).not.toContain(pages.products)
+    // There and back, and opened from its address.
+    for (const name of [...six, ...[...six].reverse()]) {
+      await link(pages[name]).tap()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(pages[name])
+      expect(await tabsOutOfView(page), `tabs out of view on ${name}`).not.toContain(pages[name])
+    }
+    await openPage(page, '/products', pages.products)
+    expect(await tabsOutOfView(page), 'tabs out of view on an address that was typed').not.toContain(pages.products)
+    // Not all six fit here, or the test would show nothing.
+    expect(await tabsOutOfView(page)).not.toEqual([])
+  })
+}
 
 test("change a card's stage and its place, and find both after a refresh", async ({ page, request }) => {
   const pipeline = await getJson<Pipeline>(request, '/api/pipeline')

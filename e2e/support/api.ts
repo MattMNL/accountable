@@ -49,6 +49,13 @@ export type Deal = {
   furthest_stage: string
   created_at: string
 }
+export type Product = {
+  id: number
+  name: string
+  description: string | null
+  unit_price_cents: number
+  is_active: boolean
+}
 export type Entry = {
   key: string
   kind: 'activity' | 'stage_changed' | 'status_changed'

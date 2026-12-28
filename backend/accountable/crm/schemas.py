@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from accountable.crm import errors, meta
 from accountable.errors import CHOOSE_FROM_LIST, ENTER_DATE, ENTER_DATE_AND_TIME, too_long
+from accountable.products.schemas import ProductHit
 from accountable.schemas import (
     DateUpdate,
     Description,
@@ -277,6 +278,7 @@ class SearchResults(BaseModel):
     organizations: list[SearchHit]
     contacts: list[SearchHit]
     deals: list[SearchHit]
+    products: list[ProductHit]
 
 
 class Totals(BaseModel):

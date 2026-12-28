@@ -1,14 +1,17 @@
 import type { Page } from '@playwright/test'
-import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import { formatPrice } from '../frontend/src/lib/format'
+import { getJson, type Contact, type Deal, type Organization, type Product } from './support/api'
 import { expect, test } from './support/fixtures'
 
 type Hit = { kind: string; id: number; name: string; detail: string | null }
-type Results = { organizations: Hit[]; contacts: Hit[]; deals: Hit[] }
+type ProductHit = { kind: 'product'; id: number; name: string; unit_price_cents: number }
+type Results = { organizations: Hit[]; contacts: Hit[]; deals: Hit[]; products: ProductHit[] }
 
 const GROUPS = [
   ['organizations', 'Organizations'],
   ['contacts', 'Contacts'],
   ['deals', 'Deals'],
+  ['products', 'Products'],
 ] as const
 
 function searchDialog(page: Page) {
@@ -28,7 +31,7 @@ function inTheOtherCase(text: string) {
 
 test('Ctrl+K and ⌘K open the search from any page', async ({ page, request }) => {
   const deal = (await getJson<Deal[]>(request, '/api/deals'))[0]!
-  for (const path of ['/', '/pipeline', '/deals', '/contacts', '/organizations', `/deals/${deal.id}`]) {
+  for (const path of ['/', '/pipeline', '/deals', '/contacts', '/organizations', '/products', `/deals/${deal.id}`]) {
     await open(page, path)
     await page.keyboard.press('Control+k')
     await expect(searchDialog(page)).toBeVisible()
@@ -49,29 +52,30 @@ test('Ctrl+K and ⌘K open the search from any page', async ({ page, request }) 
   await expect(searchDialog(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('searchbox', { name: 'Search contacts' })).toBeFocused()
-  await page.getByRole('button', { name: 'Search organizations, contacts and deals' }).click()
+  await page.getByRole('button', { name: 'Search organizations, contacts, deals and products' }).click()
   await expect(searchDialog(page)).toBeVisible()
 })
 
 test('results are grouped, up to 5 of each kind', async ({ page, request }) => {
-  const results = await getJson<Results>(request, '/api/search?q=an')
+  const results = await getJson<Results>(request, '/api/search?q=ar')
   for (const [key] of GROUPS) expect(results[key]).toHaveLength(5)
 
   await open(page, '/')
   await page.keyboard.press('Control+k')
-  await page.keyboard.type('an')
+  await page.keyboard.type('ar')
   const dialog = searchDialog(page)
   for (const [key, heading] of GROUPS) {
     const group = dialog.getByRole('group', { name: heading })
     await expect(group.getByRole('option')).toHaveCount(5)
     for (const [index, hit] of results[key].entries()) {
       await expect(group.getByRole('option').nth(index)).toContainText(hit.name)
-      if (hit.detail) await expect(group.getByRole('option').nth(index)).toContainText(hit.detail)
+      const detail = 'unit_price_cents' in hit ? formatPrice(hit.unit_price_cents) : hit.detail
+      if (detail) await expect(group.getByRole('option').nth(index)).toContainText(detail)
     }
   }
 
   await page.keyboard.type('zzqx')
-  await expect(dialog.getByText('Nothing matches “anzzqx”.')).toBeVisible()
+  await expect(dialog.getByText('Nothing matches “arzzqx”.')).toBeVisible()
 })
 
 test('a contact is found by email, and the arrow keys and Enter open a result', async ({ page, request }) => {
@@ -106,11 +110,12 @@ test('a contact is found by email, and the arrow keys and Enter open a result', 
   await expect(page).toHaveURL(new RegExp(`/deals/${second.id}$`))
 })
 
-test('an organization, a contact and a deal are each found by part of a name in another case', async ({ page, request }) => {
+test('an organization, a contact, a deal and a product are each found by part of a name in another case', async ({ page, request }) => {
   const records = [
     ['Organizations', (await getJson<Organization[]>(request, '/api/organizations'))[0]!],
     ['Contacts', (await getJson<Contact[]>(request, '/api/contacts'))[0]!],
     ['Deals', (await getJson<Deal[]>(request, '/api/deals'))[0]!],
+    ['Products', (await getJson<Product[]>(request, '/api/products')).find((product) => product.is_active)!],
   ] as const
   await open(page, '/')
   for (const [heading, record] of records) {

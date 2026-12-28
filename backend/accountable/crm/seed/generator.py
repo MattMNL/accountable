@@ -123,7 +123,6 @@ def empty_tables(conn: Connection) -> None:
 
 
 def load_sample_data(conn: Connection, size: str = "normal") -> None:
-    users.ensure_sample_user(conn)
     Generator(conn, SIZES[size]).run()
 
 

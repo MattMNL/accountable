@@ -60,7 +60,8 @@ scripts/check-citations.mjs
 backend/accountable/
   main.py               FastAPI app, error handlers, the names it answers to, and routers
   settings.py           the mode and Supabase's settings (AUTH-6)
-  db.py                 engine, the users table, connection setup, fold()
+  db.py                 engine, the users table, connection setup, and comparing text: fold() and
+                        contains()
   migrations/           Alembic's env.py and the migrations in versions/ (Decision 33)
   auth.py               checks a request's token and gives its person (AUTH-1, Decision 29)
   local_auth.py         local mode's sign-in, for the test user (Decision 30)
@@ -72,7 +73,7 @@ backend/accountable/
   changes.py            what a save changes, so one that changes nothing changes no one (detail 27)
   errors.py, schemas.py the errors any area can give, and the checks on what's sent
   routes/               /api/config
-  seed/                 the seed and empty commands
+  seed/                 the seed and empty commands, and every area's sample data at once (data.py)
   crm/                  the CRM (Decision 47)
     tables.py, meta.py  its tables; stages, statuses, activity types, industries
     errors.py, schemas.py
@@ -97,8 +98,8 @@ frontend/src/
                         beside them, data table and its cards, money and date formats
   lib/                  formatting, dates, table search and sort, form checks and a save's errors,
                         each kind of record's addresses (paths.ts), the colour mode (theme.ts), the
-                        language (language.ts), the layout (screen.ts) and contrast maths
-                        (contrast.ts)
+                        language (language.ts), the layout (screen.ts), telling a double click from
+                        two presses (clicks.ts) and contrast maths (contrast.ts)
   crm/                  the CRM (Decision 47): a folder each for organizations, contacts, deals,
                         activities, the pipeline, the dashboard and the search, with its pages,
                         forms, query hooks and logic
@@ -176,7 +177,7 @@ All the endpoints are under `/api` and use JSON. Every one but `/api/config` nee
 - **Decision 36. Render.** `render.yaml` describes one web service on Render's free plan, with the Python runtime: its build runs `uv sync`, `npm ci` and `npm run build`, and it starts uvicorn on `0.0.0.0` and Render's `PORT`. FastAPI serves the API and the built frontend (`static.py`): the files in `/assets`, and `index.html` for any other page address. Browsers keep a file in `/assets` for a year, because its name changes with its content. They ask for `index.html` again on each visit, so it always names the newest files. Migrations run as it starts (Decision 33). Its three Supabase settings are entered in Render's dashboard and never written in the file. The free plan sleeps after 15 minutes without a visit and takes about a minute to wake, and Supabase's free plan pauses a project after a week without use.
 - **Decision 45. Only the charts load on their own.** Recharts is a little over a quarter of the app's JavaScript, and only two charts on the dashboard use it. So the build puts what draws them in a file of its own (`crm/dashboard/drawnCharts.ts`, loaded through `lazyCharts.ts`), which the dashboard asks for beside its figures. The pages aren't split up as well: tried on a slow connection, a file for each page was slower, because the page's own code was one more thing to wait for before its data could be asked for. `build.test.ts` builds the app and checks PERF-4's limits.
 - **Decision 47. Business areas.** Accountable grows from a CRM into a system with more business areas, such as invoices. Each area's code is in one folder on each side, `backend/accountable/<area>/` and `frontend/src/<area>/`. Today there are two, `crm/` and `products/`.
-  - The top level holds what any area needs, and imports no area. Only the files that put the app together do: `main.py`, `migrations/env.py` and `seed/__main__.py` in the backend, and `App.tsx` in the frontend.
+  - The top level holds what any area needs, and imports no area. Only the files that put the app together do: `main.py`, `migrations/env.py` and `seed/data.py` in the backend, and `App.tsx` in the frontend.
   - No other area imports `crm/`. Code in `crm/` that a second area needs moves to the top level. What only the CRM needs stays in `crm/`, its fixed lists, its search and its dashboard included.
   - The CRM may import `products/`, never the other way round. The top bar's search does: it stays in `crm/` and gets the products it shows from `products/`.
   - The top level's `metadata` has every area's tables, `add_field_problems` in `schemas.py` takes an area's own message for each of its fields, and `lib/paths.ts` lists every area's kinds of record. The app shell gets the search from `App.tsx`.

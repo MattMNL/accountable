@@ -19,7 +19,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 - `npm run dev` uses Supabase: the team's real data and real sign-in, with the settings in `.env`. Don't run it, or `npm start`, unless the person asks.
 - To try the app, run `npm run dev:local`: the local SQLite file, signed in as the test user, `test@example.com` with the password `accountable` (AUTH-6). ui-check uses it too.
-- `npm run seed` only ever replaces the local SQLite file.
+- `npm run seed` and `npm run empty` only ever change the local SQLite file.
 - `npm run ios -- start` runs a copy of the app of its own, with sample data, in Safari on two simulators, and `npm run ios -- stop` stops it. It needs a Mac with Xcode and `idb`. `npm run ios` lists what else it does. In zsh, put a page with a `?` in quotes.
 
 ## Changes

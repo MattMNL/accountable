@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
@@ -7,6 +7,7 @@ import type { Contact } from '../../crm/api/types'
 import { StatusPill } from '../../crm/components/RecordPills'
 import { statusName } from '../../crm/lib/meta'
 import type { ColumnSpec, SortState } from '../../lib/table'
+import { nameLink, showArchivable } from '../../test/archiving'
 import { chooseLanguage } from '../../test/language'
 import { giveElementsHeight } from '../../test/layout'
 import { makeContact } from '../../test/records'
@@ -331,5 +332,79 @@ describe('DataTable, with what a page chooses', () => {
     rerender(<Contacts search="cliente" />)
     expect(names()).toEqual(['Ana Liu'])
     expect(screen.getByText('1 de 3 contactos')).toBeInTheDocument()
+  })
+})
+
+describe('a table of records that are archived', () => {
+  giveElementsHeight()
+
+  it('has Archive in place of Delete, and Restore on an archived product (PROD-5)', async () => {
+    const user = userEvent.setup()
+    const onArchive = vi.fn()
+    showArchivable({ onArchive })
+    expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Restore / })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Archive Onboarding' }))
+    expect(onArchive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Onboarding', is_active: true }))
+    cleanup()
+
+    showArchivable({ isActive: false, onArchive })
+    expect(screen.queryByRole('button', { name: /^Archive / })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Restore Training' }))
+    expect(onArchive).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Training', is_active: false }))
+  })
+
+  it("moves the focus to the next product's name once one has left, so a second press archives no other", async () => {
+    const user = userEvent.setup()
+    const { leave } = showArchivable()
+    const button = screen.getByRole('button', { name: 'Archive Onboarding' })
+    button.focus()
+    await user.keyboard('{Enter}')
+    // It stays on the button until the product has gone, and then that button is the next product's.
+    expect(button).toHaveFocus()
+    leave('Onboarding')
+    expect(button).toHaveAccessibleName('Archive Training')
+    expect(nameLink('Training')).toHaveFocus()
+  })
+
+  it('moves the focus to the product before after the last one, and to the Add button when none is left', async () => {
+    const user = userEvent.setup()
+    const { leave } = showArchivable({ names: ['Analytics', 'Training'] })
+    await user.click(screen.getByRole('button', { name: 'Archive Training' }))
+    leave('Training')
+    expect(nameLink('Analytics')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Archive Analytics' }))
+    leave('Analytics')
+    expect(screen.getByRole('button', { name: 'Add product' })).toHaveFocus()
+  })
+
+  it('leaves the focus alone when it has moved elsewhere, and when a product leaves by itself', async () => {
+    const user = userEvent.setup()
+    const { leave } = showArchivable()
+    const elsewhere = screen.getByRole('textbox', { name: 'Somewhere else' })
+    await user.click(screen.getByRole('button', { name: 'Archive Analytics' }))
+    await user.click(elsewhere)
+    leave('Analytics')
+    expect(elsewhere).toHaveFocus()
+    // Another person archived this one.
+    screen.getByRole('button', { name: 'Edit Training' }).focus()
+    leave('Onboarding')
+    expect(document.activeElement).not.toBe(nameLink('Training'))
+  })
+
+  it('follows the product pressed last to its own place, when one above it leaves first', async () => {
+    const user = userEvent.setup()
+    const { leave } = showArchivable({ names: ['Analytics', 'Onboarding', 'Support', 'Training'] })
+    await user.click(screen.getByRole('button', { name: 'Archive Analytics' }))
+    await user.click(screen.getByRole('button', { name: 'Archive Onboarding' }))
+    leave('Analytics')
+    leave('Onboarding')
+    expect(nameLink('Support')).toHaveFocus()
+  })
+
+  it('names its button in a tooltip', async () => {
+    showArchivable()
+    screen.getByRole('button', { name: 'Archive Training' }).focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Archive')
   })
 })

@@ -92,6 +92,7 @@ test('Dark turns every section dark, and stays from page to page', async ({ page
     ['Deals', 'Deals'],
     ['Contacts', 'Contacts'],
     ['Organizations', 'Organizations'],
+    ['Products', 'Products'],
     ['Dashboard', 'Dashboard'],
   ] as const) {
     await nav.getByRole('link', { name: link }).click()
