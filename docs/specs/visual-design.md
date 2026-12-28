@@ -29,7 +29,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
 | `--cerulean` / `--cerulean-strong` | `#118AB2` / `#0F789B` | Information, the Proposal stage, links and the focus ring (`--cerulean-strong`) |
 | `--raspberry` / `--raspberry-strong` | `#EF476F` / `#C63B5C` | Alerts only: the Late and Overdue badges, Delete buttons and errors. White text goes on `--raspberry-strong` (5.02:1). |
 | Tints | Sea Green `#D2F8EE`, Marigold `#FFF4DE`, Coral `#FEEAE4`, Cerulean `#D4EAF1`, Raspberry `#FCDEE5` | Badge and highlight backgrounds and the open stages' pipeline columns, always with Midnight text (at least 9.6:1) |
-| `--column-closed` | `#E3EAEC` | The Won and Lost pipeline columns, with Midnight text (9.92:1) |
+| `--column-closed` | `#E3EAEC` | The Won and Lost pipeline columns and the Archived pill, with Midnight text (9.92:1) |
 | `--neutral-mark` | `#6B8590` | The Lost stage, field outlines and inactive icons (3.90:1 on white) |
 | `--divider` | `#E1E8EA` | Lines between table rows and list items, inside panels only |
 
@@ -40,6 +40,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
   - Won and Lost aren't open stages, so they have a tick and a cross instead of a colour.
   - Marigold is too light for thin lines on white, so every coloured mark on the dashboard also has a text label, and every chart can be shown as a table.
 - **Contact statuses:** these are pills with Midnight text: Lead on the Cerulean tint, Qualified on the Marigold tint and Customer on the Sea Green tint.
+- **Archived:** a pill on `--column-closed` with `--ink` text. It's grey because an archived product needs no attention. An active one has no pill.
 - **Late and Overdue:** a pill in `--raspberry-strong` with white text and a clock icon.
 - **Not allowed:** gradients, a coloured stripe on one edge of a card or panel, and a line along the top of the page or under the top bar. These are the brand's "avoid" list, and they rule out the usual stage stripe down a card's left edge.
 
@@ -56,7 +57,7 @@ The page layout is in [general.md](general.md), and each screen is in its area's
 | `--link` | `#5BBDE0` | Links (7.63:1 on the page) |
 | `--danger-text` | `#F5849E` | Red text and outlines (6.75:1 on the page) |
 | Tints | Sea Green `#0D4036`, Marigold `#40341A`, Coral `#442A23`, Cerulean `#0F3A4D`, Raspberry `#4A1D2D` | Badges and the open stages' pipeline columns, with Sea Mist text (at least 8.01:1) |
-| `--column-closed` | `#163843` | The Won and Lost pipeline columns (8.59:1) |
+| `--column-closed` | `#163843` | The Won and Lost pipeline columns and the Archived pill (8.59:1) |
 | `--neutral-mark` | `#748E98` | The Lost stage, field outlines and inactive icons (4.72:1 on the page) |
 | `--divider` | `#1B3A44` | Lines between table rows and list items |
 
@@ -113,9 +114,9 @@ This is the English text. The Dutch and the Spanish follow the same rules, with 
 
 - **Tone:** plain business English, short labels, no exclamation marks and no jargon.
   - The stages are New, Qualified, Proposal, Negotiation, Won and Lost. The statuses are Lead, Qualified and Customer, and the activity types Note, Call, Email and Meeting.
-  - Buttons say what they do: "Add deal", "Log activity", "Mark done", "Delete contact".
+  - Buttons say what they do: "Add deal", "Log activity", "Mark done", "Delete contact", "Archive".
   - Error messages say what to do: "Enter a name.", "Enter an email like name@company.com.", "Another contact already uses this email: Dana Ortiz." Decision 4 lists them all.
-- **Money:** `$48,500`. Chart axes may shorten it to `$50K` or `$1.2M`. Tiles, tables and cards always show the full amount.
+- **Money:** `$48,500` for a deal and every total, and `$49.50` or `$1,200.00` for a product's price, always with its cents (GEN-5). Chart axes may shorten it to `$50K` or `$1.2M`. Tiles, tables and cards always show the full amount.
 - **Dates:** the month is written as a word, so nothing is ambiguous: "Dec 15, 2026", or "Dec 15" in the current year. Times look like "3:30 PM". Recent activity uses "2 hours ago" for the last 24 hours and dates after that, with the full date in a tooltip.
 - **Counts:** "1 deal", "3 deals". **Percentages:** "25%".
 - **In each language** (LANG-3):
@@ -123,6 +124,7 @@ This is the English text. The Dutch and the Spanish follow the same rules, with 
   | | English | Dutch | Spanish |
   |---|---|---|---|
   | Money | `$48,500`, `$4,850` | `$ 48.500`, `$ 4.850` | `48.500 $`, `4850 $` |
+  | Prices | `$49.50`, `$1,200.00` | `$ 49,50`, `$ 1.200,00` | `49,50 $`, `1200,00 $` |
   | Chart axes | `$50K`, `$1.2M` | `$ 50K`, `$ 1,2 mln.` | `50 mil $`, `1,2 M $` |
   | Percentages | 25% | 25% | 25 % |
   | The tax rate, in its field | 8.875 | 8,875 | 8,875 |

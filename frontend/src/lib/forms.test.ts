@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { chooseLanguage } from '../test/language'
-import { formatDecimal, formatMoney } from './format'
+import { formatDecimal, formatMoney, formatPrice, priceToEdit } from './format'
 import {
+  centsNumber,
   email,
   normalizeWebsite,
   optionalChoice,
   optionalDate,
   optionalId,
   optionalText,
+  readCents,
   readDecimal,
   readWhole,
   requiredChoice,
@@ -98,7 +100,73 @@ describe('the shared form checks', () => {
     }
   })
 
-  it('reads up to three decimals with the sign its language uses, and refuses the other one (detail 31)', () => {
+  it('reads a price the way its language writes it, with exactly two digits for the cents (detail 29)', () => {
+    const typed = ['49.50', '$49.50', '49.50$', '$ 49.50', '49,50', '$ 49,50', '49,50 $', '€49.50']
+    const read = () => typed.filter((text) => readCents(text) === 4_950)
+    const refused = () => typed.filter((text) => readCents(text) === null)
+    expect(read()).toEqual(['49.50', '$49.50', '49.50$', '$ 49.50'])
+    expect(refused()).toEqual(['49,50', '$ 49,50', '49,50 $', '€49.50'])
+    for (const language of ['nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(read()).toEqual(['49,50', '$ 49,50', '49,50 $'])
+      expect(refused()).toEqual(['49.50', '$49.50', '49.50$', '$ 49.50', '€49.50'])
+    }
+  })
+
+  it('reads the separators and the cents of a larger price, and a price without cents', () => {
+    const english = ['1,200.00', '1200.00', '1,200', '1200', '$1,200.00', '$1200']
+    const others = ['1.200,00', '1200,00', '1.200', '1200', '$ 1.200,00', '1.200,00 $']
+    expect(english.map(readCents)).toEqual(english.map(() => 120_000))
+    for (const language of ['nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(others.map(readCents)).toEqual(others.map(() => 120_000))
+    }
+  })
+
+  it('refuses a price that could mean something else, in every language', () => {
+    const never = [
+      '49.5',
+      '49,5',
+      '49.',
+      '49,',
+      '.50',
+      ',50',
+      '49.500,00.00',
+      '49.50.00',
+      '49,50,00',
+      '12,00.50',
+      '-1',
+      '1e3',
+      '$',
+      '',
+      '49 50',
+    ]
+    for (const language of ['en', 'nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(never.filter((text) => readCents(text) !== null)).toEqual([])
+    }
+  })
+
+  it('reads every price as the app itself writes it, to the cent', () => {
+    // Worked out with decimals, $0.29, $1.15 and $4.35 would each come just short of their cents.
+    const prices = [0, 1, 29, 115, 435, 4_950, 120_000, 1_234_567, 100_000_000]
+    for (const language of ['en', 'nl', 'es'] as const) {
+      chooseLanguage(language)
+      expect(prices.map(formatPrice).map(readCents)).toEqual(prices)
+      expect(prices.map(priceToEdit).map(readCents)).toEqual(prices)
+    }
+  })
+
+  it('keeps a price between its limits', () => {
+    const price = centsNumber(0, 100_000_000, 'enter_price')
+    expect(price.parse('0')).toBe(0)
+    expect(price.parse('1,000,000.00')).toBe(100_000_000)
+    for (const wrong of ['1,000,000.01', '', '49,50', '99999999999999999999']) {
+      expect(message(price.safeParse(wrong))).toBe('Enter a price from $0.00 to $1,000,000.00, such as $49.50.')
+    }
+  })
+
+  it('reads up to three decimals with the sign its language uses, and refuses the other one (detail 32)', () => {
     const typed = ['8.875', '8,875', '8.5', '8,5', ' 8 ']
     const read = () => typed.map(readDecimal)
     expect(read()).toEqual([8.875, null, 8.5, null, 8])

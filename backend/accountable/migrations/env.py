@@ -6,12 +6,13 @@ check the Postgres migrations without Postgres.
 
 from alembic import context
 
-from accountable.company import tables as company_tables
-from accountable.crm import tables as crm_tables
+# Importing an area's tables is what adds them to the metadata, so every area with tables is here.
+import accountable.company.tables
+import accountable.crm.tables
+import accountable.db
+import accountable.products.tables
 
-# Each area's tables, because importing them is what adds them to the one metadata they share.
-AREAS = [crm_tables, company_tables]
-metadata = AREAS[0].metadata
+metadata = accountable.db.metadata
 
 if context.is_offline_mode():
     context.configure(

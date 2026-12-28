@@ -1,9 +1,9 @@
 // Who did what (WHO-1, WHO-2): the sample records were added by "Sample data", a new contact
-// shows who added it in the table and on its page, an edit shows who last changed it, and a
-// card moved on the board shows who moved it on the deal's timeline.
+// shows who added it in the table and on its page, an edit shows who last changed it, as archiving a
+// product does, and a card moved on the board shows who moved it on the deal's timeline.
 
 import type { Page } from '@playwright/test'
-import { getJson, type Deal, type Organization, type Pipeline } from './support/api'
+import { getJson, type Deal, type Organization, type Pipeline, type Product } from './support/api'
 import { cardLink, expect, moveByKeyboard, reseed, test, toast } from './support/fixtures'
 import { rows, table } from './support/tables'
 
@@ -53,6 +53,21 @@ test('a new contact shows who added it, in the table and on its page, and an edi
   await expect(toast(page, 'Contact saved')).toBeVisible()
   await expect(detail(page, 'Added by')).toContainText('Sample data')
   await expect(detail(page, 'Last changed by')).toContainText('Test User')
+})
+
+test('archiving a sample product shows who last changed it, on its page', async ({ page, request }) => {
+  const product = (await getJson<Product[]>(request, '/api/products')).find((p) => p.is_active)!
+  await page.goto('/products')
+  const grid = table(page, 'Products')
+  await expect(rows(grid).first().getByRole('cell', { name: 'Sample data', exact: true })).toBeVisible()
+  await grid.getByRole('link', { name: product.name, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(product.name)
+  await expect(detail(page, 'Last changed by')).toContainText('Sample data')
+
+  await page.getByRole('button', { name: 'Archive', exact: true }).click()
+  await expect(toast(page, 'Product archived')).toBeVisible()
+  await expect(detail(page, 'Last changed by')).toContainText('Test User')
+  await expect(detail(page, 'Added by')).toContainText('Sample data')
 })
 
 test('a card moved on the board shows who moved it, on the timeline', async ({ page, request }) => {

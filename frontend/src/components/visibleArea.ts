@@ -5,6 +5,8 @@ const ROOM_FOR_BUTTONS = 150
 /** Enough for a field with its ring. On a turned iPhone with its keyboard open, Safari can report less than can be seen,
  * and even less than nothing. */
 const LEAST_HEIGHT = 64
+/** What a form's fields are made of */
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 /** The window's own size, which neither the keyboard nor zooming in changes. */
 function windowSize() {
@@ -68,12 +70,19 @@ export function followVisibleArea(dialog: HTMLElement | null) {
     follow()
     showField()
   }
+  /** While the keyboard stays open no `resize` comes, and Safari leaves a field that's tapped where it is, even partly
+   * under the dialog's buttons. A button doesn't scroll the form, because it's in view already. */
+  const focusMoved = ({ target }: FocusEvent) => {
+    if (target instanceof Element && FIELDS.has(target.tagName)) showField()
+  }
   follow()
+  dialog.addEventListener('focusin', focusMoved)
   area.addEventListener('resize', resize)
   // Only the place here: bringing the field back would undo a swipe to the rest of the form.
   area.addEventListener('scroll', follow)
   window.addEventListener('scroll', pageScroll)
   return () => {
+    dialog.removeEventListener('focusin', focusMoved)
     area.removeEventListener('resize', resize)
     area.removeEventListener('scroll', follow)
     window.removeEventListener('scroll', pageScroll)

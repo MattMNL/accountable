@@ -18,6 +18,7 @@ const RESULTS = {
     { kind: 'contact', id: 4, name: 'Greta Lindqvist', detail: null },
   ],
   deals: [{ kind: 'deal', id: 3, name: 'Green energy pilot', detail: 'Halcyon Bank' }],
+  products: [{ kind: 'product', id: 5, name: 'Integration workshop', unit_price_cents: 195_000 }],
 }
 
 function Harness() {
@@ -73,7 +74,7 @@ describe('GlobalSearch', () => {
   })
 
   it('asks for a name or an email, then says when nothing matches what was typed', async () => {
-    serveApi((url) => (url.startsWith('/api/search') ? { body: { organizations: [], contacts: [], deals: [] } } : undefined))
+    serveApi((url) => (url.startsWith('/api/search') ? { body: { organizations: [], contacts: [], deals: [], products: [] } } : undefined))
     const user = userEvent.setup()
     renderWithProviders(<Harness />)
     await user.keyboard('{Control>}k{/Control}')
@@ -97,7 +98,10 @@ describe('GlobalSearch', () => {
     setWindowSize(...PHONE_SIZE)
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Open the search' }))
-    expect(screen.getByRole('combobox', { name: 'Search organizations, contacts and deals' })).toHaveAttribute('placeholder', 'Search')
+    expect(screen.getByRole('combobox', { name: 'Search organizations, contacts, deals and products' })).toHaveAttribute(
+      'placeholder',
+      'Search',
+    )
   })
 
   it('opens a result with the arrow keys and Enter', async () => {
@@ -112,11 +116,28 @@ describe('GlobalSearch', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('shows the products last, each with its price in the language of the page, and opens one', async () => {
+    const { user } = setup()
+    await user.keyboard('{Control>}k{/Control}')
+    await user.keyboard('gr')
+    const products = await screen.findByRole('group', { name: 'Products' })
+    expect(within(products).getByRole('option')).toHaveTextContent('Integration workshop$1,950.00')
+    // In the font for numbers
+    expect(within(products).getByText('$1,950.00')).toHaveClass('mono')
+    expect(screen.getAllByRole('option').at(-1)).toBe(within(products).getByRole('option'))
+    chooseLanguage('nl')
+    expect(within(products).getByRole('option')).toHaveTextContent(/^Integration workshop\$\s1\.950,00$/)
+    chooseLanguage('es')
+    expect(within(products).getByRole('option')).toHaveTextContent(/^Integration workshop1950,00\s\$$/)
+    await user.click(within(products).getByRole('option'))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/products/5'))
+  })
+
   it('names the kinds and the industries in the chosen language', async () => {
     chooseLanguage('es')
     const { user } = setup()
     await user.keyboard('{Control>}k{/Control}')
-    expect(screen.getByRole('combobox', { name: 'Busca organizaciones, contactos y negocios' })).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Busca organizaciones, contactos, negocios y productos' })).toHaveFocus()
     await user.keyboard('gr')
     const organizations = await screen.findByRole('group', { name: 'Organizaciones' })
     expect(within(organizations).getByRole('option')).toHaveTextContent('Servicios financieros')

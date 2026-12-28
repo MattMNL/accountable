@@ -1,7 +1,7 @@
 """The settings of the made-up company in the sample data: Quillmere Software, which sells what's in
 the sample deals (SET-5, "Sample data design").
 
-Migration 0003 gives every database the same ones. It has them written out, so it stays as it was
+Migration 0004 gives every database the same ones. It has them written out, so it stays as it was
 when these change.
 """
 

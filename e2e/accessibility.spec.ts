@@ -3,10 +3,10 @@
 // alone, dialogs that keep the focus, and a word or an icon wherever a colour carries meaning. axe
 // runs at a phone's and a tablet's size too, where the focus also never goes behind a bar.
 
-import type { Locator, Page } from '@playwright/test'
-import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import type { Page } from '@playwright/test'
+import { getJson, type Contact, type Deal, type Organization, type Product } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
-import { arrowDownTo, expect, openInDarkMode, openSearch, reseed, test, toast } from './support/fixtures'
+import { arrowDownTo, expect, openInDarkMode, openSearch, reseed, tabTo, test, toast } from './support/fixtures'
 import { expectLoaded, refuseSettings } from './support/pages'
 import { touchScreen } from './support/screens'
 
@@ -16,32 +16,27 @@ async function records(request: Parameters<typeof getJson>[0]) {
   const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
   const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id && d.stage === 'proposal')!
-  return { organization, contact, deal }
+  // An archived one, whose page has the pill too.
+  const product = (await getJson<Product[]>(request, '/api/products')).find((p) => !p.is_active)!
+  return { organization, contact, deal, product }
 }
 
 /** Every kind of page, with a heading that shows once its data has loaded. */
 async function everyPage(request: Parameters<typeof getJson>[0]): Promise<[path: string, heading: string][]> {
-  const { organization, contact, deal } = await records(request)
+  const { organization, contact, deal, product } = await records(request)
   return [
     ['/', 'Recent activity'],
     ['/pipeline', 'Pipeline'],
     ['/deals', 'Deals'],
     ['/contacts', 'Contacts'],
     ['/organizations', 'Organizations'],
+    ['/products', 'Products'],
     [`/organizations/${organization.id}`, organization.name],
     [`/contacts/${contact.id}`, contact.name],
     [`/deals/${deal.id}`, deal.name],
+    [`/products/${product.id}`, product.name],
     ['/settings', 'Document numbers'],
   ]
-}
-
-/** Presses Tab until `target` has the focus, as someone with only a keyboard would. */
-async function tabTo(page: Page, target: Locator, most = 80) {
-  for (let i = 0; i < most; i++) {
-    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
-    await page.keyboard.press('Tab')
-  }
-  throw new Error(`Tab never reached ${target}`)
 }
 
 /** Each Tab stop shows a ring: an outline of 2 px or more on the control, or on the box that
@@ -131,6 +126,12 @@ for (const mode of ['light', 'dark'] as const) {
       await expectNoAxeProblems(page, 'the Add deal form')
       await page.keyboard.press('Escape')
 
+      await page.goto('/products')
+      await page.getByRole('button', { name: 'Add product', exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Add product' })).toBeVisible()
+      await expectNoAxeProblems(page, 'the Add product form')
+      await page.keyboard.press('Escape')
+
       await page.goto(`/deals/${deal.id}`)
       await page.getByRole('button', { name: 'Delete', exact: true }).click()
       await expect(page.getByRole('alertdialog')).toBeVisible()
@@ -158,9 +159,18 @@ for (const mode of ['light', 'dark'] as const) {
     })
 
     test('the focus is visible on every control', async ({ page, request }) => {
-      const { contact, deal } = await records(request)
+      const { contact, deal, product } = await records(request)
       const missing: string[] = []
-      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`, '/settings']) {
+      for (const path of [
+        '/',
+        '/pipeline',
+        '/organizations',
+        '/products',
+        `/contacts/${contact.id}`,
+        `/deals/${deal.id}`,
+        `/products/${product.id}`,
+        '/settings',
+      ]) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expectLoaded(page, path)
@@ -211,6 +221,7 @@ for (const screen of ['a phone', 'a tablet'] as const) {
           ['/deals', 'Add deal'],
           ['/contacts', 'Add contact'],
           ['/organizations', 'Add organization'],
+          ['/products', 'Add product'],
         ] as const) {
           await page.goto(path)
           await page.getByRole('button', { name: open, exact: true }).tap()
@@ -256,7 +267,7 @@ for (const screen of ['a phone', 'a tablet'] as const) {
     test.use(touchScreen(screen))
 
     test('the focus is always visible, and never behind the tab bar or the buttons of a form', async ({ page, request }) => {
-      const { contact, deal } = await records(request)
+      const { contact, deal, product } = await records(request)
       const problems: string[] = []
       const tabThrough = async (where: string, times: number) => {
         // Down the page, then back up part of the way.
@@ -268,7 +279,16 @@ for (const screen of ['a phone', 'a tablet'] as const) {
           if (hidden) problems.push(`hidden: ${hidden} in ${where}`)
         }
       }
-      for (const path of ['/', '/pipeline', '/organizations', `/contacts/${contact.id}`, `/deals/${deal.id}`, '/settings']) {
+      for (const path of [
+        '/',
+        '/pipeline',
+        '/organizations',
+        '/products',
+        `/contacts/${contact.id}`,
+        `/deals/${deal.id}`,
+        `/products/${product.id}`,
+        '/settings',
+      ]) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await expectLoaded(page, path)
@@ -374,7 +394,7 @@ test('dialogs keep the focus, close with Escape and give the focus back', async 
   await expect(question).toBeHidden()
   await expect(remove).toBeFocused()
 
-  const search = page.getByRole('button', { name: /^Search organizations, contacts and deals/ })
+  const search = page.getByRole('button', { name: /^Search organizations, contacts, deals and products/ })
   await search.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()

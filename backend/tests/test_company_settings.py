@@ -143,7 +143,7 @@ def test_null_clears_every_setting_but_the_name(client: TestClient) -> None:
 
 @pytest.mark.parametrize("name", ["tax_rate", "payment_terms_days"])
 def test_blank_is_kept_apart_from_zero(client: TestClient, name: str) -> None:
-    """Detail 30: blank isn't set, 0% is a tax of nothing, and 0 days is due at once."""
+    """Detail 31: blank isn't set, 0% is a tax of nothing, and 0 days is due at once."""
     for value in [0, None, 0]:
         ok(client.patch(ADDRESS, json={name: value}))
         found = read(client)[name]
@@ -151,7 +151,7 @@ def test_blank_is_kept_apart_from_zero(client: TestClient, name: str) -> None:
 
 
 def test_rates_across_the_whole_range_come_back_exactly_as_they_went_in(client: TestClient) -> None:
-    """Decision 50. Times 1,000 as floats, some of these, such as 1.001 and 16.1, are a hair off."""
+    """Decision 51. Times 1,000 as floats, some of these, such as 1.001 and 16.1, are a hair off."""
     rates = [1.001, 8.2, 16.1, 99.999, *(thousandths / 1000 for thousandths in range(7, 100_000, 1_999))]
     for rate in rates:
         assert ok(client.patch(ADDRESS, json={"tax_rate": rate}))["tax_rate"] == rate
@@ -164,7 +164,7 @@ def test_the_address_keeps_its_line_breaks(client: TestClient) -> None:
 
 
 def test_two_people_who_change_different_settings_both_keep_their_change(client: TestClient) -> None:
-    """Decision 51. Both see the same settings, because there's one set (SET-1)."""
+    """Decision 52. Both see the same settings, because there's one set (SET-1)."""
     ok(client.patch(ADDRESS, json={"tax_label": "VAT"}, headers=DANA))
     ok(client.patch(ADDRESS, json={"payment_terms_days": 14}, headers=SAM))
     seen_by_dana = ok(client.get(ADDRESS, headers=DANA))
@@ -192,7 +192,7 @@ def test_sending_everything_unchanged_changes_no_one(client: TestClient, fixed_c
 
 @pytest.mark.parametrize("row_id", [0, 2])
 def test_the_table_refuses_a_second_row(row_id: int) -> None:
-    """Decision 49: there's one set of settings. The migrations built this database."""
+    """Decision 50: there's one set of settings. The migrations built this database."""
     row = {"id": row_id, "name": "Another", "updated_at": clock.now(), "updated_by": users.SAMPLE_USER_ID}
     with pytest.raises(IntegrityError, match="company_settings_one_row"), db.transaction() as conn:
         conn.execute(insert(company_settings).values(**row))

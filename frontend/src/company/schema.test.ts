@@ -85,7 +85,7 @@ describe("the settings' checks (SET-2)", () => {
     }
   })
 
-  it('reads a rate the way the page writes it, and refuses the other sign (detail 31)', () => {
+  it('reads a rate the way the page writes it, and refuses the other sign (detail 32)', () => {
     for (const language of ['nl', 'es'] as const) {
       chooseLanguage(language)
       expect(read('tax_rate', '8,875%')).toBe(8.875)
@@ -130,7 +130,7 @@ describe("the form's starting values", () => {
   })
 })
 
-describe('what a save sends (Decision 51)', () => {
+describe('what a save sends (Decision 52)', () => {
   it('is only what changed, with a cleared setting as null', () => {
     expect(changedSettings({ ...SAVED }, SAVED)).toEqual({})
     expect(changedSettings({ ...SAVED, name: 'Quillmere', tax_rate: 0, phone: null }, SAVED)).toEqual({

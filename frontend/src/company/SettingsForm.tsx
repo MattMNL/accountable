@@ -109,7 +109,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 }
 
 /** The form's fields, which follow the saved settings while the page is open: a save, someone else's change, and the
- * rate's decimal sign in a new language (detail 31). What's been typed stays, and so do the errors. */
+ * rate's decimal sign in a new language (detail 32). What's been typed stays, and so do the errors. */
 function useSettingsFields(settings: Settings) {
   const { language } = useLanguage()
   const values = useForm<SettingsInput, unknown, SettingsValues>({

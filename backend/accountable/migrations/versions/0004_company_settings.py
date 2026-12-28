@@ -1,12 +1,12 @@
-"""The company's settings: their table, and its one row (SET-5, Decision 49).
+"""The company's settings: their table, and its one row (SET-5, Decision 50).
 
 The row has the settings of the made-up company in the sample data, last changed by "Sample data",
 in a new database and in one that already has data. The team then replaces them with its own on the
 Settings page. On Postgres it also turns on row-level security for the table, with no policies, as
-0002 does for the others (Decision 34).
+0002 and 0003 do for the others (Decision 34).
 
-Revision ID: 0003
-Revises: 0002
+Revision ID: 0004
+Revises: 0003
 """
 
 import sqlalchemy as sa
@@ -14,8 +14,8 @@ from alembic import op
 
 from accountable import clock
 
-revision = "0003"
-down_revision = "0002"
+revision = "0004"
+down_revision = "0003"
 branch_labels = None
 depends_on = None
 

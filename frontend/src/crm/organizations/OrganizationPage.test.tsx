@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
 import { makeContact, makeDeal, makeOrganization } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
+import { keys } from '../api/keys'
 import type { OrganizationDetail } from '../api/types'
 import { OrganizationPage } from './OrganizationPage'
 
@@ -130,6 +131,31 @@ describe('OrganizationPage', () => {
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('dialog', { name: 'Edit Halcyon Bank' })).toBeInTheDocument()
+  })
+
+  it('closes the form when its link opens another organization, which then has its own values in the form', async () => {
+    const message = 'Another organization already has this name: Atlas Freight.'
+    const duplicate = { kind: 'organization', id: 2, name: 'Atlas Freight', field: 'name', message }
+    serveApi((url, init) => {
+      if (init?.method === 'PATCH') return { status: 409, body: { errors: { name: message }, duplicate } }
+      if (url.includes('/timeline')) return { body: { entries: [], next_before: null } }
+      return { body: url === '/api/organizations/2' ? EMPTY : HALCYON }
+    })
+    const user = userEvent.setup()
+    const { client } = renderPage()
+    // Seen a moment ago, so its page is drawn at once, without loading in between.
+    client.setQueryData(keys.organization(2), EMPTY)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const name = screen.getByLabelText(/^Name/)
+    await user.clear(name)
+    await user.type(name, 'Atlas Freight')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'Atlas Freight' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Atlas Freight' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText(/^Notes/)).toHaveValue('')
   })
 
   it('asks before deleting the organization, deletes it and goes back to the list', async () => {

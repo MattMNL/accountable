@@ -66,7 +66,8 @@ Run these in the project folder.
 - **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
 - **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
 - **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode, on ports of its own and with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. Two worktrees can run them at the same time, with nothing to set. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
+- **`npm run empty`** deletes every record in that same file, so you can start with your own, and keeps the people who have signed in and the company's settings. It never touches Supabase. It asks first, as `npm run seed` does, and you can't undo it.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode, on ports of its own and with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. Two worktrees can run them at the same time, with nothing to set. A full run takes six to eight minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
 
@@ -422,7 +423,7 @@ The 12 faults that `ios-check` found in the app, and what turned up while fixing
 
 - **The iPad's dashboard** stays drawn a little too small after it's turned sideways and back.
 - **On the iPhone, now and then,** a page opened from the tab bar starts partway down.
-- **At 200% on the iPhone:** the open page's tab can be half off the screen, and the page behind a form can be seen faintly through the keyboard.
+- **At 200% on the iPhone:** the page behind a form can be seen faintly through the keyboard. The open page's tab, which could be half off the screen, is fixed on `products`.
 - **"AutoFill Contact"** is offered for an organization's name.
 - **`npm run ios -- start`** didn't clear the app's language from Safari: the iPad stayed in Spanish from one run to the next. Fixed on `company-settings`.
 
@@ -459,11 +460,86 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
 - **Not tried:** Windows and Linux, and more than two worktrees.
 - **ESLint skips `.claude/worktrees/`,** where Claude Code puts its own worktrees, so unfinished work there no longer fails the check in the project folder. Tried with a file with a mistake in it: skipped there, and still caught in `.claude/hooks/`.
 
+## Products (branch `products`)
+
+- **Intent: written and questioned.** `docs/changes/products/intent.md` holds the change's text and the answers to three questions: `npm run empty` is new in this change and works only on the local database, Products is a sixth tab on a phone, where the bar scrolls sideways if all six don't fit, and a database that already has data starts with no products.
+- **Spec: written.** `docs/specs/products.md` is new (PROD-1 to PROD-5, detail 30, Decision 49), with DATA-5 for `npm run empty`. `docs/spec.md` and twelve other area files are brought up to date.
+  - *Measured for it* (Dec 28), on a throwaway local copy in Chrome with a sixth tab added to the page: all six fit from 347 px wide in English, 356 px in Dutch and 361 px in Spanish. The longer text in the top bar's search field fits in all three languages.
+  - *Unit tests before the build:* all 657 Vitest tests pass, and the slowest takes 0.5 seconds. The slowest of the backend's takes 0.13.
+  - *Found, not fixed:* on SQLite, an organization's name isn't compared properly when it has an accented capital. With "ÉLAN Studio" there, "élan studio" is accepted as a second one, and "ÉLAN Studio" again gives a 500 instead of the message. The check uses SQLite's `lower()`, which changes only A to Z, and a contact's email is checked the same way. Not tried on Supabase, where Postgres's `lower()` changes every letter. The spec has products use `fold()`, so they don't get this fault.
+- **Build: done** (Dec 28). The seven steps of the plan, in its order.
+- **Don't run `npm run dev` on this branch before the merge.** It would add the products table to the team's database, and `main` can't start on a database that has it (the plan's risk 3).
+- **The plan's Proof, line by line.** Every test it names is written, and passes.
+  - *pytest:*
+    - `test_products.py`: adding, reading, editing and listing, prices, names in use, missing and long texts, archiving and restoring, no delete, and a 404
+    - `test_search.py`: part of a name in any case, at most 5, the price in cents, never an archived one
+    - `test_seed.py`: 12 products, two of them archived, 1,000 in the large set, and the CRM's sample data unchanged
+    - `test_empty.py`: every line of the Proof's
+    - `test_migrations.py`: an old database gets an empty table and keeps its rows, a duplicate is refused, and row-level security on Postgres
+    - `test_startup.py`: a new database starts with products, one with data gets none
+    - `test_layout.py`, with `seed/data.py`; `test_errors.py`, with the new words and codes; and `test_auth.py`, which covers the new routes as it is
+  - *Vitest:*
+    - `lib/forms.test.ts`, `lib/format.test.ts` and `Money.test.tsx`: prices typed and written in the three languages
+    - `DuplicateMessage.test.tsx`: the link on the right words, for a product called "name" too
+    - `DataTable.test.tsx` and `RecordCards.test.tsx`: Archive and Restore, and the four places the focus can go
+    - `products/schema.test.ts`, `ProductForm.test.tsx`, `ProductsPage.test.tsx` and `ProductPage.test.tsx`: every line of the Proof's
+    - `GlobalSearch.test.tsx`: the Products group, with prices in the page's language
+    - `AppShell.test.tsx` and `App.test.tsx`: six links, two addresses, the open tab scrolled into view
+    - `catalogues.test.ts`, `layout.test.ts` and `build.test.ts` pass as they are
+    - Added: `products/api.test.ts`, for what a change refreshes
+  - *Playwright:*
+    - `products.spec.ts`: its four tests
+    - `reset.spec.ts`: `npm run empty` on "no" and "yes", and `npm run seed` bringing the products back
+    - `phone.spec.ts`: a product by tapping only, and the tab bar at 390 and 320 px in three languages
+    - `perf.spec.ts`: the Products page within 1 second, and its search, sort and filter within 100 ms, on a computer, a phone and a tablet
+    - `language.spec.ts`: prices in Dutch and Spanish, and "49,50" typed in Dutch saved as 4950 cents
+    - Products added to `navigation`, `search`, `accessibility`, `layout`, `large-text`, `language`, `tablet`, `theme`, `auth` and `who`, and to `menu`, for the search field's new name
+  - *Each new or changed test seen failing once:* yes, by breaking 194 things one at a time in copies of the project. Taking each fix out where the app uses it showed that eight had no unit test, such as the refresh after saving. They have one now.
+  - *The tab bar, measured again on the built app:* all six fit from 347 px in English, 356 in Dutch and 361 in Spanish, as before the build.
+  - *Every unit test under a second:* yes. The slowest of Vitest's takes 0.5 seconds, and of pytest's 0.2.
+  - *`npm run check`:* passes in one run on the final code: 731 Vitest, 284 pytest and 225 end-to-end tests, and none needed a rerun.
+- **Found while building, and fixed:**
+  - A double click on Archive archived two products, because the next one is under the pointer by then. It now counts as one press.
+  - The open page's tab stayed out of view when a phone was turned upright. It now comes back into view. Checked in Chrome after turning the window, after a change of language and at a page 195 px wide, as with text at 200%. It also solves the tab that was half off the screen on the iPhone at 200% (listed under `iphone-fixes`): `ios-check` found the open tab in view on every page it opened there.
+- **`ui-check`** (Dec 28), on the new and changed pages at three sizes, light and dark: nothing broken and nothing off-brand. Five small points, not changed:
+  - *New with the sixth tab:* at 320 px a scrollbar can lie over the tab names in desktop Chrome, and the open tab touches the edge of the screen when it's the last one. The edge is fixed since (see the review's smaller findings).
+  - *On `main` too, in parts that every table or the search shares:* "Status" takes a line of its own on a phone when the words are longer, as in Dutch, which `tables.md` doesn't say; the arrows are left of the heading in a column of numbers; and the search's scrollbar touches the dialog's round corner.
+- **`ios-check`** (Dec 28), on the new and changed pages, on the iPhone and the iPad:
+  - *The price field (risk 5):* `49.50` in English and `49,50` in Dutch can both be typed and saved on the iPhone, with one tap to get to the digits. On the iPad `49.50` was typed but not saved, and Dutch wasn't tried.
+  - *Broken, and fixed since:* on the iPhone, with the keyboard already open, tapping a field that was partly behind the form's buttons left it there until you typed. Every form had it, on `main` too, because a form brought a field into view only when the keyboard changed size (`visibleArea.ts`). Now it also does so when a field takes the focus. The keyboard test missed it, because it closes the keyboard between two fields. A unit test and a browser test on Add product, Add deal and Add contact cover it now, and each was seen failing without the fix.
+  - *The fix in Safari, on the iPhone:* the same tap on Unit price leaves it behind the buttons without the fix, and brings it into view whole with it, also from its label. Also right: Value and the Stage dropdown on Add deal, and Description at 200%. Not tried on the iPad, which didn't have the fault. `npm run check` passed after the fix, without a rerun.
+  - *Seen while checking the fix, the same without it:* on a turned iPhone with several tabs open in Safari, its bar with the arrows lies over the field you're typing in. And when a field with an error message is tapped, the message can still be half behind the buttons.
+  - *Small, not changed:* at 200% the top of the Name field is out of view after saving an empty form; the price's keyboard starts with capitals and suggests words; the panel on a product's page moves about 2 px when the Archived pill comes or goes; and on the iPad a search result stays highlighted after a swipe.
+  - *The tab bar's scrollbar at 200%:* Safari draws it below the names while you swipe, and it goes away by itself.
+  - *Not covered:* two quick taps on Archive, the Edit form, the form on a turned phone and the Dutch messages.
+- **The review** (Dec 28, the `reviewer` subagent, style left out) found one Important fault, now fixed:
+  - *A form left open went on to the next record.* With Edit open on one product, the link in "Another product already has this name" opened the other product with the form still open, and Save then overwrote it. The pages of contacts and organizations had the same fault, on `main` too, and on a deal's page the browser's Back button did it. Each record's page now has the record's id as its `key`, so the form closes (TBL-6).
+  - *Its tests:* four unit tests, one for each kind of record, and five browser tests. Each was seen failing without the fix. The slowest of the unit tests takes 0.3 seconds.
+  - *`npm run check`* passes in one run on the code with the fix (Dec 28): 736 Vitest, 284 pytest and 233 end-to-end tests.
+- **Comparing the spec with what was built** (step 7 of the plan) was done during the build, and brought four area files up to date. It missed one line, the first of the review's smaller findings.
+- **The review's smaller findings:**
+  - *A focused tab stayed partly off the screen, fixed* (Dec 28). `accessibility.md` said the tab bar brings the tab that takes the focus fully into view, and nothing did. In Chrome, 26 px of "Products" stayed out at 320 px. Now the bar does it for the focus and for the open page alike, and leaves 4 px for the ring. The last tab no longer touches the edge of the screen.
+    - One new unit test, two new browser tests and the tablet's unit test cover it. Each was seen failing: without the fix, without the room for the ring, and with the bar moving on a tablet.
+    - All six tabs are whole from the same widths as before: 347 px in English, 356 in Dutch and 361 in Spanish. From there up to 4 px wider the bar can still be moved a little, by its own padding.
+    - Seen in Chrome in light and dark, and on the simulated iPhone at 100% and 200%. A keyboard on an iPhone or iPad wasn't tried.
+  - *Archive and Restore call the API without a mutation:* allowed, as you decided. Section 6 of `docs/STANDARDS.md` now says so, for deleting too.
+  - *`Sidebar.tsx` uses `useScreen` only to turn an effect on,* where section 7 of the standards keeps it for layouts that draw something different. Left as it is: nothing shows.
+- **The numbers that `company-settings` had taken too** (migration `0003`, Decision 49 and detail 30) are this change's, because it was merged first. `company-settings` took the next ones when it merged `main`.
+- **CI hasn't run** on this branch, nor on the two `prepare-erp` commits that it starts from, because none of them has been pushed. Push before the merge.
+- **Harness improved** (`docs/IMPROVE.md`, Dec 28):
+  - *ESLint refuses a record's page that would keep a form open for the next record:* a component without a `key`, or state in the page itself, where the page reads its id from the address (`useRecordId`). Each mistake was made on purpose in all four pages, and caught.
+  - *AGENTS.md* now says to compare each line the change adds to the spec with the code and a test, and to record the result; to try a fix in every state a shared part is used in, such as with the keyboard already open; and how to run the app beside another worktree's.
+  - *`ui-check`* takes another address than port 5173, and stops if the change isn't there. `company-settings` had that port during this change's check. *`ios-check`* taps from field to field with the keyboard open. The *`reviewer`* is told which commands its hook refuses.
+  - *`npm run ios`* gave up on seven taps and scrolls in this change's `ios-check`. It now scrolls sideways too, as the tab bar needs at 200%, takes smaller swipes after gliding past something, and gives up only after two swipes in a row that move nothing. Tried on the iPhone at 200%: "Products" in the tab bar and the second archived product both fail with the old script and work with the new one. It also no longer opens the wrong page for a tab that has scrolled off to the left, which Safari puts on top of another one. The other failures weren't tried again, nor going sideways on the iPad's board.
+  - *Two mistakes are new under "Seen once",* and one came off the list.
+  - *`npm run check`* passes in one run with these changes (Dec 28): 736 Vitest, 284 pytest and 233 end-to-end tests. No code of the app changed in this round.
+- **`npm run check` with the tab bar's fix:** passes in one run (Dec 28): 737 Vitest, 284 pytest and 235 end-to-end tests. The fix came after the review, so it hasn't been reviewed.
+
 ## Company settings (branch `company-settings`)
 
 - **Intent: written and questioned.** `docs/changes/company-settings/intent.md` holds the change's text and the answers to three questions: a database that already exists, such as the team's on Supabase, starts with the made-up company's settings too; a blank tax rate or blank payment terms means not set, and is kept apart from 0; and the address is one box of several lines.
-- **Design: spec done.** The new area file `docs/specs/settings.md` has the requirements (SET-1 to SET-5), the page, the data model, details 30 and 31, and Decisions 49 to 51. `docs/spec.md` and ten other area files are brought up to date with it. The spec describes the app as it will be once this is merged.
-- **Run this branch only with `npm run dev:local` until it's merged.** On the team's database its new migration would stop the live app from starting. Tried on a temporary SQLite file: today's code, on a database marked as at `0003`, stops with "Can't locate revision identified by '0003'".
+- **Design: spec done.** The new area file `docs/specs/settings.md` has the requirements (SET-1 to SET-5), the page, the data model, details 31 and 32, and Decisions 50 to 52. `docs/spec.md` and ten other area files are brought up to date with it. The spec describes the app as it will be once this is merged.
+- **Run this branch only with `npm run dev:local` until it's merged.** On the team's database its new migration would stop the live app from starting. Tried on a temporary SQLite file: today's code, on a database marked as at `0003`, the migration's number at the time, stops with "Can't locate revision identified by '0003'".
 - **Unit test times before this change:** all under the intent's one second. The slowest of the 657 Vitest tests took 0.49 s and the slowest of the 234 pytest tests 0.14 s, run without coverage, one set after the other, at a load average of about 3.
 - **Build: done** (Dec 28), all six steps of the plan.
 - **The plan's Proof, line by line.** Everything in it passes:
@@ -497,9 +573,7 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
   - The seed test couldn't tell if `npm run seed` stopped putting "Sample data" back as the one who last changed the settings, because its row was already the sample user's. Another person changes it now. With that broken on purpose, the old test passed and the new one fails.
   - The spec said that Settings asks for the settings again when you come back to the window. It does so only when the page comes back into view, such as on switching back to its tab, and `settings.md` now says so. The app is unchanged.
 - **`npm run check` passes with the review's fixes,** at the first run (Dec 28), all 221 end-to-end tests included.
-- **Open from the review:**
-  - The `products` branch also has a migration `0003` that follows `0002`. Whichever branch merges second has to make its own `0004`, following `0003`, and update `test_migrations.py`.
-  - `products` also defines a Decision 49 and a detail 30, about other things. The review said that these didn't clash, and they do. The branch that merges second gives its own the next free numbers, in the spec, the index and the code that cites them. `check:citations` fails until it has.
+- **Open from the review, and settled when `main` was merged in** (below): `products` also had a migration `0003` that follows `0002`, a Decision 49 and a detail 30, about other things. The review said that these didn't clash, and they did.
 - **A second "Save" refused for the same error, after scrolling away: tried** on the simulated iPhone (Dec 28), with a wrong email. Safari brings the whole field into view, from its label to its message.
 - **Safari's own limit:** on a turned iPhone with several tabs, while its bars are pulled open, the keyboard leaves no room for a field at all. It was the same before.
 - **To know:** on a phone, "Settings saved" lies over "Save" for its 5 seconds after a tap, because the page ends there. That's the rule for every message ("States" in `docs/specs/general.md`). By keyboard it moves to the top.
@@ -511,4 +585,11 @@ Two worktrees on one computer can run `npm run check` at the same time, with not
   - *`docs/REVIEW.md`* asks about code that uses a value before it has caught up, and the `reviewer` gives line numbers from the file itself: most of its numbers here were wrong (4 of 6).
   - *"Seen once":* four entries are out, because their mistakes came back and are rules now, and two are new.
   - *`npm run check`* passes on the final code (Dec 28): 705 Vitest, 293 pytest and 221 end-to-end tests. The run before it failed on two tests. One was the test in `accessibility.spec.ts`, which waited for a field called "Name" where the form has "First name". The other was a chart's on the dashboard, which ran out of time while the other worktree started the simulators, and passed when its file was run again. AGENTS.md now says not to start them beside another worktree's checks either.
+- **`main` merged in, with `products`** (Dec 28), so this is the change that's merged second:
+  - *New numbers:* the migration is `0004_company_settings`, which follows `0003_products`. The details are 31 and 32, and the decisions 50 to 52. The change's own plan, which is history, still has the old ones.
+  - *The sample data:* the company's settings are in `seed/data.py` with the other areas', so `npm run seed` still puts the made-up company's back. `npm run empty`, which is new from `products`, leaves the settings as they are, because the app can't do without them (SET-5).
+  - *A phone's tab bar* goes away for the keyboard, as here, and keeps the open page's tab in view, as on `products`. A new test turns the phone while the keyboard is open, and finds the tab whole when it closes.
+  - *Tests seen failing once:* `test_empty.py` and `reset.spec.ts` with the settings deleted, `test_seed.py` without putting them back, `test_migrations.py` with a migration that loses the products, and the tab bar's without the code that watches its size.
+  - *`npm run check`* passes in one run on the merged code (Dec 28): 785 Vitest, 344 pytest and 248 end-to-end tests, and none needed a rerun.
+  - *Not done on the merged app:* `ui-check`, `ios-check` and a review.
 - **To do before the merge:** push this branch, so that CI runs on it. It has never been pushed, and neither have the last two commits on `main`.

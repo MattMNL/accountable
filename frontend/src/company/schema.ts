@@ -3,7 +3,7 @@ import { formatDecimal } from '../lib/format'
 import { email, optionalText, readDecimal, requiredText, tooLong } from '../lib/forms'
 import { problem, type ProblemCode } from '../lib/problems'
 
-/** A number that can be blank. Blank is null, and never 0 (detail 30). */
+/** A number that can be blank. Blank is null, and never 0 (detail 31). */
 function optionalNumber(read: (text: string) => number | null, high: number, wrong: ProblemCode) {
   return z
     .string()
@@ -15,7 +15,7 @@ function optionalNumber(read: (text: string) => number | null, high: number, wro
     .transform((text) => (text === '' ? null : read(text)))
 }
 
-/** "8.875", "8.875%" and "8.875 %" are the same rate (detail 31). */
+/** "8.875", "8.875%" and "8.875 %" are the same rate (detail 32). */
 function readRate(text: string): number | null {
   return readDecimal(text.replace(/%$/, ''))
 }
@@ -64,7 +64,7 @@ export const SETTINGS_FIELDS = [
   'invoice_prefix',
 ] as const satisfies readonly (keyof SettingsInput)[]
 
-/** The settings as the form shows them, with the rate written the chosen language's way (detail 31). */
+/** The settings as the form shows them, with the rate written the chosen language's way (detail 32). */
 export function settingsInput(settings: SettingsValues): SettingsInput {
   return {
     name: settings.name,
@@ -80,7 +80,7 @@ export function settingsInput(settings: SettingsValues): SettingsInput {
 }
 
 /** What a save sends: only the settings that differ from the saved ones, so that it leaves what someone else changed
- * alone (Decision 51). */
+ * alone (Decision 52). */
 export function changedSettings(values: SettingsValues, saved: SettingsValues): Partial<SettingsValues> {
   const changes: Partial<SettingsValues> = {}
   for (const field of SETTINGS_FIELDS) {

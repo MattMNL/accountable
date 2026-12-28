@@ -4,9 +4,10 @@
 import type { Page } from '@playwright/test'
 
 /** Whatever scrolls sideways: the page itself, or any box inside it. The board, the box that
- * holds the pipeline's columns, is meant to. */
-export function sidewaysScrollers(page: Page) {
-  return page.evaluate(() => {
+ * holds the pipeline's columns, is meant to. So is the tab bar, on a phone too narrow for all six names:
+ * `tabBarMay` allows it (NAV-1). */
+export function sidewaysScrollers(page: Page, { tabBarMay = false } = {}) {
+  return page.evaluate((tabBarMay) => {
     const found: string[] = []
     const root = document.scrollingElement!
     if (root.scrollWidth > root.clientWidth + 1) found.push(`the page (${root.scrollWidth} px in ${root.clientWidth} px)`)
@@ -15,10 +16,23 @@ export function sidewaysScrollers(page: Page) {
       if (overflowX !== 'auto' && overflowX !== 'scroll') continue
       if (el.scrollWidth <= el.clientWidth + 1) continue
       if (el.querySelector(':scope > section[data-stage]')) continue
+      if (tabBarMay && el.matches('aside')) continue
       found.push(`${el.tagName.toLowerCase()}.${el.className} (${el.scrollWidth} px in ${el.clientWidth} px)`)
     }
     return found
-  })
+  }, tabBarMay)
+}
+
+/** The names of the tabs that aren't in view whole, in the phone's tab bar (NAV-1). */
+export function tabsOutOfView(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('nav a')]
+      .filter((tab) => {
+        const { left, right } = tab.getBoundingClientRect()
+        return left < -0.5 || right > window.innerWidth + 0.5
+      })
+      .map((tab) => tab.innerText),
+  )
 }
 
 /** The table headings whose words or sort icon reach outside their cell's padding, on either side. */
@@ -87,13 +101,15 @@ export function cutOffText(page: Page) {
 /** The words on the page, or in an open dialog, that can't be read in full: they reach outside the
  * window or outside a box that hides what doesn't fit. A dropdown's words are measured, because the
  * browser cuts them off without saying so. The search's own label is one that cmdk
- * keeps hidden. Whatever's in the board can be scrolled to, but a phone's one stage can't. `part` leaves
- * out the rest of the page, such as the tab bar, which scrolls with large text. */
+ * keeps hidden. Whatever's in the board can be scrolled to, but a phone's one stage can't. So can a tab, in a tab bar
+ * that scrolls: `sidewaysScrollers` says where it does. `part` leaves out the rest of the page. */
 export function unreadableText(page: Page, part: 'body' | 'main' = 'body') {
   return page.evaluate((part) => {
     const root: Element = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.querySelector(part)!
     const isBoard = document.querySelectorAll('section[data-stage]').length > 1
-    const SKIPPED = `.sr-only, [cmdk-label], [hidden], [aria-hidden="true"], script, style, noscript, select${isBoard ? ', [data-stage]' : ''}`
+    const tabBar = document.querySelector('aside')
+    const barScrolls = tabBar !== null && tabBar.scrollWidth > tabBar.clientWidth + 1
+    const SKIPPED = `.sr-only, [cmdk-label], [hidden], [aria-hidden="true"], script, style, noscript, select${isBoard ? ', [data-stage]' : ''}${barScrolls ? ', aside' : ''}`
 
     /** The boxes around some words, up to the root. */
     const boxesAround = (element: Element): Element[] =>

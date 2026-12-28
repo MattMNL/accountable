@@ -8,8 +8,8 @@ The theme and the language aren't settings of the company. Each person chooses t
 
 ## Rules in detail
 
-- **Detail 30. Blank isn't 0.** A blank tax rate or blank payment terms means not set, and is saved as nothing. A rate of 0% is a tax of nothing, and terms of 0 days mean due at once. Both are kept as 0.
-- **Detail 31. Reading a typed tax rate.** The field reads a rate with the decimal sign of the page's language: "8.875" in English, "8,875" in Dutch and Spanish, with or without a `%` after it. The other sign is refused and never guessed at, so "8,875" in English and "8.875" in Dutch are errors.
+- **Detail 31. Blank isn't 0.** A blank tax rate or blank payment terms means not set, and is saved as nothing. A rate of 0% is a tax of nothing, and terms of 0 days mean due at once. Both are kept as 0.
+- **Detail 32. Reading a typed tax rate.** The field reads a rate with the decimal sign of the page's language: "8.875" in English, "8,875" in Dutch and Spanish, with or without a `%` after it. The other sign is refused and never guessed at, so "8,875" in English and "8.875" in Dutch are errors.
   - The field shows the saved rate the same way, without a `%` and without zeros at the end.
   - When the language changes while the page is open, a rate you haven't changed is written the new way. One you've typed stays as you typed it (LANG-2), and if it isn't a rate in the new language, saving says how to write it.
 
@@ -22,14 +22,14 @@ The theme and the language aren't settings of the company. Each person chooses t
   - the email: an email address
   - the phone number: at most 60 characters
   - the tax label: free text, such as "Sales tax" or "VAT", at most 60 characters
-  - the tax rate: a percentage from 0 to 100, with up to three decimal places, such as 8.875% (detail 31)
+  - the tax rate: a percentage from 0 to 100, with up to three decimal places, such as 8.875% (detail 32)
   - the payment terms: a whole number of days from 0 to 365
   - the quote prefix and the invoice prefix, such as "QT-" and "INV-": at most 10 characters each, and only the letters A to Z, large or small, digits and hyphens
 
-  Everything but the company name can be blank (detail 30).
+  Everything but the company name can be blank (detail 31).
 - **SET-3** The page checks every value before saving, and the server checks them again, with the same messages (TBL-6, Decision 4). If one value is refused, nothing is saved.
 - **SET-4** The page shows who last changed the settings, and when. A save that changes nothing changes no one (detail 27).
-- **SET-5** The settings are never missing. A new database starts with those of a made-up company that fits the sample deals ("Sample data design" in [data.md](data.md)), last changed by "Sample data". A database made before there were settings gets the same ones when the app brings it up to date. The team then replaces them with its own on the page.
+- **SET-5** The settings are never missing. A new database starts with those of a made-up company that fits the sample deals ("Sample data design" in [data.md](data.md)), last changed by "Sample data". A database made before there were settings gets the same ones when the app brings it up to date. The team then replaces them with its own on the page. `npm run seed` puts the made-up company's back, and `npm run empty` leaves them as they are (DATA-3, DATA-5).
 
 ## Data model
 
@@ -43,7 +43,7 @@ The theme and the language aren't settings of the company. Each person chooses t
 | email | text | optional, ≤ 254 |
 | phone | text | optional, ≤ 60 |
 | tax_label | text | optional, ≤ 60 |
-| tax_rate_thousandths | integer | optional, 0 to 100,000: the rate in thousandths of a percent (Decision 50) |
+| tax_rate_thousandths | integer | optional, 0 to 100,000: the rate in thousandths of a percent (Decision 51) |
 | payment_terms_days | integer | optional, 0 to 365 |
 | quote_prefix, invoice_prefix | text | optional, ≤ 10 |
 | updated_at | datetime | set by the server |
@@ -53,9 +53,9 @@ There's no `created_at` or `created_by`, because nobody adds the settings.
 
 ## Decisions
 
-- **Decision 49. One row, which a migration adds.** Migration `0003` makes the table and puts the made-up company's row in it, so a new database and one that already has data get their settings the same way, and no code has to handle settings that aren't there. The check on `id` keeps a second row out.
-- **Decision 50. The tax rate is a whole number of thousandths of a percent.** 8.875% is stored as 8875. SQLite has no exact type for decimals, and a rate that's a hair off could make an invoice's tax a cent wrong. The API takes and gives the percentage itself, as a number such as 8.875, or `null` when it isn't set. It refuses a fourth decimal place and never rounds one away.
-- **Decision 51. A save sends only what you changed,** as the deal form's does. If two people have the page open and change different settings, neither undoes the other's change. If both change the same one, the last save stands.
+- **Decision 50. One row, which a migration adds.** Migration `0004` makes the table and puts the made-up company's row in it, so a new database and one that already has data get their settings the same way, and no code has to handle settings that aren't there. The check on `id` keeps a second row out.
+- **Decision 51. The tax rate is a whole number of thousandths of a percent.** 8.875% is stored as 8875. SQLite has no exact type for decimals, and a rate that's a hair off could make an invoice's tax a cent wrong. The API takes and gives the percentage itself, as a number such as 8.875, or `null` when it isn't set. It refuses a fourth decimal place and never rounds one away.
+- **Decision 52. A save sends only what you changed,** as the deal form's does. If two people have the page open and change different settings, neither undoes the other's change. If both change the same one, the last save stands.
 
 ## Screens
 

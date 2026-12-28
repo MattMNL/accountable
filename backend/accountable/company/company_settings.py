@@ -11,7 +11,7 @@ from accountable.company.tables import company_settings
 
 
 def _to_thousandths(rate: Decimal | None) -> int | None:
-    """The rate as it's stored: 8.875% is 8875 (Decision 50)."""
+    """The rate as it's stored: 8.875% is 8875 (Decision 51)."""
     return None if rate is None else int(rate * 1000)
 
 
@@ -21,7 +21,7 @@ def _to_percentage(thousandths: int | None) -> float | None:
 
 
 def _stored(conn: Connection) -> dict[str, Any]:
-    # There's always one row (Decision 49).
+    # There's always one row (Decision 50).
     row = conn.execute(who.with_changer_name(select(company_settings), company_settings)).one()
     return dict(row._mapping)
 

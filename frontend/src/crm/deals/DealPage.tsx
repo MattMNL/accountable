@@ -46,7 +46,8 @@ export function DealPage() {
       </>
     )
   }
-  return <DealRecord deal={deal.data} />
+  // The key gives each record its own page, so a form left open can't be saved on the next one (TBL-6).
+  return <DealRecord key={deal.data.id} deal={deal.data} />
 }
 
 function DealRecord({ deal }: { deal: Deal }) {

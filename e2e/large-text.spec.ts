@@ -21,7 +21,7 @@ test.use(touchScreen('a phone with large text'))
 test.beforeAll(() => reseed())
 
 async function expectItCanBeRead(page: Page, where: string) {
-  const scrollers = (await sidewaysScrollers(page)).filter((box) => !box.startsWith('aside.'))
+  const scrollers = await sidewaysScrollers(page, { tabBarMay: true })
   expect.soft(scrollers, `sideways scrolling in ${where}`).toEqual([])
   // A dropdown has one line, so a long choice ends in "…" there. Its list shows it in full.
   const unreadable = (await unreadableText(page, 'main')).filter((text) => !text.endsWith('is cut off in its dropdown'))
@@ -44,7 +44,7 @@ for (const language of ['en', 'nl', 'es'] as const) {
 
     test('every page can be read', async ({ page, request }) => {
       const pages = await everyPage(request, language)
-      expect(pages).toHaveLength(9)
+      expect(pages).toHaveLength(11)
       for (const [path, heading] of pages) {
         await openPage(page, path, heading)
         if (path === '/') await expect(page.locator('.recharts-surface')).toHaveCount(2)
@@ -94,6 +94,7 @@ for (const language of ['en', 'nl', 'es'] as const) {
         ['/deals', texts.actions.addDeal],
         ['/contacts', texts.actions.addContact],
         ['/organizations', texts.actions.addOrganization],
+        ['/products', texts.actions.addProduct],
       ] as const) {
         await page.goto(path)
         await page.getByRole('button', { name: open, exact: true }).tap()

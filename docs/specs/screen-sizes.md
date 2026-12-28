@@ -6,7 +6,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 
 ## Requirements
 
-- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, on phones, tablets and computers, in light and dark mode, in windows from 320 pixels wide, upright or turned sideways. Everything it shows and does on a computer, it also shows and does on a phone and a tablet. Nothing scrolls sideways except the pipeline board, which does so on a tablet and a computer.
+- **GEN-3** It works in current Chrome, Edge, Firefox and Safari, on phones, tablets and computers, in light and dark mode, in windows from 320 pixels wide, upright or turned sideways. Everything it shows and does on a computer, it also shows and does on a phone and a tablet. Nothing scrolls sideways except the pipeline board, on a tablet and a computer, and the tab bar on a phone too narrow for its six names (NAV-1).
 - **GEN-7** Turning the device, or changing the window's size, keeps what you were doing: the page, a table's search, sort and filter, an open form and what's typed in it.
 
 ## The three layouts
@@ -18,7 +18,7 @@ Accountable has the same pages, data and actions on a phone, a tablet and a comp
 | | Phone | Tablet | Desktop |
 |---|---|---|---|
 | Navigation ([general.md](general.md)) | a tab bar at the bottom | a narrow rail on the left | a sidebar |
-| Deals, Contacts and Organizations ([tables.md](tables.md)) | cards in one column | cards in two columns | a table |
+| Deals, Contacts, Organizations and Products ([tables.md](tables.md)) | cards in one column | cards in two columns | a table |
 | Pipeline ([pipeline.md](pipeline.md)) | one stage at a time | the board | the board |
 | Dashboard ([dashboard.md](dashboard.md)) | panels in one column | panels in one column | panels side by side |
 | Record pages ([general.md](general.md)) | one column | Details and the linked records side by side, above the timeline | two columns, with the timeline on the right |
@@ -29,7 +29,7 @@ The window decides, whatever the device:
 
 - A narrow window on a computer, or a page that's zoomed in, gets the tablet's or the phone's layout. A 1280 px window zoomed to 400% is 320 px wide to the page, so it gets the phone's, which meets WCAG's rule on reflow (1.4.10).
 - With wider text spacing (WCAG 1.4.12), text wraps rather than being cut off, down to 320 px wide. On a computer a table's text can still end in an ellipsis, and its tooltip gives all of it.
-- A phone set to show text at 200% gives the page about 195 px, less than WCAG asks for (320 px), and everything can still be read there. What's side by side goes one under another, such as a record's details and the funnel's figures, and an amount stays on one line. Only a dropdown's choice and the hint in a search box can be too long for their field. They then end in "…", and the dropdown's opened list shows its choices in full. The tab bar then scrolls sideways, so every page can still be reached.
+- A phone set to show text at 200% gives the page about 195 px, less than WCAG asks for (320 px), and everything can still be read there. What's side by side goes one under another, such as a record's details and the funnel's figures, and an amount stays on one line. Only a dropdown's choice and the hint in a search box can be too long for their field. They then end in "…", and the dropdown's opened list shows its choices in full. The tab bar scrolls sideways, as on any phone too narrow for it, so every page can still be reached.
 - An iPad mini held upright is 744 px wide, so it gets the phone's layout. The largest iPads turned sideways are wider than 1280 px, so they get the desktop's, which works by touch too (Decision 40).
 
 ## What the layouts share
@@ -38,7 +38,7 @@ The window decides, whatever the device:
 - **Height:** a page that fills the window follows the browser's own bars as they slide in and out.
 - **Edges:** nothing sits under a phone's notch, its rounded corners or its home bar.
 - **Zoom:** pinching to zoom is never blocked. Text in fields is 16 px on a phone and a tablet, because Safari on an iPhone zooms the page in when a field's text is smaller.
-- **The on-screen keyboard:** Safari lays it over the page without making the page shorter, so an open form follows the part of the window that can be seen (`window.visualViewport`, in `components/visibleArea.ts`). Zooming in by pinching also changes that part, and then the form stays as it is, until the window itself changes size, as when a phone is turned. Zooming is told by the width that can be seen, because with text at 200% Safari gives the page a `scale` of 2 without any pinching. Safari also scrolls the page behind a form to bring a low field above the keyboard, and the form puts it straight back.
+- **The on-screen keyboard:** Safari lays it over the page without making the page shorter, so an open form follows the part of the window that can be seen (`window.visualViewport`, in `components/visibleArea.ts`). Zooming in by pinching also changes that part, and then the form stays as it is, until the window itself changes size, as when a phone is turned. Zooming is told by the width that can be seen, because with text at 200% Safari gives the page a `scale` of 2 without any pinching. Safari also scrolls the page behind a form to bring a low field above the keyboard, and the form puts it straight back. The form brings the field in use into view when that part changes size, and when another field takes the focus, because the keyboard then stays as it is.
   - For a form on the page itself, such as the Settings page or "Log activity", a phone's tab bar goes away while the keyboard is open and comes back when it closes. Safari can otherwise let the bar float above the keyboard, over the fields. The keyboard counts as open when what can be seen is less than three quarters of the window's height, for its width, so neither Safari's own bars nor pinching hides the tab bar.
 - **Date fields** are as wide as the other fields. On an iPhone and an iPad they give up Safari's own look for that, because it makes them wider than the form.
 - **Touch** (A11Y-7):

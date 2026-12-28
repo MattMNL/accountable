@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import (
     URL,
     Column,
+    ColumnElement,
     Connection,
     Engine,
     MetaData,
@@ -86,6 +87,14 @@ def _fold_text(value: object) -> object:
     return value.lower() if isinstance(value, str) else value
 
 
+def contains(column: ColumnElement[Any], text: str) -> ColumnElement[bool]:
+    """Whether the column contains the text, ignoring capitals (detail 20). `%` and `_` match only
+    themselves.
+    """
+    escaped = text.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return fold(column).like(f"%{escaped}%", escape="\\")
+
+
 # --- Where the database is ------------------------------------------------------------------
 
 
@@ -121,8 +130,8 @@ _keep_to_local_file = False
 
 
 def keep_to_local_file() -> None:
-    """Use the SQLite file whatever the mode, as `npm run seed` does, so it can never replace the
-    team's data on Supabase.
+    """Use the SQLite file whatever the mode, as `npm run seed` and `npm run empty` do, so they can
+    never touch the team's data on Supabase.
     """
     global _keep_to_local_file
     _keep_to_local_file = True

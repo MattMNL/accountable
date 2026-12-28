@@ -9,7 +9,9 @@ The spec quotes the English text. The Dutch and the Spanish are in the catalogue
 ## Rules in detail
 
 - **Detail 28. Which language System gives.** The browser lists the languages its user prefers, in order. System takes the first one that Accountable has, whatever its region: `nl-BE` gives Dutch and `es-MX` gives Spanish. A browser that prefers German, then Dutch, gets Dutch. If none matches, it's English. Where someone is plays no part.
-- **Detail 29. Reading a typed amount.** A form reads an amount the way its language writes it, with or without the `$` sign, before or after the number: "$48,500" in English, "$ 48.500" in Dutch, "48.500 $" in Spanish, and "48500" in all three. A separator counts only where it splits off groups of three digits. Anything else is refused with the field's message and never guessed at, so "48.500" in English, "48,500" in Dutch and "48500.00" in any language are errors. A tax rate, which has decimals, has a rule of its own (detail 31).
+- **Detail 29. Reading a typed amount.** A form reads an amount the way its language writes it, with or without the `$` sign, before or after the number: "$48,500" in English, "$ 48.500" in Dutch, "48.500 $" in Spanish, and "48500" in all three. A separator counts only where it splits off groups of three digits. Anything else is refused with the field's message and never guessed at, so "48.500" in English, "48,500" in Dutch and, for a deal's value, "48500.00" in any language are errors.
+  - A deal's value is in whole dollars, as in these examples. A product's unit price can also have cents: the language's decimal sign and exactly two digits, so "$49.50" in English, "$ 49,50" in Dutch and "49,50 $" in Spanish. "49.5" is an error in every language, and "49,50" is one in English.
+  - A tax rate, which has decimals, has a rule of its own (detail 32).
 
 ## Requirements
 
@@ -37,9 +39,11 @@ Each term is the same wherever it appears.
 | Deal, deals | Deal, deals | Negocio, negocios |
 | Contact, contacts | Contact, contacten | Contacto, contactos |
 | Organization, organizations | Organisatie, organisaties | Organización, organizaciones |
+| Product, products | Product, producten | Producto, productos |
 | Activity, activities | Activiteit, activiteiten | Actividad, actividades |
 | Follow-up, follow-ups | Vervolgactie, vervolgacties | Seguimiento, seguimientos |
 | Expected revenue | Verwachte omzet | Ingresos previstos |
+| Unit price | Stukprijs | Precio unitario |
 | Settings | Instellingen | Ajustes |
 | Quote | Offerte | Presupuesto |
 | Invoice | Factuur | Factura |
@@ -56,6 +60,10 @@ Each term is the same wherever it appears.
 | **Statuses:** Lead | Lead | Lead |
 | Qualified | Gekwalificeerd | Cualificado |
 | Customer | Klant | Cliente |
+| **A product:** Active | Actief | Activo |
+| Archived | Gearchiveerd | Archivado |
+| Archive | Archiveren | Archivar |
+| Restore | Terugzetten | Restaurar |
 | **Activity types:** Note | Notitie | Nota |
 | Call | Gesprek | Llamada |
 | Email | E-mail | Correo |
@@ -76,7 +84,7 @@ Each term is the same wherever it appears.
 | Public sector | Publieke sector | Sector público |
 | Other | Overig | Otros |
 
-"Negocios" and not "Oportunidades", because the five names have to fit a phone's tab bar at 320 px (NAV-1). In Dutch a quote and the Proposal stage are both "Offerte", the usual word for each.
+"Negocios" and not "Oportunidades", because the shorter the six names are, the fewer phones have a tab bar that scrolls (NAV-1). In Dutch a quote and the Proposal stage are both "Offerte", the usual word for each.
 
 ## How it's written
 

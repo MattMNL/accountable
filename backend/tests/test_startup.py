@@ -8,6 +8,7 @@ from accountable import db, main, users
 from accountable.company.tables import company_settings
 from accountable.crm import tables
 from accountable.main import app, create_app, prepare_database
+from accountable.products.tables import products
 
 
 def use_path(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
@@ -29,6 +30,7 @@ def test_the_first_start_migrates_a_new_database_and_loads_the_sample_data(
     assert path.exists()
     assert count(tables.organizations) == 25
     assert count(tables.deals) == 60
+    assert count(products) == 12
     with db.read() as conn:
         authors = set(conn.execute(select(tables.deals.c.created_by)).scalars())
     assert authors == {users.SAMPLE_USER_ID}
@@ -40,9 +42,12 @@ def test_a_second_start_does_not_load_the_sample_data_again(tmp_path: Path, monk
     with db.transaction() as conn:
         conn.execute(update(tables.organizations).where(tables.organizations.c.id == 1).values(name="Kept Ltd"))
         conn.execute(tables.activities.delete())
+        conn.execute(products.delete())
     db.reset_engine()
     assert prepare_database() is False
     assert count(tables.activities) == 0
+    # As in a database from before there were products, which gets none (DATA-2).
+    assert count(products) == 0
     with db.read() as conn:
         assert (
             conn.execute(select(tables.organizations.c.name).where(tables.organizations.c.id == 1)).scalar()

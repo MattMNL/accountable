@@ -46,7 +46,7 @@ test('the menu shows your initials, name and email, and works by mouse', async (
 
 test('the menu works by keyboard alone', async ({ page }) => {
   await open(page, '/contacts', 'Contacts')
-  await page.getByRole('button', { name: 'Search organizations, contacts and deals' }).focus()
+  await page.getByRole('button', { name: 'Search organizations, contacts, deals and products' }).focus()
   await page.keyboard.press('Tab')
   await expect(menuButton(page)).toBeFocused()
 

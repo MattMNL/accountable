@@ -1,5 +1,6 @@
 // Records for component and unit tests.
 import type { Contact, Deal, Organization } from '../crm/api/types'
+import type { Product } from '../products/types'
 
 const stamp = '2026-11-01T09:00:00Z'
 
@@ -59,6 +60,21 @@ export function makeDeal(overrides: Partial<Deal> = {}): Deal {
     position: 0,
     furthest_stage: 'proposal',
     is_late: false,
+    created_at: stamp,
+    updated_at: stamp,
+    created_by_name: 'Sample data',
+    updated_by_name: 'Sample data',
+    ...overrides,
+  }
+}
+
+export function makeProduct(overrides: Partial<Product> = {}): Product {
+  return {
+    id: 1,
+    name: 'Training day',
+    description: 'One day for up to 12 people.',
+    unit_price_cents: 145_000,
+    is_active: true,
     created_at: stamp,
     updated_at: stamp,
     created_by_name: 'Sample data',

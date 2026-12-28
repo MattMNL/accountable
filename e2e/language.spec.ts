@@ -3,7 +3,7 @@
 // page fits in Dutch and Spanish, whose words are often longer.
 
 import type { Page } from '@playwright/test'
-import { getJson, type Contact, type Deal } from './support/api'
+import { getJson, type Contact, type Deal, type Product } from './support/api'
 import { expectNoAxeProblems } from './support/axe'
 import {
   cardIds,
@@ -62,6 +62,7 @@ test('Nederlands in the user menu changes the page, and stays after a reload and
     'Deals',
     'Contacten',
     'Organisaties',
+    'Producten',
   ])
   expect(await page.evaluate((key) => localStorage.getItem(key), LANGUAGE_KEY)).toBe('nl')
 
@@ -139,7 +140,10 @@ test.describe('in Dutch', () => {
   // The browser reports the refused email.
   test.use({ allowedConsoleErrors: /status of 409/ })
 
-  test('a used email says whose it is, an amount takes a dot, and a card moved by keyboard is announced', async ({ page, request }) => {
+  test('a used email says whose it is, an amount takes a dot, a price a comma, and a card moved by keyboard is announced', async ({
+    page,
+    request,
+  }) => {
     await openInLanguage(page, 'nl')
     const [first, second] = (await getJson<Contact[]>(request, '/api/contacts')).filter((contact) => contact.email)
 
@@ -166,6 +170,30 @@ test.describe('in Dutch', () => {
       await expect(page.getByRole('main')).toContainText('$\u00a048.500')
     })
 
+    await test.step('"49,50" is a price of 49 dollars and 50 cents, and "49.50" is refused', async () => {
+      await openPage(page, '/products', nl.pages.products)
+      await page.getByRole('button', { name: nl.actions.addProduct }).click()
+      const form = page.getByRole('dialog', { name: nl.actions.addProduct })
+      const price = form.getByLabel(new RegExp(`^${nl.fields.unit_price}`))
+      await form.getByLabel(new RegExp(`^${nl.fields.name}`)).fill('Handleiding')
+      await price.fill('49.50')
+      await form.getByRole('button', { name: nl.actions.addProduct }).click()
+      await expect(price).toHaveAccessibleDescription(/\$\s49,50\.$/)
+      await price.fill('49,50')
+      await form.getByRole('button', { name: nl.actions.addProduct }).click()
+      await expect(toast(page, nl.done.productAdded)).toBeVisible()
+      const saved = (await getJson<Product[]>(request, '/api/products')).find(({ name }) => name === 'Handleiding')!
+      expect(saved.unit_price_cents).toBe(4950)
+      await expect(page.getByRole('row').filter({ hasText: 'Handleiding' })).toContainText('$\u00a049,50')
+      // The form starts with the price as Dutch writes it, so saving it again changes nothing.
+      await page.getByRole('row').filter({ hasText: 'Handleiding' }).getByRole('button', { name: 'Handleiding bewerken' }).click()
+      const edit = page.getByRole('dialog')
+      await expect(edit.getByLabel(new RegExp(`^${nl.fields.unit_price}`))).toHaveValue('49,50')
+      await edit.getByRole('button', { name: nl.actions.save }).click()
+      await expect(toast(page, nl.done.productSaved)).toBeVisible()
+      expect((await getJson<Product>(request, `/api/products/${saved.id}`)).unit_price_cents).toBe(4950)
+    })
+
     await test.step('a screen reader hears the move in Dutch', async () => {
       await openPage(page, '/pipeline', 'Pipeline')
       const [id] = await cardIds(page, 'Nieuw')
@@ -180,6 +208,26 @@ test.describe('in Dutch', () => {
     })
   })
 })
+
+for (const [language, price] of [
+  ['nl', '$\u00a07.800,00'],
+  ['es', '7800,00\u00a0$'],
+] as const) {
+  test(`a price is written the way of "${language}", in the table, on the product's page and in the search`, async ({ page, request }) => {
+    await openInLanguage(page, language)
+    const texts = TEXTS[language]
+    const product = (await getJson<Product[]>(request, '/api/products')).find(({ unit_price_cents }) => unit_price_cents === 780_000)!
+    await openPage(page, '/products', texts.pages.products)
+    await expect(page.getByRole('row').filter({ hasText: product.name }).getByRole('cell', { name: price, exact: true })).toBeVisible()
+    await openPage(page, `/products/${product.id}`, product.name)
+    // Under the name, and in the details
+    await expect(page.getByRole('main').getByText(price, { exact: true })).toHaveCount(2)
+    await page.keyboard.press('Control+k')
+    const search = page.getByRole('dialog', { name: texts.search.title })
+    await search.getByRole('combobox').fill(product.name)
+    await expect(search.getByRole('option').filter({ hasText: product.name })).toContainText(price)
+  })
+}
 
 // --- Nothing stays in English ---------------------------------------------------------------
 
@@ -289,6 +337,7 @@ for (const [language, name] of [
       ['/deals', texts.actions.addDeal],
       ['/contacts', texts.actions.addContact],
       ['/organizations', texts.actions.addOrganization],
+      ['/products', texts.actions.addProduct],
     ] as const) {
       await page.goto(path)
       await page.getByRole('button', { name: open, exact: true }).click()
@@ -321,7 +370,9 @@ for (const language of ['nl', 'es'] as const) {
       test.beforeEach(({ page }) => openInLanguage(page, language))
 
       const expectItFits = async (page: Page, where: string) => {
-        expect.soft(await sidewaysScrollers(page), `sideways scrolling in ${where}`).toEqual([])
+        // Six names don't fit at 320 px (NAV-1).
+        const scrollers = await sidewaysScrollers(page, { tabBarMay: screen === 'a small phone' })
+        expect.soft(scrollers, `sideways scrolling in ${where}`).toEqual([])
         expect.soft(await unreadableText(page), `text that can't be read in ${where}`).toEqual([])
         expect.soft(await spillingButtons(page), `words outside their button in ${where}`).toEqual([])
         expect.soft(await crampedStages(page), `stages wider than their column in ${where}`).toEqual([])
@@ -358,6 +409,7 @@ for (const language of ['nl', 'es'] as const) {
           ['/deals', texts.actions.addDeal],
           ['/contacts', texts.actions.addContact],
           ['/organizations', texts.actions.addOrganization],
+          ['/products', texts.actions.addProduct],
         ] as const) {
           await page.goto(path)
           await page.getByRole('button', { name: open, exact: true }).click()

@@ -36,7 +36,7 @@ DECIMAL_PLACES = 3
 
 def _tax_rate(value: Any) -> Decimal | None:
     """A percentage, exactly as it was sent. It goes through its text, because 8.875 * 1000 as a float
-    could be a hair off (Decision 50). A fourth decimal place is refused, never rounded away.
+    could be a hair off (Decision 51). A fourth decimal place is refused, never rounded away.
     """
     if value is None:
         return None

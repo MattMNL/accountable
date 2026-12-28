@@ -24,6 +24,7 @@ from accountable.crm.routes import organizations as organization_routes
 from accountable.crm.routes import pipeline as pipeline_routes
 from accountable.crm.routes import search as search_routes
 from accountable.errors import SIGN_IN_UNAVAILABLE, SIGNED_OUT, Duplicate, FieldErrors, NotFound, Problem
+from accountable.products import routes as product_routes
 from accountable.routes import config as config_routes
 from accountable.schemas import validation_errors
 
@@ -37,10 +38,10 @@ def prepare_database() -> bool:
     """
     is_new = migrations.upgrade()
     if is_new:
-        from accountable.crm.seed.generator import load_sample_data
+        from accountable.seed.data import fill
 
         with db.transaction() as conn:
-            load_sample_data(conn, size="normal")
+            fill(conn)
     return is_new
 
 
@@ -161,6 +162,7 @@ def api_routers() -> list[APIRouter]:
         pipeline_routes.router,
         dashboard_routes.router,
         search_routes.router,
+        product_routes.router,
         settings_routes.router,
     ]
 

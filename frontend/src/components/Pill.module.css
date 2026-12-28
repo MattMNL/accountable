@@ -24,6 +24,9 @@
 .neutral {
   background: var(--page);
 }
+.grey {
+  background: var(--column-closed);
+}
 .marigold {
   background: var(--tint-marigold);
 }

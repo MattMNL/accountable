@@ -8,14 +8,14 @@ import {
   STATUSES,
   statusName,
 } from '../frontend/src/crm/lib/meta'
-import { getJson, type Contact, type Deal, type Organization } from './support/api'
+import { getJson, type Contact, type Deal, type Organization, type Product } from './support/api'
 import { expect, test } from './support/fixtures'
 
 test.describe('the app shell', () => {
   test('opens on the Dashboard, with the sidebar marking the open page', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
+    await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations', 'Products'])
     await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
 
@@ -51,20 +51,23 @@ async function records(request: Parameters<typeof getJson>[0]) {
   const [organization] = await getJson<Organization[]>(request, '/api/organizations')
   const [contact] = await getJson<Contact[]>(request, '/api/contacts')
   const [deal] = await getJson<Deal[]>(request, '/api/deals')
-  return { organization: organization!, contact: contact!, deal: deal! }
+  const [product] = await getJson<Product[]>(request, '/api/products')
+  return { organization: organization!, contact: contact!, deal: deal!, product: product! }
 }
 
 test('every page and record has its own address, and the console stays clean on each', async ({ page, request }) => {
-  const { organization, contact, deal } = await records(request)
+  const { organization, contact, deal, product } = await records(request)
   const pages: [string, string][] = [
     ['/', 'Dashboard'],
     ['/pipeline', 'Pipeline'],
     ['/deals', 'Deals'],
     ['/contacts', 'Contacts'],
     ['/organizations', 'Organizations'],
+    ['/products', 'Products'],
     [`/organizations/${organization.id}`, organization.name],
     [`/contacts/${contact.id}`, contact.name],
     [`/deals/${deal.id}`, deal.name],
+    [`/products/${product.id}`, product.name],
     ['/settings', 'Settings'],
   ]
   for (const [path, heading] of pages) {
@@ -83,11 +86,15 @@ test.describe(() => {
       ['/deals/999999', 'deal', 'Deals'],
       ['/contacts/999999', 'contact', 'Contacts'],
       ['/organizations/999999', 'organization', 'Organizations'],
+      ['/products/999999', 'product', 'Products'],
       ['/deals/not-a-number', 'deal', 'Deals'],
+      ['/products/not-a-number', 'product', 'Products'],
     ] as const) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(`No such ${kind}`)
-      await expect(page.getByText(`This ${kind} doesn't exist. It may have been deleted.`)).toBeVisible()
+      // A product is never deleted (PROD-5).
+      const why = kind === 'product' ? "This product doesn't exist." : `This ${kind} doesn't exist. It may have been deleted.`
+      await expect(page.getByText(why, { exact: true })).toBeVisible()
       await expect(page.getByRole('link', { name: `Back to ${list}` })).toBeVisible()
     }
   })
@@ -127,6 +134,39 @@ test("refresh and Back keep a table's search and sort", async ({ page }) => {
   await expect(page).toHaveURL(/\/deals\?filter=won&sort=-value$/)
   await expect(page.getByRole('columnheader', { name: 'Value' })).toHaveAttribute('aria-sort', 'descending')
 })
+
+for (const [kind, path, group] of [
+  ['organization', 'organizations', 'Organizations'],
+  ['contact', 'contacts', 'Contacts'],
+  ['deal', 'deals', 'Deals'],
+  ['product', 'products', 'Products'],
+] as const) {
+  test(`going Back to another ${kind} with a form open closes the form, so it can't be saved there`, async ({ page, request }) => {
+    const all = (await getJson<{ id: number; name: string; is_active?: boolean }[]>(request, `/api/${path}`)).filter(
+      (record) => record.is_active !== false,
+    )
+    // Two that the search finds by name without a doubt.
+    const [first, second] = all.filter(({ name }) => all.filter((record) => record.name.includes(name)).length === 1)
+    const heading = page.getByRole('heading', { level: 1 })
+    await page.goto(`/${path}/${first!.id}`)
+    await expect(heading).toHaveText(first!.name)
+
+    // The search goes from one record straight to the next, with no list in between.
+    await page.keyboard.press('Control+k')
+    const search = page.getByRole('dialog', { name: 'Search' })
+    await search.getByRole('combobox').fill(second!.name)
+    await search.getByRole('group', { name: group }).getByRole('option').filter({ hasText: second!.name }).click()
+    await expect(heading).toHaveText(second!.name)
+
+    // The page's own Edit comes before the timeline's.
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click()
+    await expect(page.getByRole('dialog', { name: `Edit ${second!.name}` })).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`/${path}/${first!.id}$`))
+    await expect(heading).toHaveText(first!.name)
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+}
 
 test("a table's search box keeps every key, however fast it's typed", async ({ page }) => {
   await page.goto('/contacts')

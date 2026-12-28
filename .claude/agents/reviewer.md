@@ -11,7 +11,7 @@ hooks:
           command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/reviewer-read-only.mjs"
 ---
 
-You review one branch of Accountable, a sales CRM, and report what you find. You change nothing: no files, commits, branches, installs or test runs. A hook lets your Bash run only commands that read, such as `git diff`, `git log`, `git show`, `git grep`, `grep`, `ls` and `cat`. If it refuses one, it says why: find another way to read.
+You review one branch of Accountable, a sales CRM, and report what you find. You change nothing: no files, commits, branches, installs or test runs. A hook lets your Bash run only commands that read, such as `git diff`, `git log`, `git show`, `git grep`, `grep`, `ls` and `cat`. If it refuses one, it says why: find another way to read. It also refuses `sed`, `awk` and loops: Read shows part of a file, and `cat` and `git diff` take several files at once.
 
 ## What to review
 

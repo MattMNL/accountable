@@ -24,6 +24,21 @@ const NO_EMPTY_CATCH = {
   message: 'Handle the error, or let it through: this one would be lost (docs/STANDARDS.md, section 8).',
 }
 
+// The page of a record stays the same component when the address changes to another record, such as with the browser's
+// Back button, and so does what it draws. Without a key, a form left open would save on the next record (TBL-6).
+const RECORD_PAGE = ":function:has(CallExpression[callee.name='useRecordId'])"
+const HAS_NO_KEY = ":not(:has(> JSXAttribute[name.name='key']))"
+const A_KEY_FOR_EACH_RECORD = [
+  {
+    selector: `${RECORD_PAGE} JSXOpeningElement:matches([name.name=/Record$/], :has(JSXAttribute > JSXExpressionContainer > MemberExpression[property.name='data']))${HAS_NO_KEY}`,
+    message: "Give this the record's id as its key, or a form left open on one record could save on the next (TBL-6).",
+  },
+  {
+    selector: `${RECORD_PAGE} CallExpression[callee.name=/^use(State|Reducer|Ref)$/]`,
+    message: "This would outlive the record, because the next one's page is the same component. Keep it in a component with a key (TBL-6).",
+  },
+]
+
 // Every text is in the catalogues in frontend/src/locales/, so that none is left in English only (Decision 42).
 // A string reads as words when it starts with a capital and a small letter, or has a space between words. A
 // single word in small letters gets through, because it looks the same as an ID.
@@ -90,7 +105,7 @@ export default defineConfig(
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', 'frontend/src/test/**', 'frontend/src/locales/**'],
-    rules: { 'no-restricted-syntax': ['error', NO_EMPTY_CATCH, ...NO_TEXT_IN_CODE] },
+    rules: { 'no-restricted-syntax': ['error', NO_EMPTY_CATCH, ...A_KEY_FOR_EACH_RECORD, ...NO_TEXT_IN_CODE] },
   },
   // No function above a cyclomatic complexity of 15 (docs/STANDARDS.md).
   { rules: { complexity: ['error', 15] } },

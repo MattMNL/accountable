@@ -1,7 +1,7 @@
 // The forms while an on-screen keyboard is open (GEN-3, A11Y-2). Chrome on a computer has none, so these tests change what
 // the browser says can be seen, as Safari does when its keyboard slides over the page. Safari itself is checked by ios-check.
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 import { openPage } from './support/pages'
 import { SCREENS, touchScreen } from './support/screens'
@@ -68,6 +68,37 @@ for (const [name, keyboardTop] of [
   })
 }
 
+test.describe('tapping another field while the keyboard stays open', () => {
+  test.use(touchScreen('a phone'))
+
+  for (const [path, action, first, low] of [
+    ['/products', 'Add product', /^Name/, /^Unit price/],
+    ['/deals', 'Add deal', /^Name/, /^Value/],
+    ['/contacts', 'Add contact', /^First name/, /^Email/],
+  ] as const) {
+    test(`${action}: a field partly behind the buttons comes into view whole`, async ({ page }) => {
+      await page.goto(path)
+      await page.getByRole('button', { name: action }).tap()
+      const form = page.getByRole('dialog', { name: action })
+      const field = form.getByLabel(low)
+      const boxOf = async (locator: Locator) => (await locator.boundingBox())!
+      const footer = page.locator('[role="dialog"] form > :last-child')
+      await expect(form.getByLabel(first)).toBeFocused()
+      // As much room as leaves only the field's top 16 px above the buttons.
+      const footerHeight = (await boxOf(footer)).height
+      await showOnly(page, Math.round((await boxOf(field)).y + 16 + footerHeight))
+      const { x, y, height } = await boxOf(field)
+      expect(y + height).toBeGreaterThan((await boxOf(footer)).y)
+
+      await page.touchscreen.tap(x + 40, y + 6)
+      await expect(field).toBeFocused()
+      const after = await boxOf(field)
+      expect(after.y).toBeGreaterThanOrEqual(0)
+      expect(after.y + after.height).toBeLessThanOrEqual((await boxOf(footer)).y)
+    })
+  }
+})
+
 test.describe('on a turned phone', () => {
   test.use(touchScreen('a turned phone'))
 
@@ -132,6 +163,30 @@ for (const [name, keyboardTop, isTabBar] of [
     })
   })
 }
+
+test.describe('on a small phone, whose tab bar scrolls when upright', () => {
+  test.use(touchScreen('a small phone'))
+
+  test("the open page's tab is whole when the keyboard closes on a phone that was turned meanwhile (NAV-1)", async ({ page }) => {
+    const { width, height } = SCREENS['a small phone']
+    await page.setViewportSize({ width: height, height: width })
+    await openPage(page, '/products', 'Products')
+    const bar = page.locator('aside')
+    const scrolled = () => bar.evaluate((element) => element.scrollLeft)
+    expect(await scrolled()).toBe(0)
+    await page.getByRole('button', { name: 'Add product' }).tap()
+    await expect(page.getByRole('dialog', { name: 'Add product' })).toBeVisible()
+    await showOnly(page, 120)
+    await expect(bar).toBeHidden()
+    await page.setViewportSize({ width, height })
+    await showOnly(page, height)
+    await expect(bar).toBeVisible()
+    // Not by its role, which the open dialog hides from a screen reader.
+    await expect(bar.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 })
+    // Not all six fit here, or the test would show nothing.
+    expect(await scrolled()).toBeGreaterThan(0)
+  })
+})
 
 test.describe('the page behind a form', () => {
   test.use(touchScreen('a phone'))

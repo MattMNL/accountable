@@ -158,7 +158,7 @@ describe('the Settings page', () => {
     }
   })
 
-  it('sends only what changed, says so, and changes the line under the title (Decision 51)', async () => {
+  it('sends only what changed, says so, and changes the line under the title (Decision 52)', async () => {
     const { sent } = serveSettings()
     const user = await openSettings()
     await fill(user, field.address(), '1 New Road\nShelbyville')
@@ -243,7 +243,7 @@ describe('the Settings page', () => {
   })
 })
 
-describe('a change of language with the Settings page open (detail 31)', () => {
+describe('a change of language with the Settings page open (detail 32)', () => {
   it('writes an unchanged rate the new way, and leaves nothing to save', async () => {
     const { sent } = serveSettings()
     const user = await openSettings()

@@ -1,4 +1,4 @@
-"""The company's settings: one row, which migration 0003 adds (Decision 49)."""
+"""The company's settings: one row, which migration 0004 adds (Decision 50)."""
 
 from sqlalchemy import CheckConstraint, Column, DateTime, Integer, String, Table, Text
 
@@ -17,7 +17,7 @@ company_settings = Table(
     Column("email", String(254)),
     Column("phone", String(60)),
     Column("tax_label", String(60)),
-    # In thousandths of a percent, so 8.875% is 8875 and is always exact (Decision 50).
+    # In thousandths of a percent, so 8.875% is 8875 and is always exact (Decision 51).
     Column("tax_rate_thousandths", Integer),
     Column("payment_terms_days", Integer),
     Column("quote_prefix", String(10)),
