@@ -53,7 +53,7 @@ The detail is in one file per area of the product, such as deals or the dashboar
 | [accessibility.md](specs/accessibility.md) | WCAG 2.2 AA, keyboard, touch, focus, contrast, colour, dialogs, charts and motion, and how they're checked | A11Y-1 to A11Y-8, Decision 12 |
 | [architecture.md](specs/architecture.md) | How it's built: where it runs, the architecture, the repository layout, the API, the business areas, the frontend's libraries, what loads on its own, and Render | Decisions 21, 36, 45 and 47 |
 | [visual-design.md](specs/visual-design.md) | Colour in light and dark mode, type, shape and spacing, words and formats, styling, and what the mockups decide | Decision 27 |
-| [harness.md](specs/harness.md) | Tests, checks, hooks, CI and the subagents, how the tests sign in, and Safari on simulated devices | Decisions 13, 15, 23, 24, 25, 28, 37 and 46 |
+| [harness.md](specs/harness.md) | Tests, checks, hooks, CI and the subagents, how the tests sign in, tests in several worktrees at once, and Safari on simulated devices | Decisions 13, 15, 23, 24, 25, 28, 37, 46 and 48 |
 
 ## IDs
 

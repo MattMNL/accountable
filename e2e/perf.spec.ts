@@ -4,6 +4,8 @@
 // Users run the dev server, so that's what is measured: each page is visited
 // once first, times are taken inside the page from the action to the change on screen, and
 // each check takes the middle result of three tries.
+//
+// While they run, the tests of other worktrees pause, so these times don't depend on them (Decision 48).
 
 import type { Page } from '@playwright/test'
 import { getJson, type Contact, type Pipeline } from './support/api'
@@ -11,6 +13,8 @@ import { cardLink, expect, pickUpAndMove, test } from './support/fixtures'
 import { countRecords, seed } from './support/servers'
 import { touchScreen } from './support/screens'
 import { timeIt, type Done } from './support/timing'
+
+test.use({ alone: true })
 
 test.beforeAll(() => {
   test.setTimeout(180_000)

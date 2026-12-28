@@ -1,6 +1,8 @@
-// The tests' own servers: the backend on port 8100 and Vite on 5180, with a database in a
-// temporary folder. Their process IDs are kept in a file, so a test can restart the backend
-// and the teardown can stop both.
+// The tests' own servers: the backend and Vite, with a database in a temporary folder. Their process
+// IDs are kept in a file, so a test can restart the backend and the teardown can stop both.
+//
+// Each run has a slot of its own for as long as it lasts, which says its ports and its folder, so runs in
+// several worktrees can go on at the same time (Decision 48).
 //
 // They run in local mode with none of Supabase's settings, so the tests never reach Supabase
 // (AUTH-6). The backend signs its tokens with a key made from a seed the global setup makes for
@@ -11,14 +13,39 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { IS_WINDOWS, LOCAL_MODE_ENV, ROOT, isPortFree, startBackend, startFrontend, stopPid, waitForUrl } from '../../scripts/servers.mjs'
+import { takeSlot } from '../../scripts/turns.mjs'
 
-export const API_PORT = 8100
-export const WEB_PORT = 5180
+/** The slot's ports, counted from its first, which says that the slot is taken: the servers', the ones for run.spec.ts
+ * to start the app on, and the ones for turns.spec.ts to try the slots and the turns on. */
+const PORTS = { api: 1, web: 2, runApi: 3, runWeb: 4, spare: 5 }
+const SLOT_SETTING = 'ACCOUNTABLE_TEST_SLOT'
+
+const folderOf = (slot: number) => path.join(os.tmpdir(), `accountable-e2e-${slot}`)
+const stateFile = (slot: number) => path.join(folderOf(slot), 'servers.json')
+
+/** Whether a slot that was just taken can be used. It stops the servers of a run that had the slot before and was
+ * killed. Another program may still have one of the ports. */
+async function isUsable(slot: number) {
+  await stopServersOf(slot)
+  const free = await Promise.all([PORTS.api, PORTS.web, PORTS.runApi, PORTS.runWeb].map((port) => isPortFree(slot + port)))
+  return free.every(Boolean)
+}
+
+// Playwright reads its settings, and so this file, first in the process that lasts as long as the run. That one takes
+// the slot, and the others get it through the environment.
+process.env[SLOT_SETTING] ??= String(await takeSlot({ isUsable }))
+const SLOT = Number(process.env[SLOT_SETTING])
+
+export const API_PORT = SLOT + PORTS.api
+export const WEB_PORT = SLOT + PORTS.web
+/** For run.spec.ts, which starts a second copy of the app. */
+export const RUN_PORTS = { api: SLOT + PORTS.runApi, web: SLOT + PORTS.runWeb }
+/** The first of five ports for turns.spec.ts. */
+export const SPARE_PORT = SLOT + PORTS.spare
 export const WEB_URL = `http://127.0.0.1:${WEB_PORT}`
 export const API_URL = `http://127.0.0.1:${API_PORT}`
-export const DIR = path.join(os.tmpdir(), 'accountable-e2e')
+export const DIR = folderOf(SLOT)
 export const DB_PATH = path.join(DIR, 'accountable.db')
-const STATE = path.join(DIR, 'servers.json')
 /** The test user's saved session, which every test starts with (AUTH-6). */
 export const SIGNED_IN = path.join(DIR, 'signed-in.json')
 /** The local test user (AUTH-6). */
@@ -54,16 +81,16 @@ export function checkSafePath() {
   }
 }
 
-function readState(): State {
+function readState(slot = SLOT): State {
   try {
-    return JSON.parse(fs.readFileSync(STATE, 'utf8')) as State
+    return JSON.parse(fs.readFileSync(stateFile(slot), 'utf8')) as State
   } catch {
     return {}
   }
 }
 
 function writeState(state: State) {
-  fs.writeFileSync(STATE, JSON.stringify(state))
+  fs.writeFileSync(stateFile(SLOT), JSON.stringify(state))
 }
 
 function logTo(name: string) {
@@ -100,7 +127,6 @@ export async function restartTestBackend(options: { seed?: string } = {}) {
 
 export async function startTestServers() {
   checkSafePath()
-  await stopTestServers()
   for (const port of [API_PORT, WEB_PORT]) {
     if (!(await isPortFree(port))) {
       throw new Error(`Port ${port} is in use, and the end-to-end tests need it. Stop what's using it.`)
@@ -115,10 +141,14 @@ export async function startTestServers() {
   }
 }
 
+async function stopServersOf(slot: number) {
+  const { backend, frontend } = readState(slot)
+  await Promise.all([stopPid(backend), stopPid(frontend)])
+  fs.rmSync(stateFile(slot), { force: true })
+}
+
 export async function stopTestServers() {
-  const state = readState()
-  await Promise.all([stopPid(state.backend), stopPid(state.frontend)])
-  writeState({})
+  await stopServersOf(SLOT)
 }
 
 /** Replaces the tests' data with the sample data, through the real seed command. */

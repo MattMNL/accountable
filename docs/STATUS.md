@@ -66,7 +66,7 @@ Run these in the project folder.
 - **`npm run dev:local`** starts Accountable on this computer only, with the data in `data/accountable.db` and no internet needed. Sign in as `test@example.com` with the password `accountable`. A new database starts with the sample data. Each start signs you out.
 - **`npm run build`**, then **`npm start`**, runs the built app as Render does, at http://localhost:8000, using Supabase.
 - **`npm run seed`** replaces the data in `data/accountable.db`, which `npm run dev:local` uses, with the sample data. It never touches Supabase. It names the database file and asks first: type `yes` to go ahead, or anything else to cancel. It works while the app is running; refresh the browser afterwards.
-- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode on ports 8100 and 5180, with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
+- **`npm test`** checks the types and runs every test: Vitest, pytest, then Playwright in Chrome. It runs every set even when one fails, then lists which passed and failed, and fails if any test failed. The browser tests start their own copy of the app in local mode, on ports of its own and with a database in a temporary folder, so they never touch your data or Supabase and work while the app is open. Two worktrees can run them at the same time, with nothing to set. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one, including the speed tests on a large set of data.
 
 ## MVP (branch `mvp`)
 
@@ -440,3 +440,21 @@ The CRM's code is in a folder of its own on both sides, `backend/accountable/crm
 - **`npm run check`** passes in one run on the final code (Dec 28): 657 Vitest, 234 pytest and 206 end-to-end tests.
 
 **To decide with the next areas:** the search and the dashboard are in `crm/` and know only its records. An invoice needs its customer, and organizations are in `crm/` too.
+
+## Tests in two worktrees at once (branch `prepare-erp`)
+
+Two worktrees on one computer can run `npm run check` at the same time, with nothing to set (Decision 48). Each run of the browser tests takes a slot with its own ports and its own temporary folder. While one worktree's speed tests run, for about half a minute, the other's tests pause. There's no intent or plan for this change.
+
+- **Two full runs of `npm run check` at once, in two worktrees with the same code** (Dec 28), on a 12-core Mac:
+  - *Started at the same moment:* both pass, in 5m 47s and 6m 21s. A run on its own took 5m 06s before this change.
+  - *The second started 90 seconds later:* both pass, in 5m 35s and 6m 08s. The first one's speed tests came halfway through the second one's browser tests, which paused for them.
+  - Each of the four ran 657 Vitest, 234 pytest and 209 end-to-end tests, and none needed a rerun.
+- **The speed tests** give the same times as in a quiet run: a table page in about 50 ms, a dropped card in 22 to 24 ms, the dashboard in about 440 ms. The figure closest to its limit is the search, at 57%.
+  - *Without turns,* beside another worktree's unit and browser tests, they passed as well, but pages took about half as long again, and a card moved by its menu 25 ms instead of 10. On a slower computer, or with more worktrees, that could fail them.
+  - *Beside `check:quick`* in the other worktree: it waited at its second step, and went on when they ended.
+- **Vitest** doesn't need the computer to itself: two runs at once pass, and their slowest test takes 0.7 of its 5 seconds.
+- **A run killed halfway** left its two servers running. The next run stopped them, took the same slot and passed.
+- **`e2e/turns.spec.ts`** tests the slots and the turns. Each rule was broken on purpose, and its test failed.
+- **Not covered:** a single step run by hand, such as `npm run test:unit`, doesn't wait for another worktree's speed tests. `npm run dev` and `npm run ios` still have fixed ports.
+- **Not tried:** Windows and Linux, and more than two worktrees.
+- **ESLint skips `.claude/worktrees/`,** where Claude Code puts its own worktrees, so unfinished work there no longer fails the check in the project folder. Tried with a file with a mistake in it: skipped there, and still caught in `.claude/hooks/`.

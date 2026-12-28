@@ -9,4 +9,4 @@ import { CHECKS, runSteps, TESTS } from './steps.mjs'
 
 const quick = process.argv.includes('--quick')
 const tests = quick ? TESTS.filter(([script]) => script !== 'test:e2e') : TESTS
-runSteps(quick ? 'npm run check:quick' : 'npm run check', [...CHECKS, ...tests])
+await runSteps(quick ? 'npm run check:quick' : 'npm run check', [...CHECKS, ...tests])

@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
+import { takeTurn } from '../../scripts/turns.mjs'
 import { CHROME_ARGS, DB_PATH, KEY_SEED_SETTING, SIGNED_IN, TEST_USER, WEB_URL, checkSafePath, seed, startTestServers } from './servers'
 
 /** Signs the test user in through the sign-in screen, once, and saves the session for the
@@ -26,7 +27,9 @@ export default async function globalSetup() {
   process.env[KEY_SEED_SETTING] = randomBytes(32).toString('hex')
   for (const suffix of ['', '-wal', '-shm']) fs.rmSync(DB_PATH + suffix, { force: true })
   fs.rmSync(SIGNED_IN, { force: true })
+  const turn = await takeTurn('shared')
   seed('normal')
   await startTestServers()
   await signIn()
+  await turn.release()
 }

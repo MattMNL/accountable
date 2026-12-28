@@ -1,9 +1,10 @@
-// Keeps two runs of the checks apart. Vitest refuses to share its coverage folder, and on a busy
-// machine the tests run past their time limits, so two runs at once make each other fail.
+// Keeps two runs of the checks in one folder apart. Vitest refuses to share its coverage folder, and
+// Playwright its results, so two at once make each other fail. Runs in different worktrees can go on
+// at the same time, and share the computer through turns.mjs.
 //
 // A run of npm run check, check:quick or npm test (see steps.mjs) leaves a file in .git while it
-// lasts. Another run refuses to start, and Claude Code's Stop hook (.claude/hooks/check-on-stop.mjs)
-// leaves the checks to the next stop.
+// lasts, in the worktree's own part of it. Another run refuses to start, and Claude Code's Stop hook
+// (.claude/hooks/check-on-stop.mjs) leaves the checks to the next stop.
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'

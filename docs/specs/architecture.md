@@ -25,7 +25,7 @@ Postgres on Supabase (local mode and the tests: SQLite file data/accountable.db)
 - Every router but `/api/config` and local mode's `/auth/v1` needs `auth.current_user`, which checks the token and gives the person to the routes that record who did something (AUTH-1, WHO-1).
 - In the frontend, components show data and call hooks. Logic worth testing, such as moves and totals, chart summaries, table filtering and form rules, lives in plain `.ts` files with tests beside them.
 - On a computer, both servers listen on `127.0.0.1` only, and answer only requests addressed to `localhost` or `127.0.0.1`, so a web page can't reach the data by pointing its own name at this computer (DNS rebinding, Decision 21). On Render the backend also answers its own onrender.com address.
-- The tests use ports 8100 and 5180 with their own database, in local mode, so they can run while the app is open and never reach Supabase.
+- The end-to-end tests use ports of their own, from 26600 up, and their own database, in local mode, so they can run while the app is open, and in several worktrees at once (Decision 48), and never reach Supabase.
 
 ## Repository layout
 
@@ -50,7 +50,8 @@ scripts/start.mjs       npm start: the built app, as Render runs it
 scripts/servers.mjs     starts and stops both servers, and checks the settings, for dev.mjs, start.mjs
                         and the tests
 scripts/steps.mjs       runs npm scripts in turn, then a summary, for test.mjs and check.mjs
-scripts/current-run.mjs keeps two runs of the checks from overlapping (Decision 23)
+scripts/current-run.mjs keeps two runs of the checks in one folder from overlapping (Decision 23)
+scripts/turns.mjs       lets the tests of several worktrees share the computer (Decision 48)
 scripts/test.mjs        npm test: every set of tests
 scripts/check.mjs       npm run check and check:quick: the checks, then the tests
 scripts/ios.mjs         npm run ios: the app in Safari on a simulated iPhone and iPad (Decision 46)

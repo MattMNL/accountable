@@ -5,4 +5,4 @@
 
 import { runSteps, TESTS } from './steps.mjs'
 
-runSteps('npm test', TESTS)
+await runSteps('npm test', TESTS)

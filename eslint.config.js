@@ -43,7 +43,17 @@ const NO_TEXT_IN_CODE = [
 ]
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', 'test-results/', 'playwright-report/', 'docs/', 'course/', 'community_contributions/']),
+  // Claude Code's own worktrees are in .claude/worktrees/, and each checks its own code.
+  globalIgnores([
+    '**/dist/',
+    '**/coverage/',
+    'test-results/',
+    'playwright-report/',
+    'docs/',
+    'course/',
+    'community_contributions/',
+    '.claude/worktrees/',
+  ]),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

@@ -3,25 +3,53 @@
 // It's one pattern rather than a list: Playwright reads a list given to test.use as a value
 // followed by the fixture's options.
 //
+// Every test waits for its turn on this computer, which tests in another worktree may be using too
+// (Decision 48). The speed tests have it to themselves, with `test.use({ alone: true })`.
+//
 // Every test also fails if its page sends a request that would leave this computer (AUTH-6),
 // and the API's `request` is signed in as the test user.
 
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_KEY, type Language } from '../../frontend/src/lib/language'
+import { LONGEST_WAIT_MS, takeTurn, type Turn } from '../../scripts/turns.mjs'
 import { seed, TEST_USER } from './servers'
 
 type Fixtures = {
   allowedConsoleErrors: RegExp | null
   consoleErrors: string[]
   outsideRequests: string[]
+  waitForTurn: void
 }
+
+type WorkerFixtures = { alone: boolean; turn: Turn }
+
+/** Waiting for a turn has a time limit of its own, so it never counts towards a test's. */
+const WAIT = { auto: true, timeout: LONGEST_WAIT_MS + 60_000 } as const
 
 /** For `test.use({ storageState: SIGNED_OUT })`: a browser where no one has signed in. */
 export const SIGNED_OUT = { cookies: [], origins: [] }
 
 const THIS_COMPUTER = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures, WorkerFixtures>({
+  alone: [false, { option: true, scope: 'worker' }],
+  // The worker has its turn from before the first test's beforeAll until it ends, so that seeding is part of it.
+  turn: [
+    async ({ alone }, use) => {
+      const turn = await takeTurn(alone ? 'alone' : 'shared')
+      await use(turn)
+      await turn.release()
+    },
+    { ...WAIT, scope: 'worker' },
+  ],
+  // Between two tests, another worktree's turn to have the computer to itself can come.
+  waitForTurn: [
+    async ({ turn }, use) => {
+      await turn.giveWay()
+      await use()
+    },
+    WAIT,
+  ],
   request: async ({ playwright, baseURL }, use) => {
     const signIn = await playwright.request.newContext({ baseURL })
     const reply = await signIn.post('/auth/v1/token?grant_type=password', { data: TEST_USER })

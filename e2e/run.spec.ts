@@ -9,10 +9,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { ROOT, isPortFree } from '../scripts/servers.mjs'
 import { expect, test } from './support/fixtures'
-import { TEST_USER } from './support/servers'
+import { RUN_PORTS, TEST_USER } from './support/servers'
 
-const API_PORT = 8102
-const WEB_PORT = 5182
+const { api: API_PORT, web: WEB_PORT } = RUN_PORTS
 
 test('npm run dev:local starts Accountable on a new database with the sample data, and Ctrl+C stops it', async ({ browser }) => {
   test.setTimeout(180_000)
