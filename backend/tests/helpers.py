@@ -39,6 +39,15 @@ def make_activity(client: TestClient, headers: dict[str, str] | None = None, **f
     return ok(client.post("/api/activities", json=body, headers=headers), 201)
 
 
+def make_product(client: TestClient, name: str | None = None, **fields: Any) -> dict[str, Any]:
+    body = {"name": name or f"Product {_next()}", "unit_price_cents": 4950, **fields}
+    return ok(client.post("/api/products", json=body), 201)
+
+
+def archive(client: TestClient, product_id: int) -> dict[str, Any]:
+    return ok(client.patch(f"/api/products/{product_id}", json={"is_active": False}))
+
+
 def move(client: TestClient, deal_id: int, stage: str, **fields: Any) -> dict[str, Any]:
     return ok(client.post(f"/api/deals/{deal_id}/move", json={"stage": stage, **fields}))
 

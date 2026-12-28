@@ -8,17 +8,20 @@ from sqlalchemy import func, select
 
 from accountable import db, users
 from accountable.crm import meta, tables
-from accountable.crm.seed.generator import empty_tables, load_sample_data
+from accountable.crm.seed import generator
+from accountable.products import seed as product_seed
+from accountable.products.tables import products
 from accountable.seed import __main__ as command
+from accountable.seed import data
 from tests.conftest import TODAY, Clock
 
 SAMPLE = users.SAMPLE_USER_ID
 
 
-def seed(size: str = "normal") -> None:
+def seed() -> None:
     with db.transaction() as conn:
-        empty_tables(conn)
-        load_sample_data(conn, size=size)
+        data.empty(conn)
+        data.fill(conn)
 
 
 def rows(table: Any) -> list[Any]:
@@ -116,6 +119,45 @@ def test_won_deals_main_contacts_are_customers_with_status_events(seeded: None) 
             assert rank[event.to_value] > rank[event.from_value]
 
 
+def test_about_a_dozen_products_two_of_them_archived(seeded: None, fixed_clock: Clock) -> None:
+    sample = rows(products)
+    assert len(sample) == 12
+    assert [p.name for p in sample if not p.is_active] == [
+        "Starter licence, one seat per month",
+        "On-site server installation",
+    ]
+    assert {"Team licence, one seat per year", "Training day"} <= {p.name for p in sample if p.is_active}
+    # From tens of dollars for a licence to thousands for a service, and some with cents.
+    assert min(p.unit_price_cents for p in sample) < 10_000 and max(p.unit_price_cents for p in sample) > 100_000
+    assert any(p.unit_price_cents % 100 for p in sample)
+    assert all(p.description for p in sample)
+    # An archived one was last changed when it was archived, and the others when they were added.
+    assert all((p.updated_at > p.created_at) == (not p.is_active) for p in sample)
+    assert all(p.updated_at < fixed_clock.now for p in sample)
+
+
+def test_the_large_data_has_a_thousand_products(database: Path) -> None:
+    with db.transaction() as conn:
+        product_seed.load_sample_data(conn, size="large")
+    made = rows(products)
+    assert len(made) == 1_000
+    assert len({p.name.lower() for p in made}) == 1_000
+    assert 50 <= sum(1 for p in made if not p.is_active) <= 200
+
+
+def crm_rows() -> list[list[Any]]:
+    return [rows(t) for t in [tables.organizations, tables.contacts, tables.deals, tables.activities, tables.events]]
+
+
+def test_the_products_leave_the_crms_sample_data_as_it_is(seeded: None) -> None:
+    together = crm_rows()
+    with db.transaction() as conn:
+        data.empty(conn)
+        generator.load_sample_data(conn)
+    assert count(products) == 0
+    assert crm_rows() == together
+
+
 def offsets(today: date, now: datetime) -> dict[str, list[Any]]:
     return {
         "deals": [
@@ -127,6 +169,9 @@ def offsets(today: date, now: datetime) -> dict[str, list[Any]]:
         ],
         "events": [(e.kind, e.from_value, e.to_value, e.occurred_at - now) for e in rows(tables.events)],
         "contacts": [(c.first_name, c.last_name, c.email, c.status) for c in rows(tables.contacts)],
+        "products": [
+            (p.name, p.unit_price_cents, p.is_active, p.created_at - now, p.updated_at - now) for p in rows(products)
+        ],
     }
 
 
@@ -163,10 +208,12 @@ def test_yes_skips_the_question_and_replaces_the_data(monkeypatch: pytest.Monkey
     with db.transaction() as conn:
         conn.execute(tables.organizations.delete().where(tables.organizations.c.id == -1))
         conn.execute(tables.activities.delete())
+        conn.execute(products.delete().where(products.c.id > 3))
     monkeypatch.setattr("builtins.input", lambda _q: pytest.fail("asked a question"))
     assert command.main(["--yes"]) == 0
     assert count(tables.activities) == 200
     assert count(tables.organizations) == 25
+    assert count(products) == 12
 
 
 def test_the_command_refuses_a_test_database_outside_a_temp_folder(
@@ -191,7 +238,7 @@ def test_a_new_database_gets_the_sample_data(tmp_path: Path, monkeypatch: pytest
 
 
 def test_the_sample_data_is_added_by_sample_data(seeded: None) -> None:
-    for table in [tables.organizations, tables.contacts, tables.deals, tables.activities]:
+    for table in [tables.organizations, tables.contacts, tables.deals, tables.activities, products]:
         assert {(row.created_by, row.updated_by) for row in rows(table)} == {(SAMPLE, SAMPLE)}, table.name
     assert {event.created_by for event in rows(tables.events)} == {SAMPLE}
 

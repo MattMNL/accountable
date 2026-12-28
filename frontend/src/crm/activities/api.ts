@@ -8,14 +8,14 @@ import {
 } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { todayISO } from '../../lib/dates'
-import { apiPath, type RecordKind } from '../../lib/paths'
+import { apiPath } from '../../lib/paths'
 import { keys, refreshAfterChange } from '../api/keys'
-import type { Activity, TimelinePage } from '../api/types'
+import type { Activity, CrmKind, TimelinePage } from '../api/types'
 import type { ActivityValues } from './schema'
 
 export const PAGE_SIZE = 50
 
-function timelineQuery(kind: RecordKind, id: number) {
+function timelineQuery(kind: CrmKind, id: number) {
   return infiniteQueryOptions({
     queryKey: keys.timeline(kind, id),
     queryFn: ({ pageParam }) => {
@@ -28,14 +28,14 @@ function timelineQuery(kind: RecordKind, id: number) {
 }
 
 /** A record's timeline, a page at a time. */
-export function useTimeline(kind: RecordKind, id: number) {
+export function useTimeline(kind: CrmKind, id: number) {
   return useInfiniteQuery(timelineQuery(kind, id))
 }
 
 /** For a record's page: asks for the timeline beside the record and not after it, so that it's there
  * when the `Timeline` is drawn (PERF-4). Without an ID it asks for nothing. Only the `Timeline` is
  * drawn again when something in it changes, not the page. */
-export function useEarlyTimeline(kind: RecordKind, id: number | null): void {
+export function useEarlyTimeline(kind: CrmKind, id: number | null): void {
   useInfiniteQuery({ ...timelineQuery(kind, id ?? 0), enabled: id !== null, notifyOnChangeProps: [] })
 }
 

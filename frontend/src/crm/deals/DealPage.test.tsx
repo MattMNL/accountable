@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveApi } from '../../test/fetch'
 import { makeDeal } from '../../test/records'
 import { renderWithProviders } from '../../test/render'
+import { keys } from '../api/keys'
 import type { Deal } from '../api/types'
 import { DealPage } from './DealPage'
 
@@ -87,6 +88,36 @@ describe('DealPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('dialog', { name: 'Edit Annual platform subscription' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Name/)).toHaveValue('Annual platform subscription')
+  })
+
+  it('closes the form when the address changes to another deal, which then has its own values in the form', async () => {
+    const other = makeDeal({ id: 6, name: 'Pilot project', value: 9_000 })
+    serveApi((url) => {
+      if (url.includes('/timeline')) return { body: { entries: [], next_before: null } }
+      if (url === '/api/organizations') return { body: [] }
+      return { body: url === '/api/deals/6' ? other : DEAL }
+    })
+    const user = userEvent.setup()
+    const { client } = renderWithProviders(
+      <>
+        <Link to="/deals/6">The browser’s Back</Link>
+        <Routes>
+          <Route path="/deals/:id" element={<DealPage />} />
+        </Routes>
+      </>,
+      { route: '/deals/5' },
+    )
+    // Seen a moment ago, so its page is drawn at once, without loading in between.
+    client.setQueryData(keys.deal(6), other)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Annual platform subscription')
+    // The browser's own button works while a dialog covers the page, so this isn't a click by a user on the page.
+    fireEvent.click(screen.getByText('The browser’s Back'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pilot project' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Pilot project')
   })
 
   it('asks before deleting the deal, deletes it and goes back to the list', async () => {

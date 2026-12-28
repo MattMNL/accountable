@@ -30,9 +30,33 @@ export function serverProblem(words: string, code: ServerCode | undefined): stri
   return problem(known, values)
 }
 
+function read(message: string): ServerCode {
+  return (message.startsWith('{') ? JSON.parse(message) : { code: message }) as ServerCode
+}
+
+function words(code: ProblemCode, values: ProblemValues): string {
+  // The values come from the server, so TypeScript can't match them with the text's places. The tests do.
+  return (t as (key: string, values: ProblemValues) => string)(`errors.${code}`, values)
+}
+
 /** The words for a problem, in the chosen language. What isn't a code is the server's own words. */
 export function problemText(message: string): string {
-  const { code, ...values } = (message.startsWith('{') ? JSON.parse(message) : { code: message }) as ServerCode
-  // The values come from the server, so TypeScript can't match them with the text's places. The tests do.
-  return isKnown(code) ? (t as (key: string, values: ProblemValues) => string)(`errors.${code}`, values) : message
+  const { code, ...values } = read(message)
+  return isKnown(code) ? words(code, values) : message
+}
+
+/** A character no text has, to find a name's place in one. */
+const PLACE = '\uE000'
+
+/** A problem's words before and after the name it gives, so that the name can be a link. The name goes by its place in the
+ * text and not by looking for it, because a product can be called "name" (detail 18). Null when it gives no name. */
+export function problemAroundName(message: string, name: string): [before: string, after: string] | null {
+  const { code, ...values } = read(message)
+  if (isKnown(code)) {
+    const [before = '', after] = words(code, { ...values, name: PLACE }).split(PLACE)
+    return after === undefined ? null : [before, after]
+  }
+  // The server's own words don't say where the name is, so it's the last place that has it.
+  const at = message.lastIndexOf(name)
+  return at < 0 ? null : [message.slice(0, at), message.slice(at + name.length)]
 }

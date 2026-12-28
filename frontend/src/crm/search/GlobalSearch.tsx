@@ -1,23 +1,28 @@
 import { Command } from 'cmdk'
-import { Building2, CircleDollarSign, Search, User, type LucideIcon } from 'lucide-react'
+import { Building2, CircleDollarSign, Package, Search, User, type LucideIcon } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
+import { Price } from '../../components/Money'
 import { useReturnFocus } from '../../components/useReturnFocus'
 import { useText } from '../../lib/language'
 import { recordPath, type RecordKind } from '../../lib/paths'
 import { useScreen } from '../../lib/screen'
 import { useDebounced } from '../../lib/useDebounced'
-import type { SearchHit } from '../api/types'
+import type { ProductHit } from '../../products/types'
+import type { SearchHit, SearchResults } from '../api/types'
 import { industryName } from '../lib/meta'
 import { useSearch } from './api'
 import styles from './GlobalSearch.module.css'
 
-const GROUPS: { key: 'organizations' | 'contacts' | 'deals'; icon: LucideIcon }[] = [
+type AnyHit = SearchHit | ProductHit
+
+const GROUPS: { key: keyof SearchResults; icon: LucideIcon }[] = [
   { key: 'organizations', icon: Building2 },
   { key: 'contacts', icon: User },
   { key: 'deals', icon: CircleDollarSign },
+  { key: 'products', icon: Package },
 ]
 
 /** True for Ctrl+K, or ⌘K on a Mac. */
@@ -68,7 +73,7 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
   const isPhone = useScreen() === 'phone'
   const count = results ? GROUPS.reduce((sum, group) => sum + results[group.key].length, 0) : 0
 
-  function choose(hit: SearchHit) {
+  function choose(hit: AnyHit) {
     onChosen()
     navigate(recordPath(hit))
   }
@@ -115,10 +120,16 @@ function SearchPanel({ onChosen }: { onChosen: () => void }) {
   )
 }
 
-function Hit({ hit, icon: Icon, onChoose }: { hit: SearchHit; icon: LucideIcon; onChoose: (hit: SearchHit) => void }) {
+/** What's under a result's name. The server sends an industry in English and a price in cents, which the page puts in the
+ * chosen language. */
+function detailOf(hit: AnyHit): ReactNode {
+  if (hit.kind === 'product') return <Price cents={hit.unit_price_cents} />
+  return hit.kind === 'organization' && hit.detail ? industryName(hit.detail) : hit.detail
+}
+
+function Hit({ hit, icon: Icon, onChoose }: { hit: AnyHit; icon: LucideIcon; onChoose: (hit: AnyHit) => void }) {
   useText()
-  // An organization's detail is its industry, which is stored in English.
-  const detail = hit.kind === 'organization' && hit.detail ? industryName(hit.detail) : hit.detail
+  const detail = detailOf(hit)
   return (
     <Command.Item className={styles.item} value={`${hit.kind satisfies RecordKind}-${hit.id}`} onSelect={() => onChoose(hit)}>
       <span className={styles.itemIcon} aria-hidden="true">

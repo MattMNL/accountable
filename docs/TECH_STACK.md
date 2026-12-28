@@ -17,7 +17,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev:local` does the same on the local SQLite file, signed in as a built-in test user
 - `npm run build` and `npm start` build the frontend and run the app as Render does
 - `npm test` runs all the tests and fails if any test fails
-- `npm run seed` resets the database to the sample data
+- `npm run seed` resets the local database to the sample data, and `npm run empty` deletes every record in it
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

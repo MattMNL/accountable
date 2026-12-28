@@ -48,7 +48,8 @@ export function OrganizationPage() {
       </>
     )
   }
-  return <OrganizationRecord organization={organization.data} />
+  // The key gives each record its own page, so a form left open can't be saved on the next one (TBL-6).
+  return <OrganizationRecord key={organization.data.id} organization={organization.data} />
 }
 
 function OrganizationRecord({ organization }: { organization: OrganizationDetail }) {

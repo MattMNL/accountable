@@ -11,6 +11,8 @@ import { OrganizationPage } from './crm/organizations/OrganizationPage'
 import { OrganizationsPage } from './crm/organizations/OrganizationsPage'
 import { PipelinePage } from './crm/pipeline/PipelinePage'
 import { GlobalSearch } from './crm/search/GlobalSearch'
+import { ProductPage } from './products/ProductPage'
+import { ProductsPage } from './products/ProductsPage'
 
 /** Every page needs a signed-in person (AUTH-2). */
 export function App() {
@@ -26,6 +28,8 @@ export function App() {
           <Route path="contacts/:id" element={<ContactPage />} />
           <Route path="organizations" element={<OrganizationsPage />} />
           <Route path="organizations/:id" element={<OrganizationPage />} />
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="products/:id" element={<ProductPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

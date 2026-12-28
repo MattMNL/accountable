@@ -4,7 +4,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { en } from '../../frontend/src/locales/en'
 import { es } from '../../frontend/src/locales/es'
 import { nl } from '../../frontend/src/locales/nl'
-import { getJson, type Contact, type Deal, type Organization } from './api'
+import { getJson, type Contact, type Deal, type Organization, type Product } from './api'
 import { expect } from './fixtures'
 
 /** Everything the app says, by language. */
@@ -19,15 +19,19 @@ export async function everyPage(
   const organization = (await getJson<Organization[]>(request, '/api/organizations'))[0]!
   const contact = (await getJson<Contact[]>(request, '/api/contacts')).find((c) => c.organization_id)!
   const deal = (await getJson<Deal[]>(request, '/api/deals')).find((d) => d.main_contact_id)!
+  // An archived product's page has the most on it: the pill beside the price.
+  const product = (await getJson<Product[]>(request, '/api/products')).find((p) => !p.is_active)!
   return [
     ['/', pages.dashboard],
     ['/pipeline', pages.pipeline],
     ['/deals', pages.deals],
     ['/contacts', pages.contacts],
     ['/organizations', pages.organizations],
+    ['/products', pages.products],
     [`/organizations/${organization.id}`, organization.name],
     [`/contacts/${contact.id}`, contact.name],
     [`/deals/${deal.id}`, deal.name],
+    [`/products/${product.id}`, product.name],
   ]
 }
 

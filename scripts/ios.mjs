@@ -311,6 +311,16 @@ function describeKeyboard(found, keys, hideKey) {
   }
 }
 
+/** Safari says that a tab the bar has scrolled off to the left is at its edge, where another tab is by then, and a
+ * tap would open that one. The next tab lying over its middle gives it away. */
+function putHiddenTabsOutside(found) {
+  const tabs = found.filter(({ role, inside }) => role === 'link' && inside?.some((name) => name.endsWith(', navigation')))
+  tabs.forEach((tab, index) => {
+    const next = tabs[index + 1]
+    if (next?.y === tab.y && next.x - next.width / 2 <= tab.x) tab.x = -Math.round(tab.width / 2)
+  })
+}
+
 /** Everything with a name: Safari's own buttons, and what a screen reader finds on the page. Also
  * the size of the screen and, when it's open, where the keyboard starts and what closes it. */
 async function readScreen(udid) {
@@ -334,6 +344,7 @@ async function readScreen(udid) {
       else found.push(item)
     }
   })
+  putHiddenTabsOutside(found)
   walk(JSON.parse(await idb(udid, 'describe-all', '--json', '--nested')), (node) => {
     if (node.traits?.includes('KeyboardKey')) {
       keys = Math.min(keys ?? Infinity, node.frame.y)
@@ -422,23 +433,49 @@ async function findStill(udid, what) {
   throw new Problem(`"${what}" keeps moving, so a tap could land on something else.`)
 }
 
+/** The swipe that brings it towards the middle: up or down, or sideways when only that is left, as for a tab
+ * in a phone's tab bar with large text. `share` is how much of the way to swipe: the page glides on after it. */
+function swipeTowards(target, reading, share) {
+  const { screen } = reading
+  const isBeside = target.x < 0 || target.x > screen.width
+  if (isBeside && isReachable({ ...target, x: screen.width / 2 }, reading)) {
+    const most = screen.width * 0.6
+    const distance = Math.max(-most, Math.min(most, (target.x - screen.width / 2) * share))
+    return [
+      { x: (screen.width + distance) / 2, y: target.y },
+      { x: (screen.width - distance) / 2, y: target.y },
+    ]
+  }
+  const { top, bottom } = clearHeight(reading)
+  const middle = (top + bottom) / 2
+  const most = (bottom - top) * 0.7
+  const distance = Math.max(-most, Math.min(most, (target.y - middle) * share))
+  const x = Math.max(20, Math.min(screen.width - 20, target.x))
+  return [
+    { x, y: middle + distance / 2 },
+    { x, y: middle - distance / 2 },
+  ]
+}
+
 /** Where to touch: a position as it is, or the middle of what has that name, scrolled into view. */
 async function place(udid, what, isInPlace = isReachable) {
   const given = position(what)
   if (given) return given
   let { target, reading } = await findStill(udid, what)
+  let unmoved = 0
+  let share = 1
   for (let tries = 0; tries < 15 && !isInPlace(target, reading); tries += 1) {
-    const { screen } = reading
-    const before = target.y
-    const { top, bottom } = clearHeight(reading)
-    const middle = (top + bottom) / 2
-    const most = (bottom - top) * 0.7
-    const distance = Math.max(-most, Math.min(most, target.y - middle))
-    const x = Math.max(20, Math.min(screen.width - 20, target.x))
-    await swipeBetween(udid, { x, y: middle + distance / 2 }, { x, y: middle - distance / 2 })
+    const before = target
+    const [from, to] = swipeTowards(target, reading, share)
+    await swipeBetween(udid, from, to)
     ;({ target, reading } = await findStill(udid, what))
-    // The page goes no further.
-    if (target.y === before) break
+    // Glided past it, and the same way back would do that again. Something tall, such as a card with large text,
+    // could go on like that.
+    const [next, end] = swipeTowards(target, reading, share)
+    if ((next.y - end.y) * (from.y - to.y) < 0 || (next.x - end.x) * (from.x - to.x) < 0) share /= 2
+    unmoved = target.x === before.x && target.y === before.y ? unmoved + 1 : 0
+    // Once can be a swipe that only stopped the page, which still glided on from the one before. Twice, and it goes no further.
+    if (unmoved === 2) break
   }
   if (!isReachable(target, reading))
     throw new Problem(

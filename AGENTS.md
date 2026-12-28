@@ -19,7 +19,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 - `npm run dev` uses Supabase: the team's real data and real sign-in, with the settings in `.env`. Don't run it, or `npm start`, unless the person asks.
 - To try the app, run `npm run dev:local`: the local SQLite file, signed in as the test user, `test@example.com` with the password `accountable` (AUTH-6). ui-check uses it too.
-- `npm run seed` only ever replaces the local SQLite file.
+- Another worktree's app, without this branch's change, may already be on the usual ports, 5173 and 8000. `npm run dev:local` then says that a port is in use. Don't stop that app: start this branch's on two other ports, and give ui-check its address: `ACCOUNTABLE_WEB_PORT=5190 ACCOUNTABLE_API_PORT=8190 npm run dev:local -- --no-open`.
+- `npm run seed` and `npm run empty` only ever change the local SQLite file.
 - `npm run ios -- start` runs a copy of the app of its own, with sample data, in Safari on two simulators, and `npm run ios -- stop` stops it. It needs a Mac with Xcode and `idb`. `npm run ios` lists what else it does. In zsh, put a page with a `?` in quotes.
 
 ## Changes
@@ -29,6 +30,7 @@ Each change has a folder named after its branch, `docs/changes/<branch name>/`, 
 - Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders are past changes, kept as history. Don't read them.
 - Before you write in the spec how the app is today, check it: read the code, and measure any size in the browser. Take care with words such as "every" and "always".
 - A change keeps the spec up to date in the same change: every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, such as a new area file or a new ID. That includes the spec's lists, such as the tokens in `visual-design.md` and the tests in `harness.md`. Once it's merged, the spec describes the product with the change in it.
+- At the end of the build, go through each line the change adds to the spec (`git diff main -- docs/spec.md docs/specs`), and find the code and the test that make it true. What was written before the build is only a promise until then. Record the result in `docs/STATUS.md`, also when nothing was wrong.
 - Do every check in the plan, the ones by hand included, before the review, and record each result in `docs/STATUS.md`. Go through its Proof line by line: each test it names is written, and each check has its result, in a list in the Proof's own order, so that a missing one shows. If only the person can do one, ask them for it then. Only the checks the plan leaves until after the merge can wait.
 - At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
@@ -41,7 +43,7 @@ Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every t
 `npm run check` runs every check in turn, each even when one before it fails, then prints a summary, and exits with 1 if anything failed:
 
 - formatting: Prettier for the frontend and ruff format for the backend
-- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. ESLint also refuses an empty `.catch(() => {})`, which loses the error, and in `e2e/` a key press straight after another: wait for what the first one did.
+- lint: ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and ruff check for the backend. Both refuse a function with a cyclomatic complexity above 15. ESLint also refuses an empty `.catch(() => {})`, which loses the error, and in `e2e/` a key press straight after another: wait for what the first one did. On a page that reads its record's id from the address (`useRecordId`), it refuses state, and drawing the record without a `key`: an open form would go on to the next record, and save there (TBL-6).
 - types: tsc for the frontend and the end-to-end tests, and ty for the backend
 - citations: code cites the spec's IDs, such as GEN-6 or Decision 26, and never a change's intent or plan, such as "(plan, risk 7)" or "SC8". Those are history once the change is merged.
 - secrets: gitleaks, over every commit on every branch and the files on disk. It allows the git-ignored `.env`.
@@ -49,7 +51,7 @@ Accountable is in English, Dutch and Spanish (`docs/specs/language.md`). Every t
 
 How to use them:
 
-- Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes about five minutes on a fast computer, and up to twenty on a slow or busy one. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
+- Run `npm run check` before you call a piece of work finished, and fix what fails. A full run takes six to eight minutes on a fast computer, and up to twenty on a slow or busy one. `npm run check:quick` runs the same checks without the end-to-end tests, for a quicker loop while you work.
 - Run the checks and tests one run at a time in each worktree, because two at once in the same folder make each other fail. `npm run check`, `npm run check:quick` and `npm test` refuse to start beside each other. Nothing stops a single step or set, such as `npm run test:unit`, so don't start one beside another run, or end your turn while one runs in the background.
 - Another worktree's run can go on at the same time: each gets its own ports, with nothing to set (Decision 48). While one worktree's speed tests run, the other's tests pause for a minute or so, and say that they're waiting. That isn't a fault, so don't stop them.
 - `npm run format` fixes the formatting.
@@ -64,6 +66,7 @@ How to use them:
 - The end-to-end tests run only in Chrome, so they can't show a fault of Safari's. When a change touches a form field, a control's look, touch or the layout on a phone or a tablet, run `ios-check` before the review, and name the pages the change touches: a full check takes about 25 minutes. Check its findings yourself before you fix them. Don't run it beside the checks: two simulators slow the timed tests down.
 - Ask the person to try a real iPhone or iPad only for what a simulator can't show, and only when the change touches it: VoiceOver by ear, how touch and speed feel, and signing in with real Supabase. Without Xcode and `idb`, ask them for the rest of the Safari check too.
 - See each new or changed test fail once, by breaking on purpose what it checks. A test that compares nothing passes too. Then take each fix out where the app uses it, such as a prop on the page: if nothing fails, a test is missing.
+- Try a fix in a shared part, such as `Field.tsx`, in each kind of place that uses it: in a dialog and on a long page, at normal and at 200% text, on a phone upright and turned, and with the on-screen keyboard closed and already open. A fix tried in one of them has twice left the fault in another. Start its test from those places too.
 - A test left marked `.only` fails the run, so it can't quietly skip the others.
 - The speed tests in `e2e/perf.spec.ts` time the app on a large data set. If one fails, the others still run. Rerun that spec once, because a busy machine can push a timing over its limit. If it fails again, treat it as a real slowdown.
 - If any other test fails only by running out of time, such as "Test timed out in 5000ms", look at the machine's load (`uptime`), then rerun that test's file once, with nothing else running. If it times out again, it's a real failure. Say in your report that it needed a rerun, and never raise the time limit to get past it.

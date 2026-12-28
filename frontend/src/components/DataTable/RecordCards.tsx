@@ -1,6 +1,6 @@
 import type { RowData } from '@tanstack/react-table'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { memo, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { useNavigationType } from 'react-router'
 import { cx } from '../../lib/cx'
 import { useText } from '../../lib/language'
@@ -24,6 +24,8 @@ type Props<TRow extends RowData> = {
   /** Keep these stable, so the cards can skip drawing again. */
   onEdit?: (row: TRow) => void
   onDelete?: (row: TRow) => void
+  onArchive?: (row: TRow, event: MouseEvent) => void
+  isArchived?: (row: TRow) => boolean
   /** What to say in place of the cards when there are none to show. */
   nothing: ReactNode
 }
@@ -37,7 +39,7 @@ const GAP = 16
  * and only those in view are drawn, each measured, because long text makes some taller. The list's
  * padding stands in for the others, and each card says its place among them all (Decision 39). */
 export function RecordCards<TRow extends RowData>(props: Props<TRow>) {
-  const { label, recordCount, recordAt, columns, across, rowName, onEdit, onDelete, nothing } = props
+  const { label, recordCount, recordAt, columns, across, rowName, onEdit, onDelete, onArchive, isArchived, nothing } = props
   const listRef = useRef<HTMLUListElement>(null)
   const isShown = recordCount > 0
   const listTop = useTopOnPage(listRef, isShown)
@@ -76,13 +78,15 @@ export function RecordCards<TRow extends RowData>(props: Props<TRow>) {
             // The cards on a line are as tall as each other, so the first one's height is the line's.
             ref={column === 0 ? virtualizer.measureElement : undefined}
             line={line}
-            place={place + 1}
+            place={place}
             count={recordCount}
             record={record}
             name={rowName(record)}
             columns={columns}
             onEdit={onEdit}
             onDelete={onDelete}
+            onArchive={onArchive}
+            archived={isArchived?.(record) ?? false}
           />
         )
       })}
@@ -110,6 +114,7 @@ type CardProps<TRow extends RowData> = {
   ref?: Ref<HTMLLIElement>
   /** The card's line in the list, which the virtual list reads when it measures the card. */
   line: number
+  /** Its place among them all, counted from 0. */
   place: number
   count: number
   record: TRow
@@ -117,16 +122,18 @@ type CardProps<TRow extends RowData> = {
   columns: readonly ColumnSpec<TRow>[]
   onEdit?: (row: TRow) => void
   onDelete?: (row: TRow) => void
+  onArchive?: (row: TRow, event: MouseEvent) => void
+  archived: boolean
 }
 
 /** One card: the name as a heading and a link, each column that has a value under its own label,
- * and Edit and Delete in words. It draws again only when its record, its place or the language changes. */
+ * and Edit and Delete, or Archive or Restore, in words. It draws again only when its record, its place or the language changes. */
 const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardProps<TRow>) {
-  const { ref, line, place, count, record, name, columns, onEdit, onDelete } = props
+  const { ref, line, place, count, record, name, columns, onEdit, onDelete, onArchive, archived } = props
   const t = useText()
   const [heading, ...fields] = columns
   return (
-    <li ref={ref} data-index={line} aria-posinset={place} aria-setsize={count} className={styles.card}>
+    <li ref={ref} data-index={line} data-place={place} aria-posinset={place + 1} aria-setsize={count} className={styles.card}>
       <h2 className={styles.name}>{heading ? cellContent(heading, record) : name}</h2>
       <dl className={styles.fields}>
         {fields
@@ -157,6 +164,16 @@ const RecordCard = memo(function RecordCard<TRow extends RowData>(props: CardPro
             onClick={() => onDelete(record)}
           >
             {t('actions.delete')}
+          </button>
+        ) : null}
+        {onArchive ? (
+          <button
+            type="button"
+            aria-label={t(archived ? 'actions.restoreRecord' : 'actions.archiveRecord', { name })}
+            className={cx(buttonStyles.button, buttonStyles.subtle)}
+            onClick={(event) => onArchive(record, event)}
+          >
+            {t(archived ? 'actions.restore' : 'actions.archive')}
           </button>
         ) : null}
       </div>

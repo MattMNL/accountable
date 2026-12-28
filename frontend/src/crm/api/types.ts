@@ -1,12 +1,15 @@
 // The CRM's API types, written by hand to match backend/accountable/crm/schemas.py. api/types.ts has what every area's
 // replies share, and how dates and times are written.
 import type { Ref, Stamped } from '../../api/types'
+import type { ProductHit } from '../../products/types'
 
 export type StageId = 'new' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost'
 export type StatusId = 'lead' | 'qualified' | 'customer'
 export type ActivityType = 'note' | 'call' | 'email' | 'meeting'
 /** The CRM's own kinds of record, of all those in lib/paths.ts. */
 export type CrmKind = 'organization' | 'contact' | 'deal'
+/** One of the CRM's records, by its name. */
+export type CrmRef = Ref & { kind: CrmKind }
 
 export type Organization = Stamped & {
   id: number
@@ -81,8 +84,8 @@ export type TimelineEntry = {
   editable: boolean
   /** Who logged the activity, or made the stage or status change (WHO-2). */
   by_name: string
-  record: Ref
-  organization: Ref | null
+  record: CrmRef
+  organization: CrmRef | null
 }
 
 export type TimelinePage = { entries: TimelineEntry[]; next_before: string | null }
@@ -93,8 +96,8 @@ export type OrganizationImpact = { deals: number; activities: number; contacts: 
 export type ContactImpact = { activities: number; deals: number }
 export type DealImpact = { activities: number }
 
-export type SearchHit = Ref & { detail: string | null }
-export type SearchResults = { organizations: SearchHit[]; contacts: SearchHit[]; deals: SearchHit[] }
+export type SearchHit = CrmRef & { detail: string | null }
+export type SearchResults = { organizations: SearchHit[]; contacts: SearchHit[]; deals: SearchHit[]; products: ProductHit[] }
 
 export type Totals = { count: number; value: number; expected: number }
 export type PipelineColumn = Totals & { stage: StageId; deals: Deal[] }
@@ -123,8 +126,8 @@ export type FollowUp = {
   follow_up_on: string
   done: boolean
   is_overdue: boolean
-  record: Ref
-  organization: Ref | null
+  record: CrmRef
+  organization: CrmRef | null
 }
 
 export type Dashboard = {

@@ -45,7 +45,8 @@ export function ContactPage() {
       </>
     )
   }
-  return <ContactRecord contact={contact.data} />
+  // The key gives each record its own page, so a form left open can't be saved on the next one (TBL-6).
+  return <ContactRecord key={contact.data.id} contact={contact.data} />
 }
 
 function None() {

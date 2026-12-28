@@ -12,7 +12,7 @@ PACKAGE = Path(accountable.__file__).parent
 # The folders at the top level that aren't a business area. Any other folder is one, a new one too.
 NOT_AREAS = {"migrations", "routes", "seed"}
 # The files that put the app together from its areas.
-ASSEMBLY = {"main.py", "migrations/env.py", "seed/__main__.py"}
+ASSEMBLY = {"main.py", "migrations/env.py", "seed/data.py"}
 
 
 def areas() -> set[str]:
@@ -49,6 +49,6 @@ def test_the_top_level_imports_no_area_apart_from_the_files_that_put_the_app_tog
 
 
 def test_no_other_area_imports_the_crm() -> None:
-    assert "crm" in areas()
+    assert {"crm", "products"} <= areas()
     in_areas = {file: used for file, used in area_imports().items() if file.split("/")[0] in areas()}
     assert [file for file, used in in_areas.items() if "crm" in used] == []

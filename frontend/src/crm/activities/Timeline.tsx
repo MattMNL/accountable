@@ -8,8 +8,7 @@ import { Panel } from '../../components/Panel'
 import { SkeletonLines } from '../../components/Skeleton'
 import { useToast } from '../../components/Toasts'
 import { useText } from '../../lib/language'
-import type { RecordKind } from '../../lib/paths'
-import type { TimelineEntry as Entry } from '../api/types'
+import type { CrmKind, TimelineEntry as Entry } from '../api/types'
 import { deleteActivityQuestion } from '../lib/deletes'
 import styles from './Activity.module.css'
 import { ActivityDialog } from './ActivityDialog'
@@ -18,7 +17,7 @@ import { LogActivityForm } from './LogActivityForm'
 import { TimelineEntry } from './TimelineEntry'
 
 type Props = {
-  kind: RecordKind
+  kind: CrmKind
   id: number
   /** Where a new activity is logged. An organization's timeline has no form. */
   logOn?: LogOn

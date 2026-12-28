@@ -6,7 +6,7 @@ from sqlalchemy.dialects import postgresql
 
 from accountable.crm.search import search
 from accountable.db import SQLITE_FOLD
-from tests.helpers import make_contact, make_deal, make_org, ok
+from tests.helpers import archive, make_contact, make_deal, make_org, make_product, ok
 
 
 def names(client: TestClient, q: str, kind: str) -> list[str]:
@@ -36,9 +36,11 @@ def test_up_to_five_of_each_kind_by_name(client: TestClient) -> None:
         org = make_org(client, f"Acme {letter}")
         make_deal(client, org["id"], f"Acme deal {letter}")
         make_contact(client, f"Acme{letter}")
+        make_product(client, f"Acme product {letter}")
     body = ok(client.get("/api/search", params={"q": "acme"}))
     assert [h["name"] for h in body["organizations"]] == ["Acme A", "Acme B", "Acme C", "Acme D", "Acme E"]
     assert len(body["contacts"]) == len(body["deals"]) == 5
+    assert [h["name"] for h in body["products"]] == [f"Acme product {letter}" for letter in "ABCDE"]
 
 
 def test_percent_and_underscore_match_only_themselves(client: TestClient) -> None:
@@ -53,7 +55,13 @@ def test_percent_and_underscore_match_only_themselves(client: TestClient) -> Non
 
 def test_an_empty_search_finds_nothing(client: TestClient) -> None:
     make_org(client, "Anything")
-    assert ok(client.get("/api/search", params={"q": "  "})) == {"organizations": [], "contacts": [], "deals": []}
+    make_product(client, "Any product")
+    assert ok(client.get("/api/search", params={"q": "  "})) == {
+        "organizations": [],
+        "contacts": [],
+        "deals": [],
+        "products": [],
+    }
 
 
 def test_accents_and_capitals_beyond_a_to_z_are_ignored(client: TestClient) -> None:
@@ -75,11 +83,30 @@ def test_part_of_a_name_in_any_case_finds_each_kind(client: TestClient) -> None:
     assert names(client, "Platform ROLL", "deals") == ["Data platform rollout"]
 
 
+def test_products_by_part_of_a_name_in_any_case_with_the_price_in_cents(client: TestClient) -> None:
+    plan = make_product(client, "CAFÉ support plan", unit_price_cents=4950, description="Help by phone")
+    make_product(client, "Training day")
+    found = {"kind": "product", "id": plan["id"], "name": "CAFÉ support plan", "unit_price_cents": 4950}
+    for q in ["café", "PORT PL", "é sup"]:
+        assert ok(client.get("/api/search", params={"q": q}))["products"] == [found], q
+    # A name only, as for the other kinds.
+    assert names(client, "by phone", "products") == []
+
+
+def test_an_archived_product_is_never_found(client: TestClient) -> None:
+    for letter in "ABCDEFG":
+        product = make_product(client, f"Licence {letter}")
+        if letter < "D":
+            archive(client, product["id"])
+    # The archived ones come first by name, and take no active one's place among the five.
+    assert names(client, "licence", "products") == ["Licence D", "Licence E", "Licence F", "Licence G"]
+
+
 def test_the_query_compiles_for_postgres_with_its_own_lower() -> None:
     conn = create_autospec(Connection, instance=True)
     search(conn, "élan")
     statements = [str(call.args[0].compile(dialect=postgresql.dialect())) for call in conn.execute.call_args_list]
-    assert len(statements) == 3
+    assert len(statements) == 4
     for sql in statements:
         assert "lower(" in sql
         assert SQLITE_FOLD not in sql

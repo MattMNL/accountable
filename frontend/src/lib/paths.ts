@@ -1,6 +1,6 @@
 /** Every area's kinds of record, each with its name in the address of its pages and in the API. A new area adds its own
  * here, and the type check then says which texts the catalogues need for it (Decision 47). */
-const FOLDERS = { organization: 'organizations', contact: 'contacts', deal: 'deals' } as const
+const FOLDERS = { organization: 'organizations', contact: 'contacts', deal: 'deals', product: 'products' } as const
 
 export type RecordKind = keyof typeof FOLDERS
 

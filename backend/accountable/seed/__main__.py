@@ -11,19 +11,11 @@ team's data on Supabase (DATA-3).
 import argparse
 import sys
 
-from accountable import db, migrations
-from accountable.crm.seed.generator import empty_tables, load_sample_data
+from sqlalchemy import Connection
+
+from accountable.seed import command, data
 
 QUESTION = "This replaces all your data with the sample data. Type yes to continue: "
-
-
-def ask() -> bool:
-    try:
-        answer = input(QUESTION)
-    except EOFError:
-        print()
-        return False
-    return answer.strip().lower() == "yes"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,24 +24,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", choices=["normal", "large"], default="normal")
     args = parser.parse_args(argv)
 
-    db.keep_to_local_file()
-    try:
-        path = db.db_path()
-    except db.UnsafeTestDatabase as error:
-        print(error, file=sys.stderr)
-        return 1
-    print(f"Database: {path}")
-    if not args.yes and not ask():
-        print("Cancelled. Nothing was changed.")
-        return 0
+    def replace(conn: Connection) -> None:
+        data.empty(conn)
+        data.fill(conn, size=args.size)
 
-    migrations.upgrade()
-    with db.transaction() as conn:
-        empty_tables(conn)
-        load_sample_data(conn, size=args.size)
-    db.reset_engine()
-    print("Sample data loaded. Refresh your browser to see it.")
-    return 0
+    done = "Sample data loaded. Refresh your browser to see it."
+    return command.run(replace, question=QUESTION, done=done, yes=args.yes)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,8 @@ Part of the spec. Start with [`docs/spec.md`](../spec.md), which has the summary
   - **Deleting an activity** asks first too, but it has no linked records.
 - **DEL-2** A delete happens all at once: either everything it said happens, or nothing does.
 
+Products are archived, not deleted (PROD-5). `npm run empty` deletes every record, on the local database only (DATA-5).
+
 ## Screens
 
 - **Delete dialog.** For example:

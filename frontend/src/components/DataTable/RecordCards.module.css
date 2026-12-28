@@ -85,7 +85,7 @@
   }
 }
 
-/* With large text, Delete goes under Edit where they don't fit side by side. */
+/* With large text, the second button goes under Edit where they don't fit side by side. */
 @media (width < 320px) {
   .actions {
     flex-wrap: wrap;

@@ -2,11 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addDaysISO, todayISO } from '../../lib/dates'
-import type { RecordKind } from '../../lib/paths'
 import { serveApi } from '../../test/fetch'
 import { chooseLanguage } from '../../test/language'
 import { renderWithProviders } from '../../test/render'
-import type { TimelineEntry } from '../api/types'
+import type { CrmKind, TimelineEntry } from '../api/types'
 import { useEarlyTimeline } from './api'
 import { Timeline } from './Timeline'
 
@@ -76,7 +75,7 @@ function sentWith(sent: Sent[], method: string): Sent[] {
   return sent.filter((request) => request.method === method)
 }
 
-function showTimeline(kind: RecordKind = 'contact', id = 5) {
+function showTimeline(kind: CrmKind = 'contact', id = 5) {
   return renderWithProviders(<Timeline kind={kind} id={id} logOn={kind === 'organization' ? undefined : { contact_id: id }} />)
 }
 
