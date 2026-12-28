@@ -175,8 +175,11 @@ OWN_SETTINGS = {"name": "Northwind Traders", "address": None, "tax_rate_thousand
 
 
 def change_settings() -> None:
+    dana = "11111111-2222-4333-8444-555555555555"
     with db.transaction() as conn:
-        conn.execute(company_settings.update().values(**OWN_SETTINGS, updated_at=datetime(2026, 12, 1)))
+        conn.execute(db.users.insert().values(id=dana, email="dana@northwind.example", name="Dana Ortiz"))
+        changed = {**OWN_SETTINGS, "updated_at": datetime(2026, 12, 1), "updated_by": dana}
+        conn.execute(company_settings.update().values(**changed))
 
 
 def test_yes_puts_the_made_up_companys_settings_back(fixed_clock: Clock) -> None:

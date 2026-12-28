@@ -77,7 +77,7 @@ There's no `created_at` or `created_by`, because nobody adds the settings.
   - The primary button, "Save", is under the last panel. A problem that isn't about one field, such as the server not answering, is shown just above it, and the page scrolls if it has to, so that the button stays in view.
   - While a save is on its way, "Save" isn't disabled, so it keeps the focus, but a second press does nothing. What you type meanwhile stays, and counts as unsaved.
   - After a save the page stays open, "Settings saved" shows in the corner, and the line under the title changes.
-  - When you come back to the window after half a minute or more, the page asks for the settings again. Someone else's change shows in the fields you haven't changed. What you've typed stays, and so does an error that's showing.
+  - When the page comes back into view, such as when you switch back to its tab, it asks for the settings again if they were loaded half a minute ago or more. Clicking back into a window that stayed in view doesn't ask. Someone else's change shows in the fields you haven't changed. What you've typed stays, and so does an error that's showing.
   - Going to another page without saving loses what was typed, without a warning, as closing any other form does.
 - **Loading and errors** are as on the other pages ("States" in [general.md](general.md)): grey shapes while the settings load, and "Couldn't load the settings." with the reason if they can't be.
 

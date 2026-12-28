@@ -90,7 +90,7 @@ async function fill(user: UserEvent, control: HTMLElement, text: string) {
 
 const save = (user: UserEvent, name = 'Save') => user.click(screen.getByRole('button', { name }))
 
-/** Comes back to the window after a while, which makes the page ask for the settings again. */
+/** Brings the page back into view after a while, which makes it ask for the settings again. */
 function comeBack() {
   vi.setSystemTime(Date.now() + 60_000)
   act(() => void window.dispatchEvent(new Event('visibilitychange')))
@@ -275,7 +275,7 @@ describe('a change of language with the Settings page open (detail 31)', () => {
   })
 })
 
-describe("someone else's change, when you come back to the window", () => {
+describe("someone else's change, when the page comes back into view", () => {
   it('shows in the fields you have not changed, and keeps what you typed and its error', async () => {
     const { change, sent } = serveSettings()
     const user = await openSettings()
