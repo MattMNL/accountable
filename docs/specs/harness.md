@@ -91,7 +91,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - "Added by" in the tables, Details and the timeline
   - which layout each window size gets, a turned phone's included, and that every size in a media query is one of the layouts' (Decision 38)
   - the cards and "Sort by", the moves in a card's menu, a phone's one stage at a time, and the full dates by hover, tap and keyboard
-  - an open form keeping to the part of the window above the on-screen keyboard, also with text at 200%, and staying as it is while the page is pinched; the page behind it staying where it was; and the focus going back without scrolling the page when it closes
+  - an open form keeping to the part of the window above the on-screen keyboard, also with text at 200%, and staying as it is while the page is pinched; a field brought into view when it takes the focus; the page behind it staying where it was; and the focus going back without scrolling the page when it closes
   - a deal's name not taking a person's name from the browser
   - every hover colour being only for a pointer that can hover
   - the layout: only `App.tsx` importing an area, and no other area importing the CRM (Decision 47)
@@ -121,7 +121,7 @@ Tests sit beside what they test: `name.test.ts` or `name.test.tsx` for Vitest, `
   - the tab bar: all six tabs in view at 390 px in each language, and at 320 px the open page's tab fully in view
   - every kind of action on a phone, by tapping only, including moving a card to another stage and within its own, and turning the phone halfway through a form
   - text at 200% on a phone, a page of 195 × 357, in each language: on every page, in the forms, the menus, the search and the delete question, nothing scrolls sideways but the tab bar, no text lies over other text or runs out of its box, and no word or amount is broken over two lines
-  - the forms with an on-screen keyboard, which the tests imitate by changing what the browser says can be seen: both buttons and the field in use above it on a phone and a tablet, the field alone on a turned phone, an error message above the buttons, and the page behind staying where it was
+  - the forms with an on-screen keyboard, which the tests imitate by changing what the browser says can be seen: both buttons and the field in use above it on a phone and a tablet, a tapped field that was partly behind the buttons, the field alone on a turned phone, an error message above the buttons, and the page behind staying where it was
   - the dot between a contact's job title and organization being drawn, but not part of the link's name
   - a tapped button taking its own colour again, and the "Log activity" form without a ring while the next press on Tab shows one
   - on a tablet, and on a large iPad's 1366 × 1024, dragging a card by holding it, and a swipe that scrolls without moving one

@@ -60,13 +60,27 @@ describe('followVisibleArea', () => {
     area.change({ height: 384 })
     expect(scrolled).not.toHaveBeenCalled()
     field.focus()
+    scrolled.mockClear()
     area.change({ height: 380 })
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
+  })
+
+  it('brings a field into view when it takes the focus while the keyboard stays open, and a button never', () => {
+    const { area, dialog, field, scrolled } = openDialog()
+    const button = document.createElement('button')
+    button.scrollIntoView = scrolled
+    dialog.append(button)
+    area.change({ height: 384 })
+    button.focus()
+    expect(scrolled).not.toHaveBeenCalled()
+    field.focus()
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
   })
 
   it('leaves a swipe through the form alone', () => {
     const { area, field, scrolled, place } = openDialog()
     field.focus()
+    scrolled.mockClear()
     area.change({ offsetTop: 40 }, 'scroll')
     expect(place()).toEqual(['40px', '714px'])
     expect(scrolled).not.toHaveBeenCalled()
@@ -85,9 +99,11 @@ describe('followVisibleArea', () => {
   })
 
   it('stays as it is while the page is zoomed in', () => {
-    const { area, place } = openDialog()
+    const { area, field, scrolled, place } = openDialog()
     area.change({ scale: 2, width: 201, height: 357, offsetTop: 100 })
+    field.focus()
     expect(place()).toEqual(['0px', '714px'])
+    expect(scrolled).not.toHaveBeenCalled()
   })
 
   it("follows a page with Safari's text at 200%, whose scale is 2 without pinching", () => {
@@ -134,11 +150,13 @@ describe('followVisibleArea', () => {
   })
 
   it('stops when the dialog closes', () => {
-    const { area, close, place } = openDialog()
+    const { area, field, scrolled, close, place } = openDialog()
     close?.()
     area.change({ height: 384 })
     area.change({ offsetTop: 60 }, 'scroll')
+    field.focus()
     expect(place()).toEqual(['0px', '714px'])
+    expect(scrolled).not.toHaveBeenCalled()
   })
 
   it("does nothing in a browser that doesn't say what can be seen", () => {
